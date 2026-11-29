@@ -1,9 +1,10 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { ChevronRight } from 'lucide-react';
+import { ChartColumn, ChevronRight } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { FilterPanel } from '@/components/filter-panel';
 import InputError from '@/components/input-error';
 import { MonthRangeFields } from '@/components/month-range-fields';
+import { TargetTrendChart } from '@/components/target-trend-chart';
 import { formatMonthRange, monthRangeError } from '@/lib/month-range';
 
 type Percents = {
@@ -142,6 +143,12 @@ export default function TargetHistoryPage({ report }: { report: Report }) {
     const isOpen = (id: string | number) =>
         open[id] ?? auth.user.role === 'supervisor';
     const { dealer, unassigned, averageMonths } = report;
+    const [focus, setFocus] = useState<string | number | null>(null);
+    // Supervisors get no dealer row, so their chart starts on their first team.
+    const focused =
+        report.teams.find((team) => team.id === focus) ??
+        dealer ??
+        report.teams[0];
     const averageLabel =
         averageMonths.length === 0
             ? 'belum ada bulan selesai'
@@ -190,6 +197,24 @@ export default function TargetHistoryPage({ report }: { report: Report }) {
                             className="mt-2"
                         />
                     </FilterPanel>
+                    {focused && (
+                        <TargetTrendChart
+                            series={{
+                                name: focused.name,
+                                months: report.months,
+                                currentMonth: report.currentMonth,
+                                cells: focused.cells,
+                            }}
+                            from={report.from}
+                            to={report.to}
+                            average={`${focused.average.achievement_percent === null ? '–' : percent(focused.average.achievement_percent)} (${averageLabel})`}
+                            onReset={
+                                dealer && focused !== dealer
+                                    ? () => setFocus(null)
+                                    : undefined
+                            }
+                        />
+                    )}
                     {report.teams.length === 0 ? (
                         <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
                             Belum ada tim untuk ditampilkan.
@@ -258,34 +283,59 @@ export default function TargetHistoryPage({ report }: { report: Report }) {
                                                     scope="row"
                                                     className={`${nameCell} py-1 align-top font-semibold`}
                                                 >
-                                                    {team.sales.length > 0 ? (
+                                                    <div className="flex items-start gap-1">
+                                                        {team.sales.length >
+                                                        0 ? (
+                                                            <button
+                                                                type="button"
+                                                                className="-ml-2 flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                                                                aria-expanded={isOpen(
+                                                                    team.id,
+                                                                )}
+                                                                onClick={() =>
+                                                                    setOpen({
+                                                                        ...open,
+                                                                        [team.id]:
+                                                                            !isOpen(
+                                                                                team.id,
+                                                                            ),
+                                                                    })
+                                                                }
+                                                            >
+                                                                <ChevronRight
+                                                                    aria-hidden="true"
+                                                                    className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${isOpen(team.id) ? 'rotate-90' : ''}`}
+                                                                />
+                                                                {team.name}
+                                                            </button>
+                                                        ) : (
+                                                            <span className="block min-w-0 flex-1 py-2">
+                                                                {team.name}
+                                                            </span>
+                                                        )}
                                                         <button
                                                             type="button"
-                                                            className="-ml-2 flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-                                                            aria-expanded={isOpen(
-                                                                team.id,
-                                                            )}
+                                                            className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-accent aria-pressed:text-foreground`}
+                                                            aria-pressed={
+                                                                focused === team
+                                                            }
+                                                            aria-label={`Tampilkan tren ${team.name} di grafik`}
                                                             onClick={() =>
-                                                                setOpen({
-                                                                    ...open,
-                                                                    [team.id]:
-                                                                        !isOpen(
-                                                                            team.id,
-                                                                        ),
-                                                                })
+                                                                setFocus(
+                                                                    focused ===
+                                                                        team &&
+                                                                        dealer
+                                                                        ? null
+                                                                        : team.id,
+                                                                )
                                                             }
                                                         >
-                                                            <ChevronRight
+                                                            <ChartColumn
                                                                 aria-hidden="true"
-                                                                className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${isOpen(team.id) ? 'rotate-90' : ''}`}
+                                                                className="size-4"
                                                             />
-                                                            {team.name}
                                                         </button>
-                                                    ) : (
-                                                        <span className="block py-2">
-                                                            {team.name}
-                                                        </span>
-                                                    )}
+                                                    </div>
                                                     {!team.is_active && (
                                                         <span className="block text-xs font-normal text-muted-foreground">
                                                             Nonaktif

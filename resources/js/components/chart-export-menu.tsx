@@ -38,26 +38,49 @@ function download(blob: Blob, filename: string) {
     }
 }
 
+type ExportFormat = 'png' | 'csv';
+
 export function ChartExportMenu({ chart }: { chart: ChartExportData }) {
+    return (
+        <ExportMenu
+            title={chart.title}
+            make={async (format) => {
+                const snapshot = {
+                    ...chart,
+                    rows: chart.rows.map((row) => ({ ...row })),
+                };
+                return {
+                    filename: chartFilename(snapshot, format),
+                    blob:
+                        format === 'png'
+                            ? await chartPng(snapshot)
+                            : new Blob([chartCsv(snapshot)], {
+                                  type: 'text/csv;charset=utf-8',
+                              }),
+                };
+            }}
+        />
+    );
+}
+
+/** PNG/CSV download menu; `make` builds the file when an item is chosen. */
+export function ExportMenu({
+    title,
+    make,
+}: {
+    title: string;
+    make: (format: ExportFormat) => Promise<{ blob: Blob; filename: string }>;
+}) {
     const [busy, setBusy] = useState(false);
-    async function exportChart(format: 'png' | 'csv') {
+    async function exportChart(format: ExportFormat) {
         if (busy) return;
-        const snapshot = {
-            ...chart,
-            rows: chart.rows.map((row) => ({ ...row })),
-        };
         setBusy(true);
         const id = toast.loading(
-            `Menyiapkan ${format.toUpperCase()} ${snapshot.title}…`,
+            `Menyiapkan ${format.toUpperCase()} ${title}…`,
         );
         try {
-            const blob =
-                format === 'png'
-                    ? await chartPng(snapshot)
-                    : new Blob([chartCsv(snapshot)], {
-                          type: 'text/csv;charset=utf-8',
-                      });
-            download(blob, chartFilename(snapshot, format));
+            const { blob, filename } = await make(format);
+            download(blob, filename);
             toast.success(`Unduhan ${format.toUpperCase()} dimulai.`, { id });
         } catch {
             toast.error(
@@ -79,7 +102,7 @@ export function ChartExportMenu({ chart }: { chart: ChartExportData }) {
                             size="sm"
                             className="shrink-0 gap-1 px-2"
                             aria-busy={busy}
-                            aria-label={`Unduh ${chart.title}`}
+                            aria-label={`Unduh ${title}`}
                         >
                             {busy ? (
                                 <LoaderCircle
@@ -99,11 +122,11 @@ export function ChartExportMenu({ chart }: { chart: ChartExportData }) {
                         </Button>
                     </DropdownMenuTrigger>
                 </TooltipTrigger>
-                <TooltipContent>Unduh {chart.title}</TooltipContent>
+                <TooltipContent>Unduh {title}</TooltipContent>
             </Tooltip>
             <DropdownMenuContent
                 align="end"
-                aria-label={`Pilihan unduhan ${chart.title}`}
+                aria-label={`Pilihan unduhan ${title}`}
             >
                 <DropdownMenuItem
                     disabled={busy}

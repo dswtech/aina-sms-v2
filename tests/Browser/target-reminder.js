@@ -140,6 +140,7 @@ async function targetReminder(page) {
         );
         const toggle = page.getByRole('button', {
             name: 'Tim Panjang Sekali QA 0',
+            exact: true,
         });
         assert(
             (await toggle.getAttribute('aria-expanded')) === 'true',
@@ -181,6 +182,44 @@ async function targetReminder(page) {
         );
         await noOverflow('desktop');
 
+        // Trend chart: supervisors have no dealer row, so it opens on the first team.
+        const chartTitle = page.locator('#target-trend-title');
+        assert(
+            (await chartTitle.innerText()) === 'Tim Panjang Sekali QA 0',
+            'supervisor chart starts on the first team',
+        );
+        const chart = page.getByRole('img', { name: /^Tren target/ });
+        assert((await chart.locator('[data-month]').count()) === 6, 'one bar per month');
+        assert(
+            (await chart.locator('[data-target]').count()) === 4,
+            'months without a target draw no target line',
+        );
+        const focus = page.getByRole('button', {
+            name: 'Tampilkan tren Tim Panjang Sekali QA 1 di grafik',
+        });
+        await focus.click();
+        assert(
+            (await chartTitle.innerText()) === 'Tim Panjang Sekali QA 1' &&
+                (await focus.getAttribute('aria-pressed')) === 'true',
+            'a team button moves the chart to that team',
+        );
+        const focusBox = await focus.boundingBox();
+        assert(focusBox.width >= 44 && focusBox.height >= 44, 'chart button is 44px');
+        for (const format of ['CSV', 'PNG']) {
+            await page
+                .getByRole('button', { name: 'Unduh Tren target Tim Panjang Sekali QA 1' })
+                .click();
+            const [download] = await Promise.all([
+                page.waitForEvent('download'),
+                page.getByRole('menuitem', { name: `Unduh ${format}` }).click(),
+            ]);
+            assert(
+                download.suggestedFilename() ===
+                    `riwayat-target-tim-panjang-sekali-qa-1-2026-06_2026-11.${format.toLowerCase()}`,
+                `${format} download is named after the row`,
+            );
+        }
+
         // Dashboard: in the flow even on desktop, so it covers no numbers.
         await open('/dashboard');
         assert(
@@ -214,6 +253,10 @@ async function targetReminder(page) {
             'phone reminder is in the flow',
         );
         await noOverflow('phone');
+        assert(
+            (await page.getByRole('img', { name: /^Tren target/ }).boundingBox()).width >= 576,
+            'phone chart scrolls instead of shrinking its labels',
+        );
         for (const control of [
             page.getByRole('button', { name: 'Tutup pengingat target' }),
             page.getByRole('link', { name: 'Isi target' }),
@@ -262,7 +305,10 @@ async function targetReminder(page) {
             (await toggle.getAttribute('aria-expanded')) === 'false',
             'branch manager starts collapsed',
         );
-        await page.getByText('Total dealer').waitFor();
+        assert(
+            (await page.locator('#target-trend-title').innerText()) === 'Total dealer',
+            'branch manager chart starts on the dealer',
+        );
         rangeError = 'Rentang maksimal 24 bulan.';
         await open();
         await page
