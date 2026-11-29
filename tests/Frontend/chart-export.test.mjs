@@ -8,6 +8,7 @@ import {
     makeAreaChartExports,
     chartRowColor,
     chartBarFraction,
+    makeAnalyticsChartExports,
 } from '../../resources/js/lib/chart-export.ts';
 
 const areaMeta = {
@@ -232,4 +233,23 @@ test('PNG label wrapping retains long words and Unicode characters without clipp
         '行銀行',
     ]);
     assert.ok(lines.every((line) => measure(line) <= 10));
+});
+
+test('analytics charts flatten stages per row and keep their own bases', () => {
+    const rows = [
+        { key: 'walk_in', label: 'Walk In', total: 10, spk: 4, do: 2, furthest: { lead: 6, spk: 2, do: 2 } },
+        { key: 'online', label: 'Online', total: 30, spk: 6, do: 3, furthest: { lead: 24, spk: 3, do: 3 } },
+    ];
+    const meta = { from: '2026-09', to: '2026-10', periodLabel: 'x', mode: 'acquisition', synthetic: false };
+    const charts = makeAnalyticsChartExports(meta, 'sumber', 'Alur lead', rows);
+    assert.equal(charts.share.total, 40);
+    assert.deepEqual(charts.share.rows.map((r) => r.percentage), [25, 75]);
+    assert.notEqual(chartRowColor('analytics-share', charts.share.rows[0].id), chartRowColor('analytics-share', charts.share.rows[1].id));
+    assert.equal(charts.stage.rows.length, 6);
+    assert.deepEqual(charts.stage.rows[0], { id: 'do', label: 'Walk In · DO', count: 2, base: 10, percentage: 20 });
+    assert.deepEqual(charts.conversion.rows.map((r) => r.percentage), [20, 10]);
+    assert.equal(chartFilename(charts.conversion, 'csv'), 'conversion-per-sumber-do-lead-akuisisi-2026-09_2026-10.csv');
+    assert.match(chartCsv(charts.stage), /"Akuisisi";"Walk In · DO";"2";"10";"20"/);
+    const events = makeAnalyticsChartExports({ ...meta, mode: 'achievement' }, 'model', 'Kejadian', rows);
+    assert.deepEqual(events.stage.rows.map((r) => r.id), ['spk', 'do', 'spk', 'do']);
 });

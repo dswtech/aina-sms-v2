@@ -60,7 +60,9 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas tidak tersedia.');
     const isArea = chart.kind.startsWith('area');
-    const isList = chart.kind === 'leasing' || isArea;
+    const isAnalytics = chart.kind.startsWith('analytics');
+    const isList =
+        chart.kind !== 'financing' && chart.kind !== 'analytics-share';
     const map =
         chart.kind === 'area-foa-districts'
             ? areaMapLayout(
@@ -96,11 +98,13 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
         : chart.kind === 'leasing' && chart.total === 0
           ? 340
           : nextY;
-    const note = isArea
-        ? `Persentase dihitung dari seluruh DO sah; baris bulanan dari DO bulan itu. FOA = kecamatan FOA dealer; PMA = kab/kota PMA, termasuk FOA. Status mengikuti snapshot saat DO.${map ? ' Batas kecamatan pada peta disederhanakan.' : ''}`
-        : chart.kind === 'financing'
-          ? 'Persentase dihitung dari seluruh transaksi pada rentang dan dasar laporan yang dipilih.'
-          : 'Kredit Lain mencakup leasing di luar pantauan utama. Leasing yang belum dipilih dihitung terpisah. Persentase dihitung dari total transaksi Kredit.';
+    const note = isAnalytics
+        ? 'Porsi dihitung dari seluruh transaksi pada grafik; tahap dan conversion dihitung dari jumlah transaksi tiap baris.'
+        : isArea
+          ? `Persentase dihitung dari seluruh DO sah; baris bulanan dari DO bulan itu. FOA = kecamatan FOA dealer; PMA = kab/kota PMA, termasuk FOA. Status mengikuti snapshot saat DO.${map ? ' Batas kecamatan pada peta disederhanakan.' : ''}`
+          : chart.kind === 'financing'
+            ? 'Persentase dihitung dari seluruh transaksi pada rentang dan dasar laporan yang dipilih.'
+            : 'Kredit Lain mencakup leasing di luar pantauan utama. Leasing yang belum dipilih dihitung terpisah. Persentase dihitung dari total transaksi Kredit.';
     context.font = font(18);
     const footer = wrapChartLabel(
         note,
@@ -134,7 +138,8 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
     );
     context.font = font(20);
     context.fillText(
-        `${numbers.format(chart.total)} transaksi${chart.kind === 'leasing' ? ' Kredit' : isArea ? ' DO' : ''} · jumlah acuan persentase`,
+        // Stage and conversion rows each use their own row total, so the grand total is not their base.
+        `${numbers.format(chart.total)} transaksi${chart.kind === 'leasing' ? ' Kredit' : isArea ? ' DO' : ''}${isAnalytics && chart.kind !== 'analytics-share' ? '' : ' · jumlah acuan persentase'}`,
         padding,
         166,
     );

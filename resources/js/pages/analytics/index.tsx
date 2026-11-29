@@ -31,6 +31,7 @@ import type { ChartRow, StageBuckets } from '@/components/analytics-charts';
 import { Button } from '@/components/ui/button';
 import { MonthRangeFields } from '@/components/month-range-fields';
 import { formatMonthRange, monthRangeError } from '@/lib/month-range';
+import { makeAnalyticsChartExports } from '@/lib/chart-export';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -316,6 +317,30 @@ export default function AnalyticsIndex({ analytics }: Props) {
     const acquisition = analytics.mode === 'acquisition';
     const sourceRows = sourceChartRows(analytics.sources);
     const modelRows = modelChartRows(analytics.models);
+    const exportMeta = {
+        from: analytics.period,
+        to: analytics.to,
+        periodLabel: formatMonthRange(analytics.period, analytics.to),
+        mode: analytics.mode,
+        synthetic: false,
+    };
+    const sourceExports = makeAnalyticsChartExports(
+        exportMeta,
+        'sumber',
+        acquisition
+            ? 'Alur lead: sumber → tahap terjauh'
+            : 'Kejadian tahap per sumber',
+        sourceRows,
+    );
+    const modelStageTitle = acquisition
+        ? 'Lead per model, menurut tahap terjauh'
+        : 'Kejadian tahap per model';
+    const modelExports = makeAnalyticsChartExports(
+        exportMeta,
+        'model',
+        modelStageTitle,
+        modelRows,
+    );
 
     return (
         <>
@@ -540,7 +565,8 @@ export default function AnalyticsIndex({ analytics }: Props) {
                                 {acquisition ? (
                                     <ChartPanel
                                         id="source-flow-title"
-                                        title="Alur lead: sumber → tahap terjauh"
+                                        title={sourceExports.stage.title}
+                                        chart={sourceExports.stage}
                                         description="Lebar pita = jumlah lead. Arahkan kursor ke pita untuk melihat angkanya."
                                     >
                                         <SourceFlow
@@ -551,7 +577,8 @@ export default function AnalyticsIndex({ analytics }: Props) {
                                 ) : (
                                     <ChartPanel
                                         id="source-events-title"
-                                        title="Kejadian tahap per sumber"
+                                        title={sourceExports.stage.title}
+                                        chart={sourceExports.stage}
                                         description="SPK dan DO yang terjadi pada periode ini, dari kohort mana pun."
                                     >
                                         <StageBars
@@ -566,6 +593,7 @@ export default function AnalyticsIndex({ analytics }: Props) {
                                 <ChartPanel
                                     id="source-share-title"
                                     title="Porsi sumber"
+                                    chart={sourceExports.share}
                                     description={
                                         acquisition
                                             ? 'Dari total lead periode ini.'
@@ -584,6 +612,7 @@ export default function AnalyticsIndex({ analytics }: Props) {
                                     <ChartPanel
                                         id="source-conversion-title"
                                         title="Conversion per sumber (DO ÷ lead)"
+                                        chart={sourceExports.conversion}
                                         description="Garis putus-putus = rata-rata semua sumber."
                                         className="lg:col-span-2"
                                     >
@@ -682,11 +711,8 @@ export default function AnalyticsIndex({ analytics }: Props) {
                         {modelRows.length > 0 && (
                             <ChartPanel
                                 id="model-stage-title"
-                                title={
-                                    acquisition
-                                        ? 'Lead per model, menurut tahap terjauh'
-                                        : 'Kejadian tahap per model'
-                                }
+                                title={modelStageTitle}
+                                chart={modelExports.stage}
                                 description={`${analytics.models.length > TOP_MODELS + 1 ? `${TOP_MODELS} model teratas, sisanya digabung. ` : ''}Tabel di bawah memuat semua model.`}
                                 className="mt-5"
                             >
@@ -707,6 +733,7 @@ export default function AnalyticsIndex({ analytics }: Props) {
                             <ChartPanel
                                 id="model-conversion-title"
                                 title="Conversion per model (DO ÷ lead)"
+                                chart={modelExports.conversion}
                                 description="Garis putus-putus = rata-rata semua model. Perhatikan angka DO/lead: model dengan sedikit lead mudah tampak tinggi."
                                 className="mt-4"
                             >

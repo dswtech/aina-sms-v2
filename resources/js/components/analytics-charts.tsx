@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { ChartExportMenu } from '@/components/chart-export-menu';
+import type { ChartExportData } from '@/lib/chart-export';
 
 export type StageBuckets = {
     lead: number;
@@ -65,12 +67,14 @@ export function ChartPanel({
     title,
     description,
     className = '',
+    chart,
     children,
 }: {
     id: string;
     title: string;
     description: string;
     className?: string;
+    chart?: ChartExportData;
     children: ReactNode;
 }) {
     return (
@@ -78,9 +82,12 @@ export function ChartPanel({
             aria-labelledby={id}
             className={`min-w-0 rounded-xl border bg-card p-5 sm:p-6 print:hidden ${className}`}
         >
-            <h3 id={id} className="font-semibold">
-                {title}
-            </h3>
+            <div className="flex items-start justify-between gap-3">
+                <h3 id={id} className="font-semibold">
+                    {title}
+                </h3>
+                {chart && <ChartExportMenu chart={chart} />}
+            </div>
             <p className="mt-1 text-sm text-muted-foreground">{description}</p>
             <div className="mt-5">{children}</div>
         </section>
