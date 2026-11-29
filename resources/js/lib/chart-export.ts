@@ -11,12 +11,16 @@ export type ChartExportKind =
     | 'area-share'
     | 'area-trend'
     | 'area-foa-districts'
-    | 'area-pma-regions';
+    | 'area-pma-regions'
+    | 'analytics-share'
+    | 'analytics-stage'
+    | 'analytics-conversion';
+type ChartMode = FinancingMode | 'acquisition' | 'achievement';
 export type ChartExportMeta = {
     from: string;
     to: string;
     periodLabel: string;
-    mode: FinancingMode;
+    mode: ChartMode;
     synthetic: boolean;
 };
 export type ChartExportData = ChartExportMeta & {
@@ -63,6 +67,28 @@ export type AreaReportData = {
 const share = (count: number, base: number) =>
     Number(percentageFormatter.format(base ? (count / base) * 100 : 0));
 
+type ChartRowInput = Omit<ChartExportData['rows'][number], 'percentage'>;
+
+/** Each row's percentage is taken from its own `base` when it has one, else from `total`. */
+function makeChart(
+    meta: ChartExportMeta,
+    total: number,
+    kind: ChartExportKind,
+    title: string,
+    rows: ChartRowInput[],
+): ChartExportData {
+    return {
+        ...meta,
+        kind,
+        title,
+        total,
+        rows: rows.map((row) => ({
+            ...row,
+            percentage: share(row.count, row.base ?? total),
+        })),
+    };
+}
+
 export function makeChartExport(
     kind: 'financing' | 'leasing',
     meta: ChartExportMeta,
@@ -101,8 +127,82 @@ export function makeChartExport(
     };
 }
 
-export function chartModeLabel(mode: FinancingMode): string {
-    return mode === 'prospect' ? 'Prospek' : 'Realisasi DO';
+export function chartModeLabel(mode: ChartMode): string {
+    return {
+        prospect: 'Prospek',
+        do: 'Realisasi DO',
+        acquisition: 'Akuisisi',
+        achievement: 'Pencapaian',
+    }[mode];
+}
+
+type AnalyticsChartRow = {
+    key: string;
+    label: string;
+    total: number;
+    spk: number;
+    do: number;
+    furthest: { lead: number; spk: number; do: number } | null;
+};
+
+/** Analisis charts: stage rows are flattened per row and stage, as the area trend is per month. */
+export function makeAnalyticsChartExports(
+    meta: ChartExportMeta,
+    subject: 'sumber' | 'model',
+    stageTitle: string,
+    rows: AnalyticsChartRow[],
+): Record<'share' | 'stage' | 'conversion', ChartExportData> {
+    const total = rows.reduce((sum, row) => sum + row.total, 0);
+    const chart = (
+        kind: ChartExportKind,
+        title: string,
+        rows: ChartRowInput[],
+    ) => makeChart(meta, total, kind, title, rows);
+    const stages: [string, string, (row: AnalyticsChartRow) => number][] =
+        meta.mode === 'acquisition'
+            ? [
+                  ['do', 'DO', (row) => row.furthest?.do ?? 0],
+                  ['spk', 'SPK (belum DO)', (row) => row.furthest?.spk ?? 0],
+                  ['lead', 'Belum SPK', (row) => row.furthest?.lead ?? 0],
+              ]
+            : [
+                  ['spk', 'SPK', (row) => row.spk],
+                  ['do', 'DO', (row) => row.do],
+              ];
+    return {
+        share: chart(
+            'analytics-share',
+            `Porsi ${subject}`,
+            // Position, not name, picks the slice colour so neighbouring slices never share one.
+            rows.map((row, index) => ({
+                id: String(index),
+                label: row.label,
+                count: row.total,
+            })),
+        ),
+        stage: chart(
+            'analytics-stage',
+            stageTitle,
+            rows.flatMap((row) =>
+                stages.map(([id, label, value]) => ({
+                    id,
+                    label: `${row.label} · ${label}`,
+                    count: value(row),
+                    base: row.total,
+                })),
+            ),
+        ),
+        conversion: chart(
+            'analytics-conversion',
+            `Conversion per ${subject} (DO ÷ lead)`,
+            rows.map((row) => ({
+                id: row.key,
+                label: row.label,
+                count: row.do,
+                base: row.total,
+            })),
+        ),
+    };
 }
 
 export function makeAreaChartExports(
@@ -110,20 +210,10 @@ export function makeAreaChartExports(
     report: AreaReportData,
 ): Record<'share' | 'trend' | 'foaDistricts' | 'pmaRegions', ChartExportData> {
     const chart = (
-        kind: ChartExportData['kind'],
+        kind: ChartExportKind,
         title: string,
-        rows: Omit<ChartExportData['rows'][number], 'percentage'>[],
-    ): ChartExportData => ({
-        ...meta,
-        kind,
-        mode: 'do',
-        title,
-        total: report.total,
-        rows: rows.map((row) => ({
-            ...row,
-            percentage: share(row.count, row.base ?? report.total),
-        })),
-    });
+        rows: ChartRowInput[],
+    ) => makeChart({ ...meta, mode: 'do' }, report.total, kind, title, rows);
     const monthly = (key: 'foa' | 'pma', label: string) =>
         report.months.map((m) => ({
             id: key === 'foa' ? 'foa' : 'pmaOutsideFoa',
@@ -180,6 +270,19 @@ export function makeAreaChartExports(
     };
 }
 
+const palette = [
+    '#1769e0',
+    '#0f766e',
+    '#7c3aed',
+    '#b45309',
+    '#be185d',
+    '#0369a1',
+    '#4338ca',
+    '#047857',
+    '#a21caf',
+    '#9a3412',
+];
+
 export function chartRowColor(kind: ChartExportKind, id: string): string {
     if (kind === 'financing')
         return (
@@ -192,22 +295,14 @@ export function chartRowColor(kind: ChartExportKind, id: string): string {
             )[id] ?? '#1769e0'
         );
     if (kind === 'leasing') return id === 'unselected' ? '#526175' : '#1769e0';
+    if (kind === 'analytics-stage')
+        return id === 'do' ? '#1769e0' : id === 'spk' ? '#5793e8' : '#828fa1';
+    if (kind === 'analytics-conversion') return '#1769e0';
+    if (kind === 'analytics-share') return palette[Number(id) % palette.length];
     if (id === 'other' || id === 'outside') return '#828fa1';
     if (id === 'pmaOutsideFoa' || kind === 'area-pma-regions') return '#5793e8';
     if (kind.startsWith('area')) return '#1769e0';
     if (id === 'unknown') return '#94a3b8';
-    const palette = [
-        '#1769e0',
-        '#0f766e',
-        '#7c3aed',
-        '#b45309',
-        '#be185d',
-        '#0369a1',
-        '#4338ca',
-        '#047857',
-        '#a21caf',
-        '#9a3412',
-    ];
     const hash = Array.from(id).reduce(
         (value, char) => (value * 31 + char.charCodeAt(0)) >>> 0,
         0,
@@ -220,7 +315,11 @@ export function chartBarFraction(
     chart: ChartExportData,
     row: ChartExportData['rows'][number],
 ): number {
-    if (chart.kind === 'area-share' || chart.kind === 'area-trend')
+    if (
+        chart.kind === 'area-share' ||
+        chart.kind === 'area-trend' ||
+        chart.kind.startsWith('analytics')
+    )
         return row.percentage / 100;
     const scaled = chart.rows.filter(
         (r) => chart.kind !== 'area-foa-districts' || r.id !== 'other',
@@ -248,15 +347,23 @@ export function chartFilename(
     chart: ChartExportData,
     format: 'png' | 'csv',
 ): string {
-    const slug = {
-        financing: 'cara-pembiayaan',
-        leasing: 'leasing-tujuan',
-        'area-share': 'porsi-pma',
-        'area-trend': 'tren-porsi',
-        'area-foa-districts': 'do-kecamatan-foa',
-        'area-pma-regions': 'do-kab-kota',
-    }[chart.kind];
-    return `${slug}-${chart.mode === 'prospect' ? 'prospek' : 'realisasi-do'}-${chart.from}_${chart.to}.${format}`;
+    const slugify = (text: string) =>
+        text
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+    const slug =
+        (
+            {
+                financing: 'cara-pembiayaan',
+                leasing: 'leasing-tujuan',
+                'area-share': 'porsi-pma',
+                'area-trend': 'tren-porsi',
+                'area-foa-districts': 'do-kecamatan-foa',
+                'area-pma-regions': 'do-kab-kota',
+            } as Partial<Record<ChartExportKind, string>>
+        )[chart.kind] ?? slugify(chart.title);
+    return `${slug}-${slugify(chartModeLabel(chart.mode))}-${chart.from}_${chart.to}.${format}`;
 }
 
 export function chartCsv(chart: ChartExportData): string {
