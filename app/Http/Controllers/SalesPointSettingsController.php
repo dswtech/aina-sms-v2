@@ -42,12 +42,8 @@ class SalesPointSettingsController extends Controller
                 $currentRow = $list->first(fn ($a) => $a->effective_month->format('Y-m') <= $current);
 
                 return ['id' => $u->id, 'name' => $u->name, 'is_active' => (bool) $u->is_active, 'current' => $currentRow?->category->value,
-                    'history' => $list->map(function ($a) use ($current, $sole): array {
-                        $month = $a->effective_month->format('Y-m');
-
-                        return ['id' => $a->id, 'category' => $a->category->value, 'effective_month' => $month,
-                            'deletable' => $month > $current || ($sole && $month >= SalesPointSettings::FIRST_MONTH && $a->created_at->setTimezone('Asia/Jakarta')->format('Y-m') === $current)];
-                    })->values()];
+                    'history' => $list->map(fn ($a): array => ['id' => $a->id, 'category' => $a->category->value,
+                        'effective_month' => $a->effective_month->format('Y-m'), 'deletable' => SalesPointSettings::deletable($a, $sole)])->values()];
             })->values(),
         ]);
     }

@@ -25,7 +25,7 @@ const monthLabel = (m: string) =>
     });
 
 // With an errorBag, Inertia nests that form's errors under props.errors[bag].
-function bagErrors(bag: string): Record<string, string> {
+function useBagErrors(bag: string): Record<string, string> {
     const errors = usePage().props.errors as unknown as Record<
         string,
         Record<string, string> | undefined
@@ -66,7 +66,7 @@ function RulesCard({
     currentMonth: string;
     history: RuleSet[];
 }) {
-    const errors = bagErrors('rules');
+    const errors = useBagErrors('rules');
     const [month, setMonth] = useState(currentMonth);
     const [cats, setCats] = useState<Record<string, Record<string, string>>>(
         () =>
@@ -252,7 +252,7 @@ function SalesRow({
     sales: Sales;
     currentMonth: string;
 }) {
-    const errors = bagErrors(`sales-${sales.id}`);
+    const errors = useBagErrors(`sales-${sales.id}`);
     const [category, setCategory] = useState<string>(
         sales.current ?? 'trainee',
     );

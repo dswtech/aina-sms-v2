@@ -35,12 +35,14 @@ class SalesPoints
             ->get(['id', 'sales_id', 'customer_id', 'vehicle_model'])->keyBy('id');
         $customerUnits = $done->countBy(fn (object $row): int => $dealRows[$row->deal_transaction_id]->customer_id);
         $visible = DealTransaction::query()->visibleInReportsTo($actor)->whereIn('id', $done->pluck('deal_transaction_id'))->pluck('id')->flip();
-        $deals = $done->filter(fn (object $row): bool => $visible->has($row->deal_transaction_id))->map(function (object $row) use ($rules, $customerUnits, $dealRows): array {
+        $deals = $done->filter(fn (object $row): bool => $visible->has($row->deal_transaction_id))->map(function (object $row) use ($rules, $customerUnits, $dealRows, $actor): array {
             $deal = $dealRows[$row->deal_transaction_id];
             $fleet = $rules !== null && $customerUnits[$deal->customer_id] >= $rules->fleet_min_units;
+            // A DO written by pre-release code (between migrate and deploy) has no snapshot; read the master instead.
+            $points = $row->sales_points ?? SalesPointRules::modelPoints((int) $actor->dealer_id, $deal->vehicle_model);
 
             return ['sales' => $deal->sales_id, 'id' => $row->deal_transaction_id, 'vehicle_model' => $deal->vehicle_model,
-                'done_on' => CarbonImmutable::parse($row->created_at, 'UTC')->setTimezone('Asia/Jakarta')->format('Y-m-d'), 'points' => $fleet ? (int) $rules->fleet_points : (int) $row->sales_points, 'fleet' => $fleet];
+                'done_on' => CarbonImmutable::parse($row->created_at, 'UTC')->setTimezone('Asia/Jakarta')->format('Y-m-d'), 'points' => $fleet ? (int) $rules->fleet_points : (int) $points, 'fleet' => $fleet];
         })->groupBy('sales');
 
         $categories = SalesCategoryAssignment::query()->where('dealer_id', $actor->dealer_id)->whereDate('effective_month', '<=', $month.'-01')

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\SalesPointRules;
 use App\Services\SalesPoints;
 use App\Services\TargetHistory;
+use App\Services\TransactionMasters;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -147,6 +148,16 @@ it('applies fleet points across teams', function () {
         ->and(collect($row['deals'])->pluck('points')->all())->toBe([15, 15])
         ->and(collect($row['deals'])->pluck('fleet')->all())->toBe([true, true])
         ->and(pointsRow($f['supervisor'], '2026-12', $budi))->toBeNull();
+});
+
+it('reads the vehicle master for a DO saved without points', function () {
+    $f = pointsDealer();
+    TransactionMasters::initializeVehicles($f['dealer']->id);
+    $sales = pointsSales($f, 'Ani');
+    // A DO written by pre-release code between migrate and deploy carries no snapshot.
+    pointsDo($f, null, $sales, '2026-12-03 03:00:00', 'Fortuner')->stageHistories()->update(['sales_points' => null]);
+
+    expect(pointsRow($f['manager'], '2026-12', $sales)['points'])->toBe(25);
 });
 
 it('counts a re-done deal once per month', function () {

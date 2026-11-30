@@ -96,15 +96,21 @@ final class SalesPointSettings
             $row = SalesCategoryAssignment::where('dealer_id', $actor->dealer_id)->whereKey($id)->first();
             abort_if($row === null, 404);
             $month = $row->effective_month->format('Y-m');
-            $sole = SalesCategoryAssignment::where('user_id', $row->user_id)->count() === 1;
-            // A sole first row is only deletable inside the month it was created (setup-typo window).
-            $typo = $sole && $month >= self::FIRST_MONTH && $row->created_at->setTimezone('Asia/Jakarta')->format('Y-m') === self::currentMonth();
-            if (! ($month > self::currentMonth() || $typo)) {
+            if (! self::deletable($row, SalesCategoryAssignment::where('user_id', $row->user_id)->count() === 1)) {
                 throw ValidationException::withMessages(['effective_month' => 'Kategori yang sudah berlaku tidak dapat dihapus.']);
             }
             $row->delete();
             AuditRecorder::record($actor, 'sales_points.category_deleted', $actor, ['category' => $row->category->value], [], ['user_id' => $row->user_id, 'effective_month' => $month]);
         });
+    }
+
+    /** A future row, or a sole first row inside the month it was created (setup-typo window). */
+    public static function deletable(SalesCategoryAssignment $row, bool $sole): bool
+    {
+        $month = $row->effective_month->format('Y-m');
+
+        return $month > self::currentMonth()
+            || ($sole && $month >= self::FIRST_MONTH && $row->created_at->setTimezone('Asia/Jakarta')->format('Y-m') === self::currentMonth());
     }
 
     private function assertNotPast(string $month): void
