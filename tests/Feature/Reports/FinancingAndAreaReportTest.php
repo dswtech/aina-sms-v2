@@ -72,6 +72,8 @@ it('counts Prospect cohort once per deal at its first Prospect month with curren
 });
 
 it('reads DO financing from the snapshot, drops cancelled DO', function () {
+    // The November DOs must still be cancellable, so "now" stays in November.
+    $this->travelTo(now('Asia/Jakarta')->setDate(2026, 11, 20));
     $acc = ($this->leasing)('acc');
     $deal = rDeal($this, [...BANDUNG_ANDIR, 'current_stage' => PipelineStage::Spk, 'financing_type' => 'credit', 'leasing_id' => $acc]);
     rMove($this, $deal, PipelineStage::Do, '2026-11-10 03:00:00', DO_OK);
