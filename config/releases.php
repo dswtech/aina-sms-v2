@@ -4,6 +4,19 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.14.0',
+        'date' => '2026-12-01',
+        'notify' => true,
+        'summary' => 'Versi baru: setiap DO kini menghasilkan poin sesuai tipe mobil, dan setiap Sales dinilai tiap bulan dari poinnya.',
+        'items' => [
+            'Setiap DO menghasilkan poin sesuai model mobilnya, mengikuti SK insentif wiraniaga. Pembelian 3 unit atau lebih oleh pelanggan yang sama dalam sebulan dihitung sebagai Fleet, 15 poin per unit.',
+            'Halaman Poin Sales menampilkan poin, target kategori, persentase capaian, dan pita capaian (di bawah 100%, ≥100%, ≥110%, ≥120%) untuk setiap Sales per bulan, lengkap dengan rincian DO.',
+            'Sales melihat poinnya sendiri lewat menu Poin Saya dan kartu di Beranda. Supervisor melihat timnya, Branch Manager dan Admin melihat semua Sales.',
+            'Admin mengatur kategori setiap Sales (Trainee, Silver, Gold, Platinum) dan target poinnya di Pengaturan Dealer, serta poin setiap model mobil di Master Kendaraan.',
+            'Poin untuk penilaian karier mulai dihitung 1 Desember 2026.',
+        ],
+    ],
+    [
         'version' => '1.13.0',
         'date' => '2026-11-30',
         'notify' => true,
