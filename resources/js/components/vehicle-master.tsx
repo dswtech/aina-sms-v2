@@ -12,6 +12,11 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    sortVehicleModels,
+    vehicleSorts,
+    type VehicleSort,
+} from '@/lib/vehicle-sort';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -295,14 +300,18 @@ export function VehicleMaster({
     const [newType, setNewType] = useState('');
     const [search, setSearch] = useState('');
     const [showInactive, setShowInactive] = useState(false);
+    const [sort, setSort] = useState<VehicleSort>('name');
     const [draft, setDraft] = useState<Draft | null>(null);
     const query = search.trim().toLowerCase();
     const typeName = (id: number) =>
         types.find((t) => t.id === id)?.name ?? '-';
-    const rows = models.filter(
-        (m) =>
-            (showInactive || m.is_active) &&
-            m.name.toLowerCase().includes(query),
+    const rows = sortVehicleModels(
+        models.filter(
+            (m) =>
+                (showInactive || m.is_active) &&
+                m.name.toLowerCase().includes(query),
+        ),
+        sort,
     );
 
     return (
@@ -391,6 +400,21 @@ export function VehicleMaster({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                         />
+                        <NativeSelect
+                            aria-label="Urutkan model"
+                            value={sort}
+                            onChange={(e) =>
+                                setSort(e.target.value as VehicleSort)
+                            }
+                        >
+                            {Object.entries(vehicleSorts).map(
+                                ([value, label]) => (
+                                    <option key={value} value={value}>
+                                        {label}
+                                    </option>
+                                ),
+                            )}
+                        </NativeSelect>
                         <label className="flex min-h-11 items-center gap-2 text-sm">
                             <input
                                 type="checkbox"
