@@ -28,12 +28,32 @@ async function salesPoints(page) {
         deals: [],
         ...extra,
     });
+    const categories = [
+        ['trainee', 20, 3, 60, null, 80],
+        ['silver', 30, 6, 181, 160, 160],
+        ['gold', 45, 6, 271, 225, 225],
+        ['platinum', 65, 6, null, 360, 360],
+    ].map(([category, monthly_target, evaluation_months, promote_minimum, stay_minimum, extended_minimum]) => ({
+        category,
+        label: category[0].toUpperCase() + category.slice(1),
+        monthly_target,
+        evaluation_months,
+        promote_minimum,
+        stay_minimum,
+        extended_minimum,
+    }));
+    const rulesProps = {
+        month: '2026-11',
+        careerStartsOn: '2026-12-01',
+        rules: { effectiveMonth: '2026-11', fleetPoints: 15, fleetMinUnits: 3, categories },
+    };
     const fixture = (pathname) => ({
         ...initial,
-        component: 'sales-points/index',
+        component: pathname === '/sales-points/rules' ? 'sales-points/rules' : 'sales-points/index',
         url: pathname,
         props: {
             ...initial.props,
+            ...(pathname === '/sales-points/rules' ? rulesProps : {}),
             auth: {
                 user: {
                     public_id: 'qa-spv',
@@ -185,6 +205,24 @@ async function salesPoints(page) {
                 'each DO shows its points',
             );
             await noOverflow(`${viewport.width}px`);
+            const rulesLink = page.getByRole('link', { name: 'Lihat target poin dan aturan karier' });
+            assert(
+                (await rulesLink.getAttribute('href')) === '/sales-points/rules?month=2026-11',
+                'analysis links to the rules of the month',
+            );
+            await page.goto(`${origin}/sales-points/rules`);
+            await page.getByRole('heading', { level: 1, name: 'Aturan Poin Sales' }).waitFor();
+            const targets = page.getByRole('region', { name: 'Target poin per masa evaluasi' });
+            assert((await targets.getByRole('row').count()) === 5, 'one row per category');
+            assert(
+                (await targets.getByRole('row').filter({ hasText: 'Platinum' }).innerText()).includes('360 poin'),
+                'evaluation minimum shows',
+            );
+            const career = page.getByRole('region', { name: 'Aturan karier' });
+            assert((await career.innerText()).includes('≥ 120%'), 'bands show');
+            assert((await career.innerText()).includes('15 poin per DO'), 'fleet rule shows');
+            assert((await career.innerText()).includes('2 bulan berturut-turut'), 'no-sales rule shows');
+            await noOverflow(`rules ${viewport.width}px`);
         }
         assert(writes === 0, 'no writes');
         assert(errors.length === 0, `page errors: ${errors.join('; ')}`);

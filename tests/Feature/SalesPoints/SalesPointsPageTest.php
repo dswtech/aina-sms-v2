@@ -10,6 +10,7 @@ use App\Models\TeamMembership;
 use App\Models\User;
 use App\Services\SalesPointRules;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -87,4 +88,26 @@ it('gives each row its evaluation, and null without a category', function () {
         ->where('report.rows.0.evaluation.period.points', 15)
         ->where('report.rows.1.name', 'Cici')
         ->where('report.rows.1.evaluation', null));
+});
+
+it('shows every role the rule set in force for the month', function () {
+    DB::table('dealers')->where('id', $this->dealer->id)->update(['sales_points_career_starts_on' => '2026-12-01']);
+    foreach ([$this->mine, $this->supervisor] as $user) {
+        $this->actingAs($user)->get('/sales-points/rules?month=2026-11')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->component('sales-points/rules')
+            ->where('month', '2026-11')
+            ->where('careerStartsOn', '2026-12-01')
+            ->where('rules.effectiveMonth', '2026-11')
+            ->where('rules.fleetPoints', 15)
+            ->where('rules.fleetMinUnits', 3)
+            ->has('rules.categories', 4)
+            ->where('rules.categories.0', ['category' => 'trainee', 'label' => 'Trainee', 'monthly_target' => 20, 'evaluation_months' => 3, 'promote_minimum' => 60, 'stay_minimum' => null, 'extended_minimum' => 80])
+            ->where('rules.categories.3.promote_minimum', null)
+            ->where('rules.categories.3.stay_minimum', 360));
+    }
+});
+
+it('shows no rule set before the first one and rejects a future month', function () {
+    $this->actingAs($this->mine)->get('/sales-points/rules?month=2026-10')->assertOk()->assertInertia(fn (Assert $p) => $p->where('rules', null));
+    $this->actingAs($this->mine)->get('/sales-points/rules?month=2027-01')->assertSessionHasErrors('month');
 });

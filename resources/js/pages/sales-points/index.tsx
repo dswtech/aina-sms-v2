@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import InputError from '@/components/input-error';
@@ -98,6 +98,12 @@ export default function SalesPointsPage({
                         Fleet, dibandingkan target poin kategori yang berlaku
                         bulan itu.
                     </p>
+                    <Link
+                        href={`/sales-points/rules?month=${report.month}`}
+                        className="mt-3 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 hover:text-primary"
+                    >
+                        Lihat target poin dan aturan karier
+                    </Link>
                 </header>
                 <div className="space-y-6">
                     <div className="grid w-fit gap-2">

@@ -39,6 +39,7 @@ Route::get('/', fn () => auth()->check()
 Route::middleware(['auth', 'active', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('sales-points', [SalesPointsController::class, 'index'])->name('sales-points.index');
+    Route::get('sales-points/rules', [SalesPointsController::class, 'rules'])->name('sales-points.rules');
     Route::post('transactions/{transaction}/cancel-do', [CustomerController::class, 'cancelDo'])
         ->middleware('role:admin')->name('transactions.cancel-do');
     Route::patch('transactions/{transaction}/coaching', [DealCommentController::class, 'close'])
