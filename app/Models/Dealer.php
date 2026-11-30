@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\SalesPointRules;
 use App\Services\TransactionMasters;
 use Database\Factories\DealerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,6 +22,7 @@ class Dealer extends Model
             TransactionMasters::initialize((int) $dealer->getKey());
             TransactionMasters::initializeFoa((int) $dealer->getKey());
             TransactionMasters::initializePma((int) $dealer->getKey());
+            SalesPointRules::initialize((int) $dealer->getKey(), now('Asia/Jakarta')->format('Y-m'));
         });
     }
 
