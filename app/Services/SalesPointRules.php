@@ -32,7 +32,7 @@ final class SalesPointRules
     }
 
     /** Latest rule set effective on or before the month (Y-m), or null. */
-    public static function for(int $dealerId, string $month): ?object
+    public static function for(int $dealerId, string $month): ?\stdClass
     {
         $row = DB::table('sales_point_rule_sets')->where('dealer_id', $dealerId)
             ->where('effective_month', '<=', $month.'-01')->orderByDesc('effective_month')->first();
