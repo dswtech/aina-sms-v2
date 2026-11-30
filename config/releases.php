@@ -4,6 +4,18 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.13.0',
+        'date' => '2026-11-30',
+        'notify' => true,
+        'summary' => 'Versi baru: grafik di halaman Analisis kini bisa diunduh, dan Riwayat Target punya grafik tren.',
+        'items' => [
+            'Setiap grafik di tab Sumber dan Model bisa diunduh sebagai gambar PNG atau file CSV.',
+            'Riwayat Target kini punya grafik realisasi DO per bulan dibanding target dan benchmark. Bulan yang di bawah target ditandai merah.',
+            'Branch Manager melihat total dealer dan bisa pindah ke tim mana pun. Supervisor mulai dari timnya sendiri.',
+            'Grafik Riwayat Target juga bisa diunduh sebagai PNG atau CSV.',
+        ],
+    ],
+    [
         'version' => '1.12.0',
         'date' => '2026-11-28',
         'notify' => true,
