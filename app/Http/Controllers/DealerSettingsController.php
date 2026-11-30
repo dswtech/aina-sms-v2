@@ -51,8 +51,8 @@ class DealerSettingsController extends Controller
         return Inertia::render('dealer-settings/vehicles', [
             'vehicleTypes' => DB::table('vehicle_types')->where('dealer_id', $actor->dealer_id)->orderBy('name')->get(['id', 'name', 'is_active'])
                 ->map(fn ($row) => ['id' => $row->id, 'name' => $row->name, 'is_active' => (bool) $row->is_active]),
-            'vehicleModels' => DB::table('vehicle_models')->where('dealer_id', $actor->dealer_id)->orderBy('name')->get(['id', 'vehicle_type_id', 'name', 'price_min', 'price_max', 'is_active'])
-                ->map(fn ($row) => ['id' => $row->id, 'vehicle_type_id' => $row->vehicle_type_id, 'name' => $row->name, 'price_min' => $row->price_min, 'price_max' => $row->price_max, 'is_active' => (bool) $row->is_active]),
+            'vehicleModels' => DB::table('vehicle_models')->where('dealer_id', $actor->dealer_id)->orderBy('name')->get(['id', 'vehicle_type_id', 'name', 'price_min', 'price_max', 'sales_points', 'is_active'])
+                ->map(fn ($row) => ['id' => $row->id, 'vehicle_type_id' => $row->vehicle_type_id, 'name' => $row->name, 'price_min' => $row->price_min, 'price_max' => $row->price_max, 'sales_points' => $row->sales_points, 'is_active' => (bool) $row->is_active]),
         ]);
     }
 
@@ -93,14 +93,14 @@ class DealerSettingsController extends Controller
 
     public function storeVehicleModel(Request $request, TransactionMasters $masters): RedirectResponse
     {
-        $masters->createVehicleModel($this->actor($request), $request->only(['vehicle_type_id', 'name', 'price_min', 'price_max']));
+        $masters->createVehicleModel($this->actor($request), $request->only(['vehicle_type_id', 'name', 'price_min', 'price_max', 'sales_points']));
 
         return back();
     }
 
     public function updateVehicleModel(Request $request, TransactionMasters $masters, int $model): RedirectResponse
     {
-        $masters->updateVehicleModel($this->actor($request), $model, $request->only(['vehicle_type_id', 'name', 'price_min', 'price_max', 'is_active']));
+        $masters->updateVehicleModel($this->actor($request), $model, $request->only(['vehicle_type_id', 'name', 'price_min', 'price_max', 'sales_points', 'is_active']));
 
         return back();
     }

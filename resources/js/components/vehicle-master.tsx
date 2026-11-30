@@ -22,6 +22,7 @@ export type VehicleModel = {
     name: string;
     price_min: number | null;
     price_max: number | null;
+    sales_points: number;
     is_active: boolean;
 };
 
@@ -31,6 +32,7 @@ type Draft = {
     name: string;
     price_min: string;
     price_max: string;
+    sales_points: string;
     is_active: boolean;
 };
 
@@ -40,6 +42,7 @@ const emptyDraft: Draft = {
     name: '',
     price_min: '',
     price_max: '',
+    sales_points: '0',
     is_active: true,
 };
 
@@ -66,6 +69,7 @@ function ModelDialog({
             name: form.name,
             price_min: toPrice(form.price_min),
             price_max: toPrice(form.price_max),
+            sales_points: Number(form.sales_points),
             ...(editing ? { is_active: form.is_active } : {}),
         };
         const options = {
@@ -174,6 +178,25 @@ function ModelDialog({
                             />
                             <InputError message={errors?.price_max} />
                         </div>
+                    </div>
+                    <div className="space-y-1">
+                        <Label htmlFor="vm-points">Poin penjualan</Label>
+                        <Input
+                            id="vm-points"
+                            type="number"
+                            min={0}
+                            max={999}
+                            inputMode="numeric"
+                            className="min-h-11"
+                            value={form.sales_points}
+                            onChange={(e) =>
+                                setForm({
+                                    ...form,
+                                    sales_points: e.target.value,
+                                })
+                            }
+                        />
+                        <InputError message={errors?.sales_points} />
                     </div>
                     {editing && (
                         <label className="flex min-h-11 items-center gap-2 text-sm">
@@ -411,6 +434,9 @@ export function VehicleMaster({
                                     ) ?? 'Harga tidak diisi'}
                                 </span>
                                 <span className="text-sm">
+                                    {m.sales_points} poin
+                                </span>
+                                <span className="text-sm">
                                     {m.is_active ? 'Aktif' : 'Nonaktif'}
                                 </span>
                                 <Button
@@ -433,6 +459,9 @@ export function VehicleMaster({
                                                 m.price_max === null
                                                     ? ''
                                                     : String(m.price_max),
+                                            sales_points: String(
+                                                m.sales_points,
+                                            ),
                                             is_active: m.is_active,
                                         })
                                     }

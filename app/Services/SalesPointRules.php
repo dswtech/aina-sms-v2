@@ -43,14 +43,20 @@ final class SalesPointRules
         return $row;
     }
 
+    /** Points of the dealer's model by case-insensitive name, inactive models included; 0 when unknown. */
+    public static function modelPoints(int $dealerId, ?string $vehicleModel): int
+    {
+        return (int) DB::table('vehicle_models')->where('dealer_id', $dealerId)
+            ->whereRaw('lower(name) = ?', [mb_strtolower((string) $vehicleModel)])->value('sales_points');
+    }
+
     /** Fills DO rows that have no points yet from the dealer's vehicle master (0 when the model is unknown). */
     public static function backfillDoPoints(): void
     {
         DB::table('stage_histories')->where('to_stage', 'do')->whereNull('sales_points')->orderBy('id')->chunkById(500, function ($rows): void {
             foreach ($rows as $row) {
                 $deal = DB::table('deal_transactions')->where('id', $row->deal_transaction_id)->first(['dealer_id', 'vehicle_model']);
-                $points = $deal === null ? 0 : (int) DB::table('vehicle_models')->where('dealer_id', $deal->dealer_id)
-                    ->whereRaw('lower(name) = ?', [mb_strtolower((string) $deal->vehicle_model)])->value('sales_points');
+                $points = $deal === null ? 0 : self::modelPoints($deal->dealer_id, $deal->vehicle_model);
                 DB::table('stage_histories')->where('id', $row->id)->update(['sales_points' => $points]);
             }
         });

@@ -22,6 +22,7 @@ final class TransactionSnapshots
         $leasing = DB::table('leasing_companies')->where('id', $deal->leasing_id)->where('dealer_id', $deal->dealer_id)->first();
 
         return [
+            'sales_points' => SalesPointRules::modelPoints($deal->dealer_id, $deal->vehicle_model),
             'area_snapshot' => [
                 'region_code' => $deal->region_code, 'region_name' => $region?->name,
                 'district_code' => $deal->district_code, 'district_name' => $district?->name,

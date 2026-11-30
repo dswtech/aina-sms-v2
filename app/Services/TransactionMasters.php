@@ -314,6 +314,7 @@ final class TransactionMasters
             'price_min' => ['nullable', 'integer', 'min:0'],
             'price_max' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
+            'sales_points' => ['sometimes', 'integer', 'min:0', 'max:999'],
         ])->validate();
         // The range is checked against the values that will be stored after this write.
         $min = array_key_exists('price_min', $validated) ? $validated['price_min'] : $current['price_min'] ?? null;
