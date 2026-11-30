@@ -1,4 +1,5 @@
 import { MonthPicker } from '@/components/date-picker';
+import type { SalesPointRow } from '@/components/sales-point-band';
 import type { StageAchievementData } from '@/components/stage-achievement-table';
 import type { TargetPlan } from '@/components/target-plan-editor';
 import { Link, useForm, usePage } from '@inertiajs/react';
@@ -99,6 +100,7 @@ export type ReportingProps = {
         teams: PerformanceRow[];
         unassignedTeam: Metrics | null;
         stageAchievement?: StageAchievementData | null;
+        salesPoints?: SalesPointRow | null;
         priorityTotals?: { stagnant: number; closing: number; unread: number };
         priorities: {
             stagnant: Priority[];

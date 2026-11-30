@@ -9,6 +9,7 @@ import {
     ReportingHeader,
     type ReportingProps,
 } from '@/components/team-performance';
+import { SalesPointBandBadge } from '@/components/sales-point-band';
 import { StageAchievementTable } from '@/components/stage-achievement-table';
 import { formatMonth } from '@/lib/calendar';
 import {
@@ -140,6 +141,39 @@ export default function Dashboard({
                         ))}
                     </dl>
                 </section>
+                {d.salesPoints && (
+                    <section
+                        aria-labelledby="sales-points-card"
+                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border bg-card p-4 sm:p-5"
+                    >
+                        <div className="grid gap-1">
+                            <h2
+                                id="sales-points-card"
+                                className="text-sm text-muted-foreground"
+                            >
+                                Poin bulan ini
+                            </h2>
+                            <p className="flex flex-wrap items-center gap-2 text-lg font-semibold tabular-nums">
+                                {d.salesPoints.category === null
+                                    ? `${amount(d.salesPoints.points)} poin · Belum ada kategori`
+                                    : d.salesPoints.target === null
+                                      ? `${amount(d.salesPoints.points)} poin`
+                                      : `${amount(d.salesPoints.points)} / target ${amount(d.salesPoints.target)}`}
+                                {d.salesPoints.band && (
+                                    <SalesPointBandBadge
+                                        band={d.salesPoints.band}
+                                    />
+                                )}
+                            </p>
+                        </div>
+                        <Link
+                            href={`/sales-points?month=${d.period.slice(0, 7)}`}
+                            className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary hover:underline"
+                        >
+                            Lihat rincian poin
+                        </Link>
+                    </section>
+                )}
                 <div className="grid gap-2 text-sm leading-6 text-muted-foreground">
                     {role !== 'admin' && (
                         <p data-pace-summary className="tabular-nums">

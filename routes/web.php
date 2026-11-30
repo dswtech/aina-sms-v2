@@ -18,6 +18,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReleaseLogController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SalesCalendarController;
+use App\Http\Controllers\SalesPointsController;
 use App\Http\Controllers\SalesPointSettingsController;
 use App\Http\Controllers\TargetController;
 use App\Http\Controllers\TargetPlanController;
@@ -37,6 +38,7 @@ Route::get('/', fn () => auth()->check()
 
 Route::middleware(['auth', 'active', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('sales-points', [SalesPointsController::class, 'index'])->name('sales-points.index');
     Route::post('transactions/{transaction}/cancel-do', [CustomerController::class, 'cancelDo'])
         ->middleware('role:admin')->name('transactions.cancel-do');
     Route::patch('transactions/{transaction}/coaching', [DealCommentController::class, 'close'])

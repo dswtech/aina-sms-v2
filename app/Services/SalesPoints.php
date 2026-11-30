@@ -10,6 +10,7 @@ use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
 use App\Support\ReportingPeriod;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,15 +29,18 @@ class SalesPoints
         // Dealer-wide on purpose: Fleet counts every DO of the customer, whoever sold it. First realized DO row per deal, grouped in PHP.
         $done = StageHistory::query()->realizedDo()->where('created_at', '>=', $window->start)->where('created_at', '<', $window->end)
             ->whereHas('dealTransaction', fn ($q) => $q->where('dealer_id', $actor->dealer_id))
-            ->with('dealTransaction:id,sales_id,customer_id,vehicle_model')->orderBy('created_at')->orderBy('id')
+            ->orderBy('created_at')->orderBy('id')->toBase() // The dashboard calls this; history rows stay unhydrated.
             ->get(['id', 'deal_transaction_id', 'created_at', 'sales_points'])->unique('deal_transaction_id');
-        $customerUnits = $done->countBy(fn (StageHistory $row): int => $row->dealTransaction->customer_id);
+        $dealRows = DealTransaction::query()->whereKey($done->pluck('deal_transaction_id')->all())->toBase()
+            ->get(['id', 'sales_id', 'customer_id', 'vehicle_model'])->keyBy('id');
+        $customerUnits = $done->countBy(fn (object $row): int => $dealRows[$row->deal_transaction_id]->customer_id);
         $visible = DealTransaction::query()->visibleInReportsTo($actor)->whereIn('id', $done->pluck('deal_transaction_id'))->pluck('id')->flip();
-        $deals = $done->filter(fn (StageHistory $row): bool => $visible->has($row->deal_transaction_id))->map(function (StageHistory $row) use ($rules, $customerUnits): array {
-            $fleet = $rules !== null && $customerUnits[$row->dealTransaction->customer_id] >= $rules->fleet_min_units;
+        $deals = $done->filter(fn (object $row): bool => $visible->has($row->deal_transaction_id))->map(function (object $row) use ($rules, $customerUnits, $dealRows): array {
+            $deal = $dealRows[$row->deal_transaction_id];
+            $fleet = $rules !== null && $customerUnits[$deal->customer_id] >= $rules->fleet_min_units;
 
-            return ['sales' => $row->dealTransaction->sales_id, 'id' => $row->deal_transaction_id, 'vehicle_model' => $row->dealTransaction->vehicle_model,
-                'done_on' => $row->created_at->setTimezone('Asia/Jakarta')->format('Y-m-d'), 'points' => $fleet ? (int) $rules->fleet_points : (int) $row->sales_points, 'fleet' => $fleet];
+            return ['sales' => $deal->sales_id, 'id' => $row->deal_transaction_id, 'vehicle_model' => $deal->vehicle_model,
+                'done_on' => CarbonImmutable::parse($row->created_at, 'UTC')->setTimezone('Asia/Jakarta')->format('Y-m-d'), 'points' => $fleet ? (int) $rules->fleet_points : (int) $row->sales_points, 'fleet' => $fleet];
         })->groupBy('sales');
 
         $categories = SalesCategoryAssignment::query()->where('dealer_id', $actor->dealer_id)->whereDate('effective_month', '<=', $month.'-01')
