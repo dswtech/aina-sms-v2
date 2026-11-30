@@ -13,6 +13,8 @@ Dokumen dalam folder ini disusun untuk agent dan engineer yang tidak ikut dalam 
 
 | File | Jenis | Fungsi |
 |---|---|---|
+| [../superpowers/specs/2026-11-30-poin-sales-design.md](../superpowers/specs/2026-11-30-poin-sales-design.md) | Desain | Poin penjualan dan grading bulanan Sales: poin per model difoto saat DO, Fleet, kategori dan rule set berbulan mulai, halaman Poin Sales; disetujui 30 November 2026. |
+| [../superpowers/plans/2026-11-30-poin-sales.md](../superpowers/plans/2026-11-30-poin-sales.md) | Rencana | Enam task: skema dan backfill, foto poin DO, rekap bulanan, pengaturan Admin, halaman Poin Sales dan kartu Beranda, dokumen. |
 | [../superpowers/specs/2026-11-25-coaching-inbox-design.md](../superpowers/specs/2026-11-25-coaching-inbox-design.md) | Desain | Halaman Coaching dua panel: daftar percakapan menurut giliran, status selesai oleh Supervisor, bubble chat, pembiayaan, pencarian, dan tautan transaksi; disetujui 25 November 2026. |
 | [../superpowers/plans/2026-11-25-coaching-inbox.md](../superpowers/plans/2026-11-25-coaching-inbox.md) | Rencana | Lima task: status percakapan, daftar, filter satu transaksi, tampilan, dokumen. |
 | [adr/ADR-012-soft-delete-transactions.md](adr/ADR-012-soft-delete-transactions.md) | ADR | Transaksi ganda bulan berjalan dihapus Admin/Supervisor dengan soft delete, alasan wajib dan audit (PIP-09). |

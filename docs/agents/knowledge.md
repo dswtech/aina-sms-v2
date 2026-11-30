@@ -100,6 +100,17 @@ Conversation coaching hanya dibaca oleh Sales terkait, Supervisor terkait, dan A
 | PMA | Primary Market Area; kab/kota yang masih boleh digarap dealer (bawaan Kota Bandung, Kab. Bandung, Kab. Bandung Barat, Kota Cimahi, Kab. Purwakarta, Kab. Cianjur, Kab. Subang), diatur Admin di Area & PMA. FOA berada di dalam PMA; DO di kab/kota lain atau Kota Lain masuk luar PMA. Identifier: `dealer_pma_regions`, `is_pma`, audit `dealer.pma_updated`, route `area-pma`. Antara 17 dan 20 November 2026 label "PMA" sempat dipakai untuk kecamatan FOA. |
 | MSCP | Market Share Credit Portion; analisis porsi pembiayaan. Dipenuhi oleh porsi per leasing pada Analisis Pembiayaan; pemilik menutup kebutuhan ini pada 9 November 2026 dan tidak ada konsep MSCP terpisah. |
 
+## Poin Sales
+
+| Istilah | Arti |
+|---|---|
+| Poin | Nilai satu DO terealisasi menurut model kendaraannya (poin dasar di Master Kendaraan), difoto pada baris DO saat terjadi. Ukuran grading Sales di samping unit, bukan pengganti unit. |
+| Kategori | Jenjang Sales: Trainee, Silver, Gold, Platinum. Menentukan target poin bulanan; ditetapkan Admin dengan bulan mulai berlaku dan punya riwayat. |
+| Rule set | Satu set aturan kategori dan Fleet milik dealer dengan bulan mulai berlaku; bulan dinilai memakai rule set terakhir yang mulai berlaku pada atau sebelum bulan itu. |
+| Fleet | Pembelian 3 unit atau lebih oleh `customer_id` yang sama dalam satu bulan; tiap DO-nya dinilai poin Fleet, bukan poin modelnya. Dihitung saat rekap, lintas Sales. |
+| Pita | Tingkat capaian poin terhadap target kategori: di bawah 100%, ≥100%, ≥110%, ≥120%. |
+| Mulai karier | Tanggal poin mulai dipakai untuk keputusan karier (1 Desember 2026); fase ini hanya menyimpan dan menampilkannya. |
+
 ## Prinsip akses data
 
 - Hak akses ditentukan server berdasarkan user yang login dan relasinya terhadap dealer, tim, serta transaksi.

@@ -67,7 +67,7 @@ final class TransactionMasters
             $typeId = $find('vehicle_types', $type) ?? DB::table('vehicle_types')->insertGetId(['dealer_id' => $dealerId, 'name' => $type]);
             foreach ($models as $name => [$min, $max]) {
                 if ($find('vehicle_models', $name) === null) {
-                    DB::table('vehicle_models')->insert(['dealer_id' => $dealerId, 'vehicle_type_id' => $typeId, 'name' => $name, 'price_min' => $min, 'price_max' => $max]);
+                    DB::table('vehicle_models')->insert(['dealer_id' => $dealerId, 'vehicle_type_id' => $typeId, 'name' => $name, 'price_min' => $min, 'price_max' => $max, 'sales_points' => SalesPointRules::SK_VEHICLE_POINTS[$name] ?? 0]);
                 }
             }
         }
@@ -314,6 +314,7 @@ final class TransactionMasters
             'price_min' => ['nullable', 'integer', 'min:0'],
             'price_max' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
+            'sales_points' => ['sometimes', 'integer', 'min:0', 'max:999'],
         ])->validate();
         // The range is checked against the values that will be stored after this write.
         $min = array_key_exists('price_min', $validated) ? $validated['price_min'] : $current['price_min'] ?? null;

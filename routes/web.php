@@ -18,6 +18,8 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReleaseLogController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SalesCalendarController;
+use App\Http\Controllers\SalesPointsController;
+use App\Http\Controllers\SalesPointSettingsController;
 use App\Http\Controllers\TargetController;
 use App\Http\Controllers\TargetPlanController;
 use App\Http\Controllers\TransactionController;
@@ -36,6 +38,7 @@ Route::get('/', fn () => auth()->check()
 
 Route::middleware(['auth', 'active', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('sales-points', [SalesPointsController::class, 'index'])->name('sales-points.index');
     Route::post('transactions/{transaction}/cancel-do', [CustomerController::class, 'cancelDo'])
         ->middleware('role:admin')->name('transactions.cancel-do');
     Route::patch('transactions/{transaction}/coaching', [DealCommentController::class, 'close'])
@@ -129,6 +132,10 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::get('dealer-settings', [DealerSettingsController::class, 'edit'])->name('dealer-settings.edit');
         Route::get('dealer-settings/leasing', [DealerSettingsController::class, 'leasing'])->name('dealer-settings.leasing');
         Route::get('dealer-settings/vehicles', [DealerSettingsController::class, 'vehicles'])->name('dealer-settings.vehicles');
+        Route::get('dealer-settings/sales-points', [SalesPointSettingsController::class, 'edit'])->name('dealer-settings.sales-points');
+        Route::post('dealer-settings/sales-point-rules', [SalesPointSettingsController::class, 'saveRules'])->name('dealer-settings.sales-point-rules.store');
+        Route::post('dealer-settings/sales-categories', [SalesPointSettingsController::class, 'assign'])->name('dealer-settings.sales-categories.store');
+        Route::delete('dealer-settings/sales-categories/{assignment}', [SalesPointSettingsController::class, 'destroy'])->whereNumber('assignment')->name('dealer-settings.sales-categories.destroy');
         Route::patch('dealer-settings/area-foa', [DealerSettingsController::class, 'updateFoa'])->name('dealer-settings.area-foa');
         Route::patch('dealer-settings/area-pma', [DealerSettingsController::class, 'updatePma'])->name('dealer-settings.area-pma');
         Route::post('dealer-settings/leasing', [DealerSettingsController::class, 'storeLeasing'])->name('dealer-settings.leasing.store');

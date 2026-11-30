@@ -8,7 +8,7 @@
 | Gerbang rilis | [Roadmap Fase 6](roadmap.md#fase-6--import-hardening-dan-pilot) |
 | Status UAT | Kolom UAT per skenario tetap **Belum dijalankan**. Pada 12 November 2026 pemilik menyatakan UAT manual dilewati dan dianggap lolos ([G15](#g15)); ini deklarasi pemilik, bukan hasil eksekusi. Belum ada persetujuan go-live |
 
-Dokumen ini adalah peta bukti dan panduan pengujian, bukan salinan requirement atau keputusan produk baru. Delapan puluh sembilan baris di bawah merujuk requirement kanonik di PRD. Assertion yang disebut hanya membuktikan perilaku yang benar-benar diperiksa; tes lulus tidak berarti seluruh requirement selesai. Pemeriksaan source adalah bukti statis, bukan reproduksi runtime atau hasil UAT.
+Dokumen ini adalah peta bukti dan panduan pengujian, bukan salinan requirement atau keputusan produk baru. Sembilan puluh empat baris di bawah merujuk requirement kanonik di PRD. Assertion yang disebut hanya membuktikan perilaku yang benar-benar diperiksa; tes lulus tidak berarti seluruh requirement selesai. Pemeriksaan source adalah bukti statis, bukan reproduksi runtime atau hasil UAT.
 
 ## Cara membaca dan menjalankan
 
@@ -26,7 +26,7 @@ Gunakan pelanggan berlabel jelas `UAT-C1`/S1, `UAT-C2`/S2, `UAT-C3`/S3, pelangga
 
 Siapkan transaksi pada tujuh tahap, tanggal aktivitas tepat sebelum/pada/setelah ambang tiga hari, follow-up kemarin/hari ini/besok, serta transaksi melintasi batas bulan UTC/Asia/Jakarta. Buat CSV valid, campuran invalid, duplikat, dan Sales di luar tim dari template unduhan; jangan unggah data asli. Untuk angka laporan, QA menyusun ledger input sintetis dan hasil hitung manual sebelum pengujian; bobot uji tidak dianggap bobot production yang telah disetujui.
 
-## Matriks ketertelusuran — 89 referensi
+## Matriks ketertelusuran — 94 referensi
 
 Kolom UAT sengaja terpisah dari status teknis. Semua hasil masih **Belum dijalankan**, termasuk pemeriksaan batas MVP; fitur tertunda tidak memerlukan eksekusi capability yang belum masuk MVP.
 
@@ -171,6 +171,16 @@ Kolom UAT sengaja terpisah dari status teknis. Semua hasil masih **Belum dijalan
 | [ANL-08](PRD.md#710-analisis-penjualan-anl) | V, B, A | [B01](#b01) | [E27](#e27), [E26](#e26): rekonsiliasi laporan, scope dan PostgreSQL; bukti awal tetap historis. | Parsial | [E31](#e31) menambah rekonsiliasi CSV tiga role dan PDF browser. Penerimaan cetak operasional masih terbuka. | Belum dijalankan |
 | [ANL-09](PRD.md#710-analisis-penjualan-anl) | V, B | [X04](#x04) | Belum assertion Area; PRD secara eksplisit menunda. MSCP ditutup (porsi per leasing mencukupi). | Ditunda | Area menunggu lokasi terstruktur; bukan penghambat MVP. | Belum dijalankan |
 | [ANL-10](PRD.md#710-analisis-penjualan-anl) | S, V, B | [S05](#s05), [B01](#b01) | [E38](#e38): kecamatan wajib sejak SPK, Kota Lain dengan/tanpa nama kota; DO dipetakan ke FOA, PMA di luar FOA dan di luar PMA dari snapshot; patch master FOA/PMA menghitung ulang snapshot. | Parsial | Kecamatan harus sesuai kabupaten/kota dan laporan tanpa kategori "belum diisi" belum diassert langsung. | Belum dijalankan |
+
+### Poin Sales
+
+| Referensi PRD | Role | Skenario | Bukti assertion | Status teknis | Keterbatasan dan sisa pekerjaan | UAT |
+|---|---|---|---|---|---|---|
+| [PNT-01](PRD.md#711-poin-sales-pnt) | A, S | [S05](#s05) | [DoPointSnapshotTest](../../tests/Feature/SalesPoints/DoPointSnapshotTest.php), [SalesPointSetupTest](../../tests/Feature/SalesPoints/SalesPointSetupTest.php): poin model difoto saat DO dan tidak berubah setelah master diedit; nilai awal SK. | Parsial | Belum ada eksekusi UAT; skenario Sales/Supervisor memakai fixture bersama. | Belum dijalankan |
+| [PNT-02](PRD.md#711-poin-sales-pnt) | V, B | [B01](#b01) | [SalesPointsMonthTest](../../tests/Feature/SalesPoints/SalesPointsMonthTest.php): Fleet tepat di 2 vs 3 DO, lintas tim, batas bulan Jakarta. | Parsial | Belum ada eksekusi UAT; skenario Sales/Supervisor memakai fixture bersama. | Belum dijalankan |
+| [PNT-03](PRD.md#711-poin-sales-pnt) | A | [A01](#a01) | [SalesPointSettingsTest](../../tests/Feature/SalesPoints/SalesPointSettingsTest.php): rule set dan kategori berbulan mulai, validasi bulan lampau, hapus, audit. | Parsial | Belum ada eksekusi UAT; skenario Sales/Supervisor memakai fixture bersama. | Belum dijalankan |
+| [PNT-04](PRD.md#711-poin-sales-pnt) | S, V, B, A | [B01](#b01) | [SalesPointsPageTest](../../tests/Feature/SalesPoints/SalesPointsPageTest.php), [SalesPointsMonthTest](../../tests/Feature/SalesPoints/SalesPointsMonthTest.php), [sales-points.js](../../tests/Browser/sales-points.js): akses per role, tanpa kategori bukan 0%, unit sama dengan laporan Target. | Parsial | Belum ada eksekusi UAT; skenario Sales/Supervisor memakai fixture bersama. | Belum dijalankan |
+| [PNT-05](PRD.md#711-poin-sales-pnt) | A | [A01](#a01) | [SalesPointSetupTest](../../tests/Feature/SalesPoints/SalesPointSetupTest.php): tanggal mulai karier 2026-12-01 tersimpan. | Parsial | Belum ada eksekusi UAT; skenario Sales/Supervisor memakai fixture bersama. | Belum dijalankan |
 
 ## Katalog bukti otomatis
 

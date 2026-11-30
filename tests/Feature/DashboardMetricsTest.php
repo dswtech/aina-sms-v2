@@ -53,6 +53,8 @@ it('counts distinct Jakarta stage events without hydrating dashboard history mod
 });
 
 it('reconciles sales dashboard metrics to visible source transactions', function () {
+    // Mid-month: the target period uses the UTC month, the dashboard the Jakarta month.
+    $this->travelTo(now('Asia/Jakarta')->setDate(2026, 11, 20));
     $dealer = Dealer::factory()->create();
     $sales = User::factory()->sales()->create(['dealer_id' => $dealer->id]);
     $customer = Customer::factory()->create(['dealer_id' => $dealer->id]);

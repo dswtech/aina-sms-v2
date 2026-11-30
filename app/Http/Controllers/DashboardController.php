@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Services\SalesPoints;
 use App\Services\StageAchievements;
 use App\Services\TeamPerformance;
 use App\Support\ReportingPeriod;
@@ -13,12 +14,15 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, TeamPerformance $performance, StageAchievements $achievements): Response
+    public function index(Request $request, TeamPerformance $performance, StageAchievements $achievements, SalesPoints $points): Response
     {
         $props = $this->props($request, $performance);
         $actor = $request->user();
-        $window = new ReportingPeriod(substr($props['dashboard']['period'], 0, 7));
+        $month = substr($props['dashboard']['period'], 0, 7);
+        $window = new ReportingPeriod($month);
         $props['dashboard']['stageAchievement'] = $actor->role === UserRole::Supervisor ? $achievements->bySales($actor, $window) : null;
+        // A Sales actor always gets exactly their own row.
+        $props['dashboard']['salesPoints'] = $actor->role === UserRole::Sales ? $points->month($actor, $month)['rows'][0] : null;
 
         return Inertia::render('dashboard', $props);
     }

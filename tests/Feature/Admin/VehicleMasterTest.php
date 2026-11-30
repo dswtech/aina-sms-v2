@@ -168,3 +168,15 @@ it('forbids clearing the vehicle once the deal reached SPK', function () {
     $this->actingAs($sales)->patch("/transactions/{$deal->public_id}", ['vehicle_model' => null])->assertSessionHasErrors('vehicle_model');
     expect($deal->fresh()->vehicle_model)->toBe('Xpander');
 });
+
+it('lets Admin edit model sales points with audit and rejects bad values', function () {
+    $id = vehicleModel($this->dealer, vehicleType($this->dealer));
+
+    $this->actingAs($this->admin)->patch("/dealer-settings/vehicle-models/{$id}", ['sales_points' => 12])->assertSessionHasNoErrors();
+    expect(DB::table('vehicle_models')->where('id', $id)->value('sales_points'))->toBe(12)
+        ->and(AuditLog::where('action', 'dealer.vehicle_model_updated')->latest('id')->first()->metadata['after'])->toMatchArray(['sales_points' => 12]);
+
+    foreach ([-1, 'abc'] as $bad) {
+        $this->patch("/dealer-settings/vehicle-models/{$id}", ['sales_points' => $bad])->assertSessionHasErrors('sales_points');
+    }
+});

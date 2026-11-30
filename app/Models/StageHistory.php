@@ -23,9 +23,10 @@ use Illuminate\Support\Carbon;
  * @property bool|null $unit_confirmed
  * @property array<string, mixed>|null $area_snapshot
  * @property array<string, mixed>|null $financing_snapshot
+ * @property int|null $sales_points
  */
 #[Fillable([
-    'area_snapshot', 'financing_snapshot',
+    'area_snapshot', 'financing_snapshot', 'sales_points',
     'deal_transaction_id',
     'from_stage',
     'to_stage',

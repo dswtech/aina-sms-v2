@@ -18,6 +18,7 @@ test('analytics contains source/model and financing children for authorized role
                 'Pembiayaan',
                 'Mapping Area',
                 'Capaian Sales',
+                'Poin Sales',
                 ...(role === 'admin' ? [] : ['Riwayat Target']),
             ],
         );
@@ -45,12 +46,12 @@ test('exactly one analytics child is active despite report filters', () => {
         assert.deepEqual(
             group.children.map((item) => isNavigationItemActive(item, url)),
             url.includes('/analytics/financing')
-                ? [false, true, false, false]
+                ? [false, true, false, false, false]
                 : url.includes('/analytics/mapping-area')
-                  ? [false, false, true, false]
+                  ? [false, false, true, false, false]
                   : url.includes('/analytics/stage-achievement')
-                    ? [false, false, false, true]
-                    : [true, false, false, false],
+                    ? [false, false, false, true, false]
+                    : [true, false, false, false, false],
         );
     }
     assert.equal(isNavigationItemActive(group, '/customers'), false);
@@ -84,9 +85,21 @@ test('mobile more menu keeps nested analytics reachable even with a primary anal
             getMobileNavigation(role).more.find(
                 (item) => item.key === 'analytics',
             ).children.length,
-            role === 'admin' ? 4 : 5,
+            role === 'admin' ? 5 : 6,
         );
     }
+});
+
+test('sales see their own points right after transactions', () => {
+    const items = getNavigation('sales');
+    const index = items.findIndex((item) => item.key === 'sales-points');
+    assert.equal(items[index - 1].key, 'transactions');
+    assert.equal(items[index].title, 'Poin Saya');
+    assert.equal(items[index].href, '/sales-points');
+    assert.equal(
+        isNavigationItemActive(items[index], '/sales-points?month=2026-10'),
+        true,
+    );
 });
 
 test('calendar is offered to sales and supervisors only', () => {

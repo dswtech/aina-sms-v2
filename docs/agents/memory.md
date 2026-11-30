@@ -3,11 +3,19 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.75 |
-| Diperbarui | 28 November 2026 |
+| Versi | v1.76 |
+| Diperbarui | 30 November 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 30 November 2026 — Poin Sales
+
+- Branch `feat/sales-points`, desain [spec](../superpowers/specs/2026-11-30-poin-sales-design.md) dan [rencana](../superpowers/plans/2026-11-30-poin-sales.md); requirement di [PNT-01..05](PRD.md), istilah di [knowledge](knowledge.md). Pendekatan B: poin difoto pada DO, Fleet dihitung saat rekap.
+- Migrasi `2026_11_30_100000_create_sales_points` wajib dijalankan di production sebelum rilis (backup lebih dulu, lalu migrate sebagai www-data). Ia menambah kolom poin model, foto poin pada DO, tabel rule set dan kategori Sales, serta mengisi poin awal dan backfill DO yang ada.
+- DO yang terealisasi antara migrate dan deploy tersimpan tanpa poin; rekap membaca poinnya dari Master Kendaraan, jadi tidak perlu langkah manual setelah deploy.
+- Setelah deploy, Admin harus menetapkan kategori setiap Sales dengan bulan mulai berlaku 2026-11 di Pengaturan Dealer → Kategori & Poin Sales (`/dealer-settings/sales-points`); sebelum itu Sales tampil "belum ada kategori". Halaman grading di `/sales-points`.
+- Fase berikut belum dikerjakan dan dicatat di [Keputusan Terbuka 8](PRD.md): insentif rupiah, karier otomatis, Sales Counter, Freelance. Tanggal mulai karier 2026-12-01 hanya disimpan dan ditampilkan.
 
 ## Pembaruan 28 November 2026 — Analisis Sumber & Model (v1.12.0)
 

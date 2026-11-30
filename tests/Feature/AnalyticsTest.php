@@ -12,6 +12,9 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
+// Mid-month: the tests take the period from UTC now(), which differs from the Jakarta month in the last 7 hours of a month.
+beforeEach(fn () => $this->travelTo(CarbonImmutable::parse('2026-11-20 09:00:00', 'Asia/Jakarta')));
+
 it('shows acquisition analysis by source and model with conversion', function () {
     $dealer = Dealer::factory()->create();
     $admin = User::factory()->admin()->create(['dealer_id' => $dealer->id]);

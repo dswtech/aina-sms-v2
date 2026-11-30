@@ -1,0 +1,290 @@
+import { Head, router, usePage } from '@inertiajs/react';
+import { ChevronRight } from 'lucide-react';
+import { Fragment, useState } from 'react';
+import InputError from '@/components/input-error';
+import {
+    SalesPointBandBadge,
+    type SalesPointRow,
+} from '@/components/sales-point-band';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { formatMonth } from '@/lib/calendar';
+
+type Report = {
+    month: string;
+    careerStartsOn: string | null;
+    countsForCareer: boolean;
+    rows: SalesPointRow[];
+};
+
+const number = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
+const day = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+});
+const cell = 'px-3 py-3 text-right align-top whitespace-nowrap tabular-nums';
+
+export default function SalesPointsPage({
+    report,
+    currentMonth,
+}: {
+    report: Report;
+    currentMonth: string;
+}) {
+    const { auth, errors } = usePage().props;
+    const [month, setMonth] = useState(report.month);
+    const [open, setOpen] = useState<Record<number, boolean>>({});
+    const title = auth.user.role === 'sales' ? 'Poin Saya' : 'Poin Sales';
+    return (
+        <>
+            <Head title={title} />
+            <div className="mx-auto w-full max-w-screen-2xl min-w-0 flex-1 px-5 pt-8 pb-28 sm:px-8 sm:pt-10 md:pb-12 lg:px-10">
+                <header className="mb-6">
+                    <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                        {title}
+                    </h1>
+                    <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+                        Poin dari DO terealisasi bulan{' '}
+                        {formatMonth(`${report.month}-01`)}, setelah aturan
+                        Fleet, dibandingkan target poin kategori yang berlaku
+                        bulan itu.
+                    </p>
+                </header>
+                <div className="space-y-6">
+                    <div className="grid w-fit gap-2">
+                        <Label htmlFor="sales-points-month">Bulan</Label>
+                        <Input
+                            id="sales-points-month"
+                            type="month"
+                            required
+                            max={currentMonth}
+                            value={month}
+                            aria-invalid={!!errors.month}
+                            aria-describedby={
+                                errors.month
+                                    ? 'sales-points-month-error'
+                                    : undefined
+                            }
+                            className="min-h-11"
+                            onChange={(event) => {
+                                setMonth(event.target.value);
+                                if (event.target.value)
+                                    router.get(
+                                        '/sales-points',
+                                        { month: event.target.value },
+                                        {
+                                            preserveState: true,
+                                            preserveScroll: true,
+                                            replace: true,
+                                        },
+                                    );
+                            }}
+                        />
+                        <InputError
+                            id="sales-points-month-error"
+                            message={errors.month}
+                        />
+                    </div>
+                    {!report.countsForCareer && (
+                        <p
+                            role="note"
+                            className="rounded-xl border bg-muted/50 p-4 text-sm"
+                        >
+                            Belum dihitung untuk karier. Poin karier dihitung
+                            mulai {formatMonth(report.careerStartsOn!)}.
+                        </p>
+                    )}
+                    {report.rows.length === 0 ? (
+                        <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
+                            Belum ada Sales untuk ditampilkan.
+                        </p>
+                    ) : (
+                        <div
+                            role="region"
+                            aria-label="Tabel poin Sales"
+                            tabIndex={0}
+                            className="min-w-0 overflow-x-auto rounded-xl border bg-card"
+                        >
+                            <table className="w-full text-sm">
+                                <thead>
+                                    <tr className="border-b text-xs text-muted-foreground">
+                                        <th
+                                            scope="col"
+                                            className="px-5 py-3 text-left font-medium"
+                                        >
+                                            Sales
+                                        </th>
+                                        <th
+                                            scope="col"
+                                            className="px-3 py-3 text-left font-medium"
+                                        >
+                                            Kategori
+                                        </th>
+                                        {[
+                                            'Unit',
+                                            'Poin',
+                                            'Target',
+                                            'Capaian',
+                                        ].map((label) => (
+                                            <th
+                                                key={label}
+                                                scope="col"
+                                                className="px-3 py-3 text-right font-medium"
+                                            >
+                                                {label}
+                                            </th>
+                                        ))}
+                                        <th
+                                            scope="col"
+                                            className="px-5 py-3 text-left font-medium"
+                                        >
+                                            Pita
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {report.rows.map((row) => (
+                                        <Fragment key={row.user_id}>
+                                            <tr>
+                                                <th
+                                                    scope="row"
+                                                    className="px-5 py-1 text-left align-top font-medium"
+                                                >
+                                                    {row.deals.length > 0 ? (
+                                                        <button
+                                                            type="button"
+                                                            className="-ml-2 flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                                                            aria-expanded={
+                                                                !!open[
+                                                                    row.user_id
+                                                                ]
+                                                            }
+                                                            aria-label={`Rincian DO ${row.name}`}
+                                                            onClick={() =>
+                                                                setOpen({
+                                                                    ...open,
+                                                                    [row.user_id]:
+                                                                        !open[
+                                                                            row
+                                                                                .user_id
+                                                                        ],
+                                                                })
+                                                            }
+                                                        >
+                                                            <ChevronRight
+                                                                aria-hidden="true"
+                                                                className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${open[row.user_id] ? 'rotate-90' : ''}`}
+                                                            />
+                                                            {row.name}
+                                                        </button>
+                                                    ) : (
+                                                        <span className="block py-2">
+                                                            {row.name}
+                                                        </span>
+                                                    )}
+                                                    {!row.is_active && (
+                                                        <span className="block text-xs font-normal text-muted-foreground">
+                                                            Nonaktif
+                                                        </span>
+                                                    )}
+                                                </th>
+                                                <td className="px-3 py-3 align-top">
+                                                    {row.category_label ?? (
+                                                        <span className="text-muted-foreground">
+                                                            Belum ada kategori
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td className={cell}>
+                                                    {number.format(row.units)}
+                                                </td>
+                                                <td
+                                                    className={`${cell} font-medium`}
+                                                >
+                                                    {number.format(row.points)}
+                                                </td>
+                                                <td className={cell}>
+                                                    {row.target === null
+                                                        ? '–'
+                                                        : number.format(
+                                                              row.target,
+                                                          )}
+                                                </td>
+                                                <td className={cell}>
+                                                    {row.percent === null
+                                                        ? '–'
+                                                        : `${number.format(row.percent)}%`}
+                                                </td>
+                                                <td className="px-5 py-3 align-top">
+                                                    <SalesPointBandBadge
+                                                        band={row.band}
+                                                    />
+                                                </td>
+                                            </tr>
+                                            {open[row.user_id] && (
+                                                <tr className="bg-muted/30">
+                                                    <td
+                                                        colSpan={7}
+                                                        className="px-5 py-3 pl-11"
+                                                    >
+                                                        <ul
+                                                            aria-label={`DO ${row.name}`}
+                                                            className="grid gap-2"
+                                                        >
+                                                            {row.deals.map(
+                                                                (deal) => (
+                                                                    <li
+                                                                        key={
+                                                                            deal.id
+                                                                        }
+                                                                        className="flex flex-wrap items-center gap-x-3 gap-y-1"
+                                                                    >
+                                                                        <span className="font-medium">
+                                                                            {
+                                                                                deal.vehicle_model
+                                                                            }
+                                                                        </span>
+                                                                        <span className="text-muted-foreground">
+                                                                            DO{' '}
+                                                                            {day.format(
+                                                                                new Date(
+                                                                                    `${deal.done_on}T00:00:00+07:00`,
+                                                                                ),
+                                                                            )}
+                                                                        </span>
+                                                                        <span className="tabular-nums">
+                                                                            {number.format(
+                                                                                deal.points,
+                                                                            )}{' '}
+                                                                            poin
+                                                                        </span>
+                                                                        {deal.fleet && (
+                                                                            <Badge variant="secondary">
+                                                                                Fleet
+                                                                            </Badge>
+                                                                        )}
+                                                                    </li>
+                                                                ),
+                                                            )}
+                                                        </ul>
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </Fragment>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </>
+    );
+}
+
+SalesPointsPage.layout = {
+    breadcrumbs: [{ title: 'Poin Sales', href: '/sales-points' }],
+};

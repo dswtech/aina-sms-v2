@@ -6,6 +6,7 @@ import {
     Gauge,
     Handshake,
     Landmark,
+    Medal,
     MessagesSquare,
     Network,
     Settings2,
@@ -20,6 +21,7 @@ type NavKey =
     | 'home'
     | 'customers'
     | 'transactions'
+    | 'sales-points'
     | 'coaching'
     | 'calendar'
     | 'targets'
@@ -40,6 +42,12 @@ const shared = {
         title: 'Transaksi',
         href: '/transactions',
         icon: Handshake,
+    },
+    salesPoints: {
+        key: 'sales-points',
+        title: 'Poin Saya',
+        href: '/sales-points',
+        icon: Medal,
     },
     coaching: {
         key: 'coaching',
@@ -85,6 +93,7 @@ const shared = {
             { title: 'Pembiayaan', href: '/analytics/financing' },
             { title: 'Mapping Area', href: '/analytics/mapping-area' },
             { title: 'Capaian Sales', href: '/analytics/stage-achievement' },
+            { title: 'Poin Sales', href: '/sales-points' },
         ],
     },
     imports: {
@@ -114,6 +123,10 @@ const shared = {
             { title: 'Area & PMA', href: '/dealer-settings' },
             { title: 'Leasing', href: '/dealer-settings/leasing' },
             { title: 'Master Kendaraan', href: '/dealer-settings/vehicles' },
+            {
+                title: 'Kategori & Poin Sales',
+                href: '/dealer-settings/sales-points',
+            },
         ],
     },
     notifications: {
@@ -150,6 +163,7 @@ const navigationByRole: Record<UserRole, AppNavItem[]> = {
         shared.home,
         customerItem('sales'),
         shared.transactions,
+        shared.salesPoints,
         shared.coaching,
         shared.calendar,
         shared.notifications,
