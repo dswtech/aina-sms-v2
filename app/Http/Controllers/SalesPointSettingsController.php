@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\UserRole;
+use App\Models\SalesCategoryAssignment;
+use App\Models\User;
+use App\Services\SalesPointRules;
+use App\Services\SalesPointSettings;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Admin-only; the role gate lives on the route group. */
+class SalesPointSettingsController extends Controller
+{
+    private function actor(Request $request): User
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        return $actor;
+    }
+
+    public function edit(Request $request): Response
+    {
+        $actor = $this->actor($request);
+        $current = SalesPointSettings::currentMonth();
+        $rows = fn ($r) => ['effective_month' => substr($r->effective_month, 0, 7), 'categories' => is_string($r->categories) ? json_decode($r->categories, true) : $r->categories, 'fleet_points' => $r->fleet_points, 'fleet_min_units' => $r->fleet_min_units];
+        $assignments = SalesCategoryAssignment::where('dealer_id', $actor->dealer_id)->orderByDesc('effective_month')->get()->groupBy('user_id');
+        $rules = SalesPointRules::for($actor->dealer_id, $current);
+
+        return Inertia::render('dealer-settings/sales-points', [
+            'currentMonth' => $current,
+            'rules' => $rules === null ? null : $rows($rules),
+            'ruleHistory' => DB::table('sales_point_rule_sets')->where('dealer_id', $actor->dealer_id)->orderByDesc('effective_month')->get()->map($rows)->values(),
+            'sales' => User::where('dealer_id', $actor->dealer_id)->where('role', UserRole::Sales)->orderBy('name')->get(['id', 'name', 'is_active'])->map(function (User $u) use ($assignments, $current): array {
+                $list = $assignments->get($u->id, collect());
+                $sole = $list->count() === 1;
+                $currentRow = $list->first(fn ($a) => $a->effective_month->format('Y-m') <= $current);
+
+                return ['id' => $u->id, 'name' => $u->name, 'is_active' => (bool) $u->is_active, 'current' => $currentRow?->category->value,
+                    'history' => $list->map(function ($a) use ($current, $sole): array {
+                        $month = $a->effective_month->format('Y-m');
+
+                        return ['id' => $a->id, 'category' => $a->category->value, 'effective_month' => $month,
+                            'deletable' => $month > $current || ($sole && $month >= SalesPointSettings::FIRST_MONTH)];
+                    })->values()];
+            })->values(),
+        ]);
+    }
+
+    public function saveRules(Request $request, SalesPointSettings $settings): RedirectResponse
+    {
+        $settings->saveRules($this->actor($request), $request->all());
+
+        return back();
+    }
+
+    public function assign(Request $request, SalesPointSettings $settings): RedirectResponse
+    {
+        $settings->assignCategory($this->actor($request), $request->all());
+
+        return back();
+    }
+
+    public function destroy(Request $request, SalesPointSettings $settings, int $assignment): RedirectResponse
+    {
+        $settings->deleteCategory($this->actor($request), $assignment);
+
+        return back();
+    }
+}

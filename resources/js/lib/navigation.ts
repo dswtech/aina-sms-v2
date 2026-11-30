@@ -114,6 +114,10 @@ const shared = {
             { title: 'Area & PMA', href: '/dealer-settings' },
             { title: 'Leasing', href: '/dealer-settings/leasing' },
             { title: 'Master Kendaraan', href: '/dealer-settings/vehicles' },
+            {
+                title: 'Kategori & Poin Sales',
+                href: '/dealer-settings/sales-points',
+            },
         ],
     },
     notifications: {
