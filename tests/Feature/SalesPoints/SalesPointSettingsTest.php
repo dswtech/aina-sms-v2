@@ -77,6 +77,16 @@ it('deletes a sole assignment from 2026-11', function () {
     expect(SalesCategoryAssignment::count())->toBe(0);
 });
 
+it('rejects deleting a sole assignment created in an earlier month', function () {
+    $this->actingAs($this->admin)->post('/dealer-settings/sales-categories', assignBody($this->sales, 'silver', '2026-11'));
+    $id = SalesCategoryAssignment::value('id');
+    $this->travelTo(CarbonImmutable::parse('2027-01-05 09:00:00', 'Asia/Jakarta'));
+
+    $this->actingAs($this->admin)->delete('/dealer-settings/sales-categories/'.$id)->assertSessionHasErrors('effective_month');
+    expect(SalesCategoryAssignment::count())->toBe(1);
+    $this->actingAs($this->admin)->get('/dealer-settings/sales-points')->assertInertia(fn ($page) => $page->where('sales.0.history.0.deletable', false));
+});
+
 it('rejects Supervisor and other-dealer users', function () {
     $supervisor = User::factory()->supervisor()->create(['dealer_id' => $this->dealer->id]);
     $other = User::factory()->sales()->create(['dealer_id' => Dealer::factory()->create()->id]);
@@ -105,6 +115,16 @@ it('validates rule numbers', function () {
 
     $this->actingAs($this->admin)->post('/dealer-settings/sales-point-rules', $body)
         ->assertSessionHasErrors(['categories.gold.evaluation_months', 'fleet_min_units']);
+});
+
+it('rejects out-of-range and blank rule numbers', function () {
+    $body = ruleBody('2026-12');
+    $body['fleet_points'] = 40000;
+    $this->actingAs($this->admin)->post('/dealer-settings/sales-point-rules', $body)->assertSessionHasErrors('fleet_points');
+
+    $body = ruleBody('2026-12');
+    $body['categories']['silver']['monthly_target'] = '';
+    $this->actingAs($this->admin)->post('/dealer-settings/sales-point-rules', $body)->assertSessionHasErrors('categories.silver.monthly_target');
 });
 
 it('renders the settings page for Admin', function () {

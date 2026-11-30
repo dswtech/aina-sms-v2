@@ -31,12 +31,12 @@ final class SalesPointSettings
             $this->lockDealer($actor);
             $category = ['required', 'array:monthly_target,evaluation_months,evaluation_minimum'];
             $rules = ['effective_month' => ['required', 'date_format:Y-m'], 'categories' => ['required', 'array:trainee,silver,gold,platinum'],
-                'fleet_points' => ['required', 'integer', 'min:0'], 'fleet_min_units' => ['required', 'integer', 'min:2']];
+                'fleet_points' => ['required', 'integer', 'min:0', 'max:999'], 'fleet_min_units' => ['required', 'integer', 'min:2', 'max:999']];
             foreach (SalesCategory::cases() as $case) {
                 $rules["categories.{$case->value}"] = $category;
-                $rules["categories.{$case->value}.monthly_target"] = ['required', 'integer', 'min:0'];
-                $rules["categories.{$case->value}.evaluation_months"] = ['required', 'integer', 'min:1'];
-                $rules["categories.{$case->value}.evaluation_minimum"] = ['required', 'integer', 'min:0'];
+                $rules["categories.{$case->value}.monthly_target"] = ['required', 'integer', 'min:0', 'max:999'];
+                $rules["categories.{$case->value}.evaluation_months"] = ['required', 'integer', 'min:1', 'max:999'];
+                $rules["categories.{$case->value}.evaluation_minimum"] = ['required', 'integer', 'min:0', 'max:999'];
             }
             $v = Validator::make($data, $rules)->validate();
             $this->assertNotPast($v['effective_month']);
@@ -97,7 +97,9 @@ final class SalesPointSettings
             abort_if($row === null, 404);
             $month = $row->effective_month->format('Y-m');
             $sole = SalesCategoryAssignment::where('user_id', $row->user_id)->count() === 1;
-            if (! ($month > self::currentMonth() || ($sole && $month >= self::FIRST_MONTH))) {
+            // A sole first row is only deletable inside the month it was created (setup-typo window).
+            $typo = $sole && $month >= self::FIRST_MONTH && $row->created_at->setTimezone('Asia/Jakarta')->format('Y-m') === self::currentMonth();
+            if (! ($month > self::currentMonth() || $typo)) {
                 throw ValidationException::withMessages(['effective_month' => 'Kategori yang sudah berlaku tidak dapat dihapus.']);
             }
             $row->delete();

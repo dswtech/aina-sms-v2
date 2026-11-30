@@ -24,6 +24,15 @@ const monthLabel = (m: string) =>
         timeZone: 'UTC',
     });
 
+// With an errorBag, Inertia nests that form's errors under props.errors[bag].
+function bagErrors(bag: string): Record<string, string> {
+    const errors = usePage().props.errors as unknown as Record<
+        string,
+        Record<string, string> | undefined
+    >;
+    return errors?.[bag] ?? {};
+}
+
 type Rule = {
     monthly_target: number;
     evaluation_months: number;
@@ -57,7 +66,7 @@ function RulesCard({
     currentMonth: string;
     history: RuleSet[];
 }) {
-    const errors = usePage().props.errors as Record<string, string>;
+    const errors = bagErrors('rules');
     const [month, setMonth] = useState(currentMonth);
     const [cats, setCats] = useState<Record<string, Record<string, string>>>(
         () =>
@@ -91,15 +100,16 @@ function RulesCard({
                     CATEGORIES.map((c) => [
                         c,
                         Object.fromEntries(
-                            FIELDS.map(([f]) => [f, Number(cats[c][f])]),
+                            FIELDS.map(([f]) => [f, cats[c][f]]),
                         ),
                     ]),
                 ),
-                fleet_points: Number(fleetPoints),
-                fleet_min_units: Number(fleetUnits),
+                fleet_points: fleetPoints,
+                fleet_min_units: fleetUnits,
             },
             {
                 preserveScroll: true,
+                errorBag: 'rules',
                 onStart: () => setSaving(true),
                 onFinish: () => setSaving(false),
             },
@@ -242,7 +252,7 @@ function SalesRow({
     sales: Sales;
     currentMonth: string;
 }) {
-    const errors = usePage().props.errors as Record<string, string>;
+    const errors = bagErrors(`sales-${sales.id}`);
     const [category, setCategory] = useState<string>(
         sales.current ?? 'trainee',
     );
@@ -256,6 +266,7 @@ function SalesRow({
             { user_id: sales.id, category, effective_month: month },
             {
                 preserveScroll: true,
+                errorBag: `sales-${sales.id}`,
                 onStart: () => setSaving(true),
                 onFinish: () => setSaving(false),
             },
@@ -338,7 +349,10 @@ function SalesRow({
                                     onClick={() =>
                                         router.delete(
                                             `/dealer-settings/sales-categories/${h.id}`,
-                                            { preserveScroll: true },
+                                            {
+                                                preserveScroll: true,
+                                                errorBag: `sales-${sales.id}`,
+                                            },
                                         )
                                     }
                                 >

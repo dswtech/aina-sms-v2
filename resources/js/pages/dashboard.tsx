@@ -36,6 +36,11 @@ export default function Dashboard({
     const canViewManagementTarget =
         role === 'supervisor' || role === 'branch_manager';
     const pace = paceRatio(d.workdays);
+    const currentMonth = new Date()
+        .toLocaleDateString('sv-SE', {
+            timeZone: 'Asia/Jakarta',
+        })
+        .slice(0, 7);
     const monthly = monthPace(
         d.targetUnits,
         d.realizationUnits,
@@ -151,7 +156,9 @@ export default function Dashboard({
                                 id="sales-points-card"
                                 className="text-sm text-muted-foreground"
                             >
-                                Poin bulan ini
+                                {d.period.slice(0, 7) === currentMonth
+                                    ? 'Poin bulan ini'
+                                    : `Poin ${formatMonth(d.period)}`}
                             </h2>
                             <p className="flex flex-wrap items-center gap-2 text-lg font-semibold tabular-nums">
                                 {d.salesPoints.category === null

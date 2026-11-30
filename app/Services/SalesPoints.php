@@ -52,7 +52,9 @@ class SalesPoints
             default => $categories->keys(),
         };
         $ids = $deals->keys()->merge($actor->role === UserRole::Sales ? $inScope : $categories->keys()->intersect($inScope))->unique();
-        $users = User::query()->where('dealer_id', $actor->dealer_id)->whereKey($ids->all())->orderBy('name')->get(['id', 'name', 'is_active']);
+        // An inactive Sales is listed only in months where they have a visible DO.
+        $users = User::query()->where('dealer_id', $actor->dealer_id)->whereKey($ids->all())->orderBy('name')->get(['id', 'name', 'is_active'])
+            ->filter(fn (User $u): bool => $u->is_active || $deals->has($u->id));
 
         return [
             'month' => $month, 'careerStartsOn' => $careerStartsOn,

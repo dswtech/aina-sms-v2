@@ -46,7 +46,7 @@ class SalesPointSettingsController extends Controller
                         $month = $a->effective_month->format('Y-m');
 
                         return ['id' => $a->id, 'category' => $a->category->value, 'effective_month' => $month,
-                            'deletable' => $month > $current || ($sole && $month >= SalesPointSettings::FIRST_MONTH)];
+                            'deletable' => $month > $current || ($sole && $month >= SalesPointSettings::FIRST_MONTH && $a->created_at->setTimezone('Asia/Jakarta')->format('Y-m') === $current)];
                     })->values()];
             })->values(),
         ]);

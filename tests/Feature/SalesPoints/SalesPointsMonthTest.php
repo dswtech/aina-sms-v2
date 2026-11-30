@@ -218,6 +218,19 @@ it('limits rows by role', function () {
         ->and(pointsRow($f['manager'], '2026-12', $keluar)['is_active'])->toBeFalse();
 });
 
+it('lists an inactive Sales only in months where they have a DO', function () {
+    $f = pointsDealer();
+    $b = pointsTeam($f, 'Tim B');
+    $keluar = pointsSales($f, 'Keluar', $b);
+    $keluar->update(['is_active' => false]);
+    pointsCategory($keluar, 'silver', '2026-11');
+    pointsDo($f, $b, $keluar, '2026-12-02 03:00:00');
+
+    $names = fn (string $month): array => collect(pointsMonth($f['manager'], $month)['rows'])->pluck('name')->all();
+
+    expect($names('2026-12'))->toBe(['Keluar'])->and($names('2027-01'))->toBe([]);
+});
+
 it('marks months before the career start', function () {
     $f = pointsDealer();
     $f['dealer']->forceFill(['sales_points_career_starts_on' => '2026-12-01'])->save();
