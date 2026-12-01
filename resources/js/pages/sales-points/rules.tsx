@@ -33,23 +33,59 @@ const head = 'px-3 py-3 text-right font-medium';
 const cell = 'px-3 py-3 text-right whitespace-nowrap tabular-nums';
 const box = 'min-w-0 overflow-x-auto rounded-xl border bg-card';
 
-// Mirrors SalesEvaluation::decide, decideExtension and the no-sales check on the server.
-const CAREER = [
+const UP: Partial<Record<SalesCategoryKey, string>> = {
+    trainee: 'Silver',
+    silver: 'Gold',
+    gold: 'Platinum',
+};
+const DOWN: Partial<Record<SalesCategoryKey, string>> = {
+    silver: 'Trainee',
+    gold: 'Silver',
+    platinum: 'Gold',
+};
+const poin = (value: number) => `${number.format(value)} poin`;
+
+// Mirrors SalesEvaluation::decide and decideExtension on the server.
+function periodEnd(c: Rules['categories'][number]) {
+    const below = c.stay_minimum ?? c.promote_minimum;
+    return [
+        c.promote_minimum !== null &&
+            UP[c.category] !== undefined &&
+            `≥ ${poin(c.promote_minimum)}: naik ke ${UP[c.category]}.`,
+        c.stay_minimum !== null &&
+            `≥ ${poin(c.stay_minimum)}: tetap ${c.label}.`,
+        below !== null && `< ${poin(below)}: diperpanjang 1 bulan.`,
+    ].filter((line): line is string => typeof line === 'string');
+}
+
+function extensionEnd(c: Rules['categories'][number]) {
+    if (c.extended_minimum === null) return ['–'];
+    const min = poin(c.extended_minimum);
+    if (c.category === 'trainee')
+        return [`≥ ${min}: naik ke Silver.`, `< ${min}: keluar (Freelance).`];
+    const down =
+        c.category === 'silver'
+            ? 'turun ke Trainee, atau keluar (Freelance) bila pernah turun dari Silver ke Trainee'
+            : `turun ke ${DOWN[c.category]}`;
+    return [`≥ ${min}: tetap ${c.label}.`, `< ${min}: ${down}.`];
+}
+
+function Lines({ lines }: { lines: string[] }) {
+    return lines.map((line) => (
+        <span key={line} className="block">
+            {line}
+        </span>
+    ));
+}
+
+const GENERAL = [
     [
         'Masa evaluasi',
-        'Dimulai pada bulan mulai kategori, paling awal bulan mulai karier, dan memakai aturan bulan pertama masa itu.',
-    ],
-    [
-        'Akhir masa evaluasi',
-        'Poin masa itu mencapai batas naik: naik satu kategori. Mencapai batas tetap: tetap. Di bawahnya: diperpanjang 1 bulan.',
-    ],
-    [
-        'Akhir perpanjangan',
-        'Poin termasuk bulan perpanjangan mencapai batas setelah perpanjangan: Trainee naik ke Silver, kategori lain tetap. Di bawahnya: Trainee keluar (Freelance), Silver yang pernah turun dari Silver ke Trainee keluar, kategori lain turun satu kategori.',
+        'Dimulai pada bulan mulai kategori, paling awal bulan mulai karier, dan memakai aturan bulan pertama masa itu. Masa berikutnya langsung menyusul selama kategori tidak berubah.',
     ],
     [
         'Tanpa penjualan',
-        'Silver, Gold, dan Platinum mendapat peringatan setelah 1 bulan tanpa DO dan rekomendasi keluar (Freelance) setelah 2 bulan berturut-turut.',
+        'Silver, Gold, dan Platinum mendapat peringatan setelah 1 bulan tanpa DO dan rekomendasi keluar (Freelance) setelah 2 bulan berturut-turut, tanpa menunggu akhir masa.',
     ],
     [
         'Keputusan',
@@ -265,6 +301,83 @@ export default function SalesPointRulesPage({
                                                     scope="col"
                                                     className="px-5 py-3 text-left font-medium"
                                                 >
+                                                    Kategori
+                                                </th>
+                                                <th
+                                                    scope="col"
+                                                    className="w-[45%] px-5 py-3 text-left font-medium"
+                                                >
+                                                    Akhir masa evaluasi
+                                                </th>
+                                                <th
+                                                    scope="col"
+                                                    className="w-[45%] px-5 py-3 text-left font-medium"
+                                                >
+                                                    Akhir perpanjangan
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y [&_td]:px-5 [&_td]:py-3 [&_td]:align-top [&_th]:px-5 [&_th]:py-3 [&_th]:text-left [&_th]:align-top [&_th]:font-medium">
+                                            {rules.categories.map((c) => (
+                                                <tr key={c.category}>
+                                                    <th scope="row">
+                                                        <SalesCategoryBadge
+                                                            category={
+                                                                c.category
+                                                            }
+                                                            label={c.label}
+                                                        />
+                                                    </th>
+                                                    <td>
+                                                        <Lines
+                                                            lines={[
+                                                                ...(c.evaluation_months ===
+                                                                null
+                                                                    ? []
+                                                                    : [
+                                                                          `Setelah ${c.evaluation_months} bulan:`,
+                                                                      ]),
+                                                                ...periodEnd(c),
+                                                            ]}
+                                                        />
+                                                    </td>
+                                                    <td>
+                                                        <Lines
+                                                            lines={extensionEnd(
+                                                                c,
+                                                            )}
+                                                        />
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p className="text-sm text-muted-foreground">
+                                    Poin dihitung dari total masa evaluasi;
+                                    perpanjangan menambah 1 bulan ke masa itu.
+                                </p>
+                            </section>
+                            <section className="space-y-3">
+                                <h2
+                                    id="sales-point-general"
+                                    className="text-lg font-semibold"
+                                >
+                                    Ketentuan umum
+                                </h2>
+                                <div
+                                    role="region"
+                                    aria-labelledby="sales-point-general"
+                                    tabIndex={0}
+                                    className={box}
+                                >
+                                    <table className="w-full text-sm">
+                                        <thead>
+                                            <tr className="border-b text-xs text-muted-foreground">
+                                                <th
+                                                    scope="col"
+                                                    className="px-5 py-3 text-left font-medium"
+                                                >
                                                     Aturan
                                                 </th>
                                                 <th
@@ -286,7 +399,7 @@ export default function SalesPointRulesPage({
                                                         : 'Semua bulan'}
                                                 </td>
                                             </tr>
-                                            {CAREER.map(([rule, text]) => (
+                                            {GENERAL.map(([rule, text]) => (
                                                 <tr key={rule}>
                                                     <th scope="row">{rule}</th>
                                                     <td>{text}</td>

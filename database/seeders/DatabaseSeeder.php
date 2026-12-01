@@ -16,5 +16,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(DevelopmentUserSeeder::class);
         $this->call(DevelopmentDemoSeeder::class);
+        $this->call(DevelopmentPointsSeeder::class);
     }
 }

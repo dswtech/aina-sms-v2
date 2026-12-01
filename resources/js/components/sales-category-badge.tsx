@@ -37,7 +37,8 @@ export type SalesEvaluation = {
 };
 
 const color: Record<SalesCategoryKey, string> = {
-    trainee: 'text-zinc-500 dark:text-zinc-400',
+    // bronze, so the four medals read as bronze → silver → gold → platinum
+    trainee: 'text-orange-800 dark:text-orange-500',
     silver: 'text-slate-500 dark:text-slate-300',
     gold: 'text-amber-600 dark:text-amber-400',
     platinum: 'text-sky-600 dark:text-sky-300',

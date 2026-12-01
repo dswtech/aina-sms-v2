@@ -58,3 +58,15 @@ Aturan proyek kini meminta seeder development diselaraskan setiap kali migration
 Timestamp historis yang ditulis sebelum koreksi timezone koneksi tidak diubah otomatis: audit provenance diperlukan sebelum koreksi data lama diputuskan. Data demo lama juga tidak dianggap baseline transaksi nyata.
 
 Suite PostgreSQL bukan bukti concurrency atau p95 pada 100.000 transaksi. Gerbang G13/performa, bobot forecast production, UAT, operasional email/backup/restore dan Fase 6 tetap terbuka. Setelah review/merge perubahan ini, lanjutkan gap duplikat G04 serta gerbang yang tersisa di [matriks UAT](uat-matrix.md).
+
+### Seeder poin dan karir Sales
+
+`DevelopmentPointsSeeder` (dipanggil `DatabaseSeeder` setelah demo dasar, atau mandiri) mengisi 9 bulan ke belakang + bulan berjalan:
+
+```powershell
+php artisan db:seed --class=DevelopmentPointsSeeder
+```
+
+- Guard hanya environment local dan aman dijalankan ulang: DO dikenali dari catatan pelanggan `[demo-poin]`, Sales yang sudah punya kategori dilewati, rencana target versi ≥1 dipertahankan.
+- Mulai karir dan rule set poin dimundurkan ke bulan awal rentang. Sepuluh profil karir (`PROFILES`) bergilir ke 24 Sales demo dan memperlihatkan naik, tetap, perpanjang, turun, keluar karena 2 bulan tanpa DO, riwayat yang sudah ditindaklanjuti Admin, serta satu pelanggan Fleet. Semua DO profil memakai model 15 poin.
+- Target per Sales dialokasikan Supervisor tiap bulan menurut kategori (Trainee 3, Silver 4, Gold 5, Platinum 8, volume tinggi 20 unit), tidak pernah lebih dari 20 unit.

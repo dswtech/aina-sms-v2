@@ -219,9 +219,13 @@ async function salesPoints(page) {
                 'evaluation minimum shows',
             );
             const career = page.getByRole('region', { name: 'Aturan karier' });
-            assert((await career.innerText()).includes('≥ 120%'), 'bands show');
-            assert((await career.innerText()).includes('15 poin per DO'), 'fleet rule shows');
-            assert((await career.innerText()).includes('2 bulan berturut-turut'), 'no-sales rule shows');
+            assert((await career.getByRole('row').count()) === 5, 'career rule per category');
+            const silver = await career.getByRole('row').nth(2).innerText(); // header, Trainee, Silver
+            assert(silver.includes('naik ke Gold') && silver.includes('turun ke Trainee'), 'silver path shows');
+            const general = page.getByRole('region', { name: 'Ketentuan umum' });
+            assert((await general.innerText()).includes('≥ 120%'), 'bands show');
+            assert((await general.innerText()).includes('15 poin per DO'), 'fleet rule shows');
+            assert((await general.innerText()).includes('2 bulan berturut-turut'), 'no-sales rule shows');
             await noOverflow(`rules ${viewport.width}px`);
         }
         assert(writes === 0, 'no writes');
