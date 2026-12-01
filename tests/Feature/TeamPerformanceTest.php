@@ -489,3 +489,19 @@ it('does not require a target from a team created after the period', function ()
             ->where('dashboard.teamTargetsMissing', $missing)->has('dashboard.teamTargetsMissingNames', $missing)->where('dashboard.targetUnits', $target));
     }
 });
+
+it('gives each Sales row the category in force for the period, and none to team rows', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 09:00:00', 'Asia/Jakarta'));
+    $f = g02Fixture();
+    $plain = User::factory()->sales()->create(['dealer_id' => $f['dealer']->id, 'name' => 'Zed']);
+    TeamMembership::create(['team_id' => $f['team']->id, 'user_id' => $plain->id, 'role' => $plain->role, 'started_at' => now()]);
+    pointsCategory($f['sales'], 'silver', '2026-01');
+    pointsCategory($f['sales'], 'gold', '2026-11');
+    pointsCategory($f['sales'], 'platinum', '2026-12');
+
+    $this->actingAs($f['supervisor'])->get('/dashboard?period=2026-11')->assertInertia(fn (Assert $p) => $p
+        ->where('dashboard.performance', fn ($rows) => collect($rows)->firstWhere('id', $f['sales']->id)['category'] === 'gold'
+            && collect($rows)->firstWhere('id', $f['sales']->id)['category_label'] === 'Gold'
+            && collect($rows)->firstWhere('id', $plain->id)['category'] === null)
+        ->missing('dashboard.teams.0.category'));
+});

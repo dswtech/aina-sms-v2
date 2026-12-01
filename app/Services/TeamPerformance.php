@@ -6,6 +6,7 @@ use App\Enums\PipelineStage;
 use App\Enums\UserRole;
 use App\Models\DealComment;
 use App\Models\DealTransaction;
+use App\Models\SalesCategoryAssignment;
 use App\Models\SalesTarget;
 use App\Models\Team;
 use App\Models\TeamMembership;
@@ -120,8 +121,12 @@ class TeamPerformance
             ->toBase()->selectRaw('sales_id, count(*) as total')->groupBy('sales_id')->pluck('total', 'sales_id');
         $spkNeedingEstimate = $isBranchManager ? null : DealTransaction::query()->visibleTo($actor)->needsClosingEstimate()
             ->toBase()->selectRaw('sales_id, count(*) as total')->groupBy('sales_id')->pluck('total', 'sales_id');
+        // Category in force for the period, one query for every row (same lookup as SalesPoints::month).
+        $categories = SalesCategoryAssignment::query()->where('dealer_id', $actor->dealer_id)->whereIn('user_id', $rowUsers->modelKeys())
+            ->whereDate('effective_month', '<=', $period.'-01')->orderBy('effective_month')->get(['user_id', 'category'])->keyBy('user_id');
         $performance = $rowUsers->map(fn (User $sales): array => array_merge([
             'id' => $sales->id, 'name' => $sales->name, 'username' => $sales->username,
+            'category' => $categories->get($sales->id)?->category->value, 'category_label' => $categories->get($sales->id)?->category->label(),
             'team_name' => $teams->firstWhere('id', $memberships->firstWhere('user_id', $sales->id)?->team_id)?->name,
             'is_current_member' => $users->contains('id', $sales->id),
             ...($openSpk === null ? [] : [

@@ -8,6 +8,10 @@ import { Fragment, useState } from 'react';
 import InputError from '@/components/input-error';
 import { formatMonth } from '@/lib/calendar';
 import { formatRelativeTime } from '@/lib/notifications';
+import {
+    SalesCategoryBadge,
+    type SalesCategoryKey,
+} from '@/components/sales-category-badge';
 import { StageBadge } from '@/components/stage-badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -36,6 +40,8 @@ export type PerformanceRow = Metrics & {
     username?: string;
     team_name?: string | null;
     is_current_member?: boolean;
+    category?: SalesCategoryKey | null;
+    category_label?: string | null;
     open_spk_count?: number;
     /** Open SPK whose closing estimate is empty or past. */
     open_spk_needs_estimate_count?: number;
@@ -432,6 +438,15 @@ export function PerformanceTable({
                             <article className="striped-row p-5" key={row.id}>
                                 <h3 className="font-medium break-words">
                                     {row.name}
+                                    {row.category && row.category_label && (
+                                        <span className="ml-2 font-normal">
+                                            <SalesCategoryBadge
+                                                category={row.category}
+                                                label={row.category_label}
+                                                iconOnly
+                                            />
+                                        </span>
+                                    )}
                                     {row.is_active === false && (
                                         <span className="ml-2 text-xs font-normal text-muted-foreground">
                                             (Tim nonaktif)
@@ -533,6 +548,20 @@ export function PerformanceTable({
                                             ) : (
                                                 row.name
                                             )}
+                                            {row.category &&
+                                                row.category_label && (
+                                                    <span className="ml-2 align-middle font-normal">
+                                                        <SalesCategoryBadge
+                                                            category={
+                                                                row.category
+                                                            }
+                                                            label={
+                                                                row.category_label
+                                                            }
+                                                            iconOnly
+                                                        />
+                                                    </span>
+                                                )}
                                             {row.is_active === false && (
                                                 <span className="ml-2 text-xs font-normal text-muted-foreground">
                                                     (Tim nonaktif)

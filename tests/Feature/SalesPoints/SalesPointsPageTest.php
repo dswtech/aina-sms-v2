@@ -64,6 +64,14 @@ it('puts the sales own points on their dashboard only', function () {
         ->where('dashboard.salesPoints', null));
 });
 
+it('gives the Sales dashboard the evaluation thresholds of their category', function () {
+    $silver = User::factory()->sales()->create(['dealer_id' => $this->dealer->id, 'name' => 'Dedi']);
+    TeamMembership::create(['team_id' => $this->team->id, 'user_id' => $silver->id, 'role' => $silver->role, 'started_at' => '2026-01-01 00:00:00']);
+    pointsCategory($silver, 'silver', '2026-11');
+    $this->actingAs($silver)->get('/dashboard')->assertOk()->assertInertia(fn (Assert $p) => $p
+        ->where('dashboard.salesPoints.evaluation.period.stay_minimum', 160));
+});
+
 it('gives each row its evaluation, and null without a category', function () {
     $none = User::factory()->sales()->create(['dealer_id' => $this->dealer->id, 'name' => 'Cici']);
     TeamMembership::create(['team_id' => $this->team->id, 'user_id' => $none->id, 'role' => $none->role, 'started_at' => '2026-01-01 00:00:00']);

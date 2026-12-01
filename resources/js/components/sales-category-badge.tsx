@@ -65,3 +65,17 @@ export function SalesCategoryBadge({
         </span>
     );
 }
+
+export const categoryName = (key: string | null) =>
+    key ? key.charAt(0).toUpperCase() + key.slice(1) : '';
+
+export function outcomeText(outcome: NonNullable<SalesEvaluation['outcome']>) {
+    const to = categoryName(outcome.to);
+    return {
+        promote: `Naik ke ${to}`,
+        stay: `Tetap ${to}`,
+        extend: 'Perpanjang 1 bulan',
+        demote: `Turun ke ${to}`,
+        out: 'Freelance/keluar',
+    }[outcome.action];
+}
