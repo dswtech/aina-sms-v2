@@ -58,11 +58,11 @@ async function salesPointSettings(page) {
             { id: 999997, category: 'silver', effective_month: previous, deletable: false },
         ],
     });
-    let writes = 0;
+    const writes = [];
     await page.route('**/*', async (route) => {
         const request = route.request();
         if (request.method() !== 'GET') {
-            writes++;
+            writes.push({ path: new URL(request.url()).pathname, body: request.postData() ?? '' });
             return route.abort();
         }
         if (request.isNavigationRequest() && new URL(request.url()).pathname === '/dealer-settings/sales-points') {
@@ -72,27 +72,34 @@ async function salesPointSettings(page) {
         return route.fallback();
     });
     await page.goto(url);
-    // The recommendation sits on the Sales row itself, its form already filled with the proposed category and this month.
+    // The recommendation is one line on the Sales row: one button applies it, Ubah opens the full form.
     const tetapkan = page.getByRole('button', { name: `Tetapkan Gold untuk ${target.name}` });
     await tetapkan.waitFor();
-    assert((await page.locator(`#cat-${target.id}`).inputValue()) === 'gold', 'the form is prefilled with the proposal');
-    assert((await page.getByLabel(`Mulai bulan ${target.name}`).inputValue()) === initial.props.currentMonth, 'the form starts this month');
+    assert((await page.locator(`#cat-${target.id}`).count()) === 0, 'the form stays closed until Ubah');
+    assert((await page.getByText('Perlu keputusan (1)').count()) === 1, 'the Sales is grouped under Perlu keputusan');
+    assert((await page.getByRole('button', { name: `Ubah kategori ${target.name}` }).count()) === 1, 'the Sales is listed once');
+    // While a queue waits, Sales lainnya is folded.
     const changed = page.getByRole('listitem').filter({ hasText: 'G11 Changed Sales' });
+    assert((await changed.count()) === 0, 'Sales lainnya starts folded');
+    await page.getByRole('button', { name: 'Tampilkan' }).click();
     assert((await changed.getByText('Baru diubah').count()) === 1, 'a change made this month is marked');
     assert((await changed.getByText('dari Silver').count()) === 1, 'the mark names the previous category');
     assert((await page.getByRole('listitem').filter({ hasText: target.name }).getByText('Baru diubah').count()) === 0, 'an unchanged Sales is not marked');
-    assert((await page.getByText('Perlu keputusan (1)').count()) === 1, 'the Sales is grouped under Perlu keputusan');
-    assert((await page.getByRole('button', { name: `Ubah kategori ${target.name}` }).count()) === 0, 'the Sales is not listed twice');
-    // Setujui semua asks first; dismissing it writes nothing.
-    await page.evaluate(() => {
-        window.confirm = (text) => {
-            window.__asked = text;
-            return false;
-        };
-    });
-    await page.getByRole('button', { name: 'Setujui semua (1)' }).click();
-    assert((await page.evaluate(() => window.__asked ?? '')).startsWith('Tetapkan 1 rekomendasi'), 'Setujui semua asks first');
-    assert(writes === 0, 'nothing is saved without confirmation');
+    // The bulk action previews every change and cancelling writes nothing.
+    await page.getByRole('button', { name: 'Tetapkan 1 rekomendasi' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor();
+    assert((await dialog.getByText(target.name).count()) === 1, 'the preview lists the Sales');
+    assert((await dialog.getByText('Gold', { exact: true }).count()) === 1, 'the preview names the new category');
+    await dialog.getByRole('button', { name: 'Batal' }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert(writes.length === 0, 'cancelling the preview saves nothing');
+    // One click applies the proposal from this month.
+    await tetapkan.click();
+    for (let i = 0; i < 50 && writes.length === 0; i++) await page.waitForTimeout(100);
+    assert(writes.length === 1 && writes[0].path === '/dealer-settings/sales-categories', 'Tetapkan saves once');
+    const body = JSON.parse(writes[0].body);
+    assert(body.category === 'gold' && body.effective_month === initial.props.currentMonth && body.user_id === target.id, 'Tetapkan sends the proposal for this month');
     assert(errors.length === 0, `page errors: ${errors.join('; ')}`);
     return 'sales-point-settings: ok';
 }

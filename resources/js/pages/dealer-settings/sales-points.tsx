@@ -12,6 +12,16 @@ import { DealerSettingsPage } from '@/components/dealer-settings-page';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -20,11 +30,11 @@ const CATEGORIES = ['trainee', 'silver', 'gold', 'platinum'] as const;
 type Category = (typeof CATEGORIES)[number];
 const label = (c: string) => c.charAt(0).toUpperCase() + c.slice(1);
 const FIELDS = [
-    ['monthly_target', 'Target bulanan'],
-    ['evaluation_months', 'Masa evaluasi (bulan)'],
-    ['promote_minimum', 'Naik bila ≥'],
-    ['stay_minimum', 'Tetap bila ≥'],
-    ['extended_minimum', 'Setelah perpanjangan, turun bila <'],
+    ['monthly_target', 'Target bulanan', 'poin per bulan'],
+    ['evaluation_months', 'Masa evaluasi', 'bulan'],
+    ['promote_minimum', 'Naik bila ≥', 'total poin'],
+    ['stay_minimum', 'Tetap bila ≥', 'total poin; di bawahnya diperpanjang'],
+    ['extended_minimum', 'Turun bila <', 'total poin setelah perpanjangan'],
 ] as const;
 const number = new Intl.NumberFormat('id-ID');
 const monthLabel = (m: string) =>
@@ -161,6 +171,21 @@ function RulesCard({
                                   ', ',
                               )} · Fleet ${number.format(rules.fleet_points)} poin, min ${number.format(rules.fleet_min_units)} unit`}
                     </p>
+                    {rules !== null && (
+                        <p className="text-sm text-muted-foreground">
+                            Naik bila total poin ≥{' '}
+                            {CATEGORIES.filter(
+                                (c) =>
+                                    rules.categories[c].promote_minimum !==
+                                    null,
+                            )
+                                .map(
+                                    (c) =>
+                                        `${label(c)} ${number.format(rules.categories[c].promote_minimum!)}`,
+                                )
+                                .join(', ')}
+                        </p>
+                    )}
                 </div>
                 <Button
                     type="button"
@@ -174,51 +199,87 @@ function RulesCard({
             </CardHeader>
             <CardContent className="space-y-4" hidden={!open}>
                 <form className="space-y-4" onSubmit={submit}>
-                    <div className="space-y-3">
-                        {CATEGORIES.map((c) => (
-                            <fieldset
-                                key={c}
-                                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
-                            >
-                                <legend className="mb-2 text-sm font-medium">
-                                    {label(c)}
-                                </legend>
-                                {FIELDS.map(([f, text]) => (
-                                    <div key={f} className="space-y-1">
-                                        <Label
-                                            htmlFor={`rule-${c}-${f}`}
-                                        >{`${text} ${label(c)}`}</Label>
-                                        <Input
-                                            id={`rule-${c}-${f}`}
-                                            type="number"
-                                            min={
-                                                f === 'evaluation_months'
-                                                    ? 1
-                                                    : 0
-                                            }
-                                            inputMode="numeric"
-                                            className="min-h-11"
-                                            value={cats[c][f]}
-                                            onChange={(e) =>
-                                                setCats({
-                                                    ...cats,
-                                                    [c]: {
-                                                        ...cats[c],
-                                                        [f]: e.target.value,
-                                                    },
-                                                })
-                                            }
-                                        />
-                                        <InputError
-                                            message={
-                                                errors?.[`categories.${c}.${f}`]
-                                            }
-                                        />
-                                    </div>
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[40rem] text-sm">
+                            <caption className="sr-only">
+                                Aturan per kategori
+                            </caption>
+                            <thead>
+                                <tr className="border-b text-left align-bottom">
+                                    <th
+                                        scope="col"
+                                        className="py-2 pr-3 font-medium"
+                                    >
+                                        Kategori
+                                    </th>
+                                    {FIELDS.map(([f, text, hint]) => (
+                                        <th
+                                            key={f}
+                                            scope="col"
+                                            className="px-2 py-2 font-medium"
+                                        >
+                                            {text}
+                                            <span className="block text-xs font-normal text-muted-foreground">
+                                                {hint}
+                                            </span>
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {CATEGORIES.map((c) => (
+                                    <tr key={c} className="border-b align-top">
+                                        <th
+                                            scope="row"
+                                            className="py-2 pr-3 text-left font-medium"
+                                        >
+                                            {label(c)}
+                                        </th>
+                                        {FIELDS.map(([f, text]) => (
+                                            <td key={f} className="px-2 py-2">
+                                                <Input
+                                                    id={`rule-${c}-${f}`}
+                                                    aria-label={`${text} ${label(c)}`}
+                                                    type="number"
+                                                    min={
+                                                        f ===
+                                                        'evaluation_months'
+                                                            ? 1
+                                                            : 0
+                                                    }
+                                                    inputMode="numeric"
+                                                    className="min-h-11"
+                                                    value={cats[c][f]}
+                                                    onChange={(e) =>
+                                                        setCats({
+                                                            ...cats,
+                                                            [c]: {
+                                                                ...cats[c],
+                                                                [f]: e.target
+                                                                    .value,
+                                                            },
+                                                        })
+                                                    }
+                                                />
+                                                <InputError
+                                                    message={
+                                                        errors?.[
+                                                            `categories.${c}.${f}`
+                                                        ]
+                                                    }
+                                                />
+                                            </td>
+                                        ))}
+                                    </tr>
                                 ))}
-                            </fieldset>
-                        ))}
+                            </tbody>
+                        </table>
                     </div>
+                    <p className="text-sm text-muted-foreground">
+                        Ambang dihitung dari total poin selama masa evaluasi.
+                        Biarkan kosong bila tidak berlaku, misalnya Platinum
+                        tidak bisa naik.
+                    </p>
                     <div className="grid gap-3 sm:grid-cols-3">
                         <div className="space-y-1">
                             <Label htmlFor="rule-fleet-points">
@@ -296,19 +357,24 @@ function RulesCard({
     );
 }
 
+// The reason ends with the outcome ("…: naik ke Platinum"), which the row already shows.
+const reasonOnly = (reason: string) => reason.replace(/:\s[^:]*$/, '');
+
 function SalesRow({
     sales,
     currentMonth,
     recommendation,
+    onSaved,
 }: {
     sales: Sales;
     currentMonth: string;
     recommendation?: Recommendation;
+    onSaved: (text: string) => void;
 }) {
     const errors = useBagErrors(`sales-${sales.id}`);
     const action = recommendation?.latest_action;
     const proposed = action?.action !== 'out' ? action?.to : null;
-    const [open, setOpen] = useState(Boolean(proposed));
+    const [open, setOpen] = useState(false);
     const [showHistory, setShowHistory] = useState(false);
     const [category, setCategory] = useState<string>(
         proposed ?? sales.current ?? 'trainee',
@@ -325,17 +391,21 @@ function SalesRow({
             ? sales.history[now + 1]
             : undefined;
 
-    function submit(event: React.FormEvent) {
-        event.preventDefault();
+    function save(to: string, from: string) {
         router.post(
             '/dealer-settings/sales-categories',
-            { user_id: sales.id, category, effective_month: month },
+            { user_id: sales.id, category: to, effective_month: from },
             {
                 preserveScroll: true,
                 errorBag: `sales-${sales.id}`,
                 onStart: () => setSaving(true),
                 onFinish: () => setSaving(false),
-                onSuccess: () => setOpen(false),
+                onSuccess: () => {
+                    setOpen(false);
+                    onSaved(
+                        `${sales.name}: ${label(to)} mulai ${monthLabel(from)}.`,
+                    );
+                },
             },
         );
     }
@@ -352,7 +422,7 @@ function SalesRow({
 
     return (
         <li className="space-y-3 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                         <span className="font-semibold">{sales.name}</span>
@@ -367,7 +437,7 @@ function SalesRow({
                                 label={label(sales.current)}
                             />
                         ) : (
-                            <span className="text-sm text-muted-foreground">
+                            <span className="text-muted-foreground">
                                 Belum ada kategori
                             </span>
                         )}
@@ -381,6 +451,17 @@ function SalesRow({
                             </span>
                         )}
                     </div>
+                    {recommendation && action && (
+                        <p className="text-sm text-muted-foreground tabular-nums">
+                            {reasonOnly(action.reason)} · Poin per bulan:{' '}
+                            {recommendation.period.months
+                                .map(
+                                    (m) =>
+                                        `${shortMonth(m.month)} ${number.format(m.points)}`,
+                                )
+                                .join(' · ')}
+                        </p>
+                    )}
                     {changedFrom && !action && (
                         <p className="text-sm text-muted-foreground">
                             <span className="font-medium text-foreground">
@@ -397,21 +478,27 @@ function SalesRow({
                         </p>
                     )}
                 </div>
-                <div className="flex items-center gap-2">
-                    {sales.history.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1 sm:shrink-0 sm:justify-end">
+                    {proposed && !open && (
                         <Button
                             type="button"
-                            variant="ghost"
-                            className="min-h-11"
-                            aria-expanded={showHistory}
-                            aria-label={`Riwayat kategori ${sales.name}`}
-                            onClick={() => setShowHistory(!showHistory)}
+                            variant="secondary"
+                            className="min-h-11 px-3"
+                            disabled={saving}
+                            aria-label={`Tetapkan ${categoryName(proposed)} untuk ${sales.name}`}
+                            onClick={() => save(proposed, currentMonth)}
                         >
-                            Riwayat
+                            {saving
+                                ? 'Menyimpan…'
+                                : `Tetapkan ${categoryName(proposed)}`}
                         </Button>
                     )}
                     {action?.action === 'out' ? (
-                        <Button asChild variant="outline" className="min-h-11">
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="min-h-11 px-3"
+                        >
                             <Link
                                 href={`/users?q=${encodeURIComponent(sales.name)}`}
                             >
@@ -419,45 +506,38 @@ function SalesRow({
                             </Link>
                         </Button>
                     ) : (
-                        !proposed && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="min-h-11"
-                                aria-expanded={open}
-                                aria-label={`Ubah kategori ${sales.name}`}
-                                onClick={() => setOpen(!open)}
-                            >
-                                {open ? 'Tutup' : 'Ubah'}
-                            </Button>
-                        )
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11 px-3"
+                            aria-expanded={open}
+                            aria-label={`Ubah kategori ${sales.name}`}
+                            onClick={() => setOpen(!open)}
+                        >
+                            {open ? 'Tutup' : 'Ubah'}
+                        </Button>
+                    )}
+                    {sales.history.length > 0 && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="min-h-11 px-3"
+                            aria-expanded={showHistory}
+                            aria-label={`Riwayat kategori ${sales.name}`}
+                            onClick={() => setShowHistory(!showHistory)}
+                        >
+                            Riwayat
+                        </Button>
                     )}
                 </div>
             </div>
-            {recommendation && action && (
-                <div className="space-y-1 text-sm">
-                    <p>{action.reason}</p>
-                    <p className="text-muted-foreground tabular-nums">
-                        Poin per bulan:{' '}
-                        {recommendation.period.months
-                            .map(
-                                (m) =>
-                                    `${shortMonth(m.month)} ${number.format(m.points)}`,
-                            )
-                            .join(' · ')}
-                    </p>
-                    {action.action === 'out' && (
-                        <p className="text-muted-foreground">
-                            Nonaktifkan akunnya di halaman Pengguna bila sudah
-                            keluar.
-                        </p>
-                    )}
-                </div>
-            )}
             {open && (
                 <form
                     className="flex flex-wrap items-end gap-3"
-                    onSubmit={submit}
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        save(category, month);
+                    }}
                 >
                     <div className="min-w-36 space-y-1">
                         <Label htmlFor={`cat-${sales.id}`}>Kategori</Label>
@@ -483,6 +563,12 @@ function SalesRow({
                             id={`cat-month-${sales.id}`}
                             aria-label={`Mulai bulan ${sales.name}`}
                             type="month"
+                            // the first category may start before this month; later changes may not
+                            min={
+                                sales.history.length > 0
+                                    ? currentMonth
+                                    : undefined
+                            }
                             className="min-h-11"
                             value={month}
                             onChange={(e) => setMonth(e.target.value)}
@@ -492,18 +578,10 @@ function SalesRow({
                     <Button
                         type="submit"
                         className="min-h-11"
-                        aria-label={
-                            proposed
-                                ? `Tetapkan ${categoryName(category)} untuk ${sales.name}`
-                                : `Simpan kategori ${sales.name}`
-                        }
+                        aria-label={`Simpan kategori ${sales.name}`}
                         disabled={saving || month === ''}
                     >
-                        {saving
-                            ? 'Menyimpan…'
-                            : proposed
-                              ? 'Tetapkan'
-                              : 'Simpan'}
+                        {saving ? 'Menyimpan…' : 'Simpan'}
                     </Button>
                 </form>
             )}
@@ -545,21 +623,135 @@ function SalesRow({
 
 function Group({
     title,
+    note,
     action,
+    collapsed,
+    onToggle,
     children,
 }: {
     title: string;
+    note?: string;
     action?: React.ReactNode;
+    collapsed?: boolean;
+    onToggle?: () => void;
     children: React.ReactNode;
 }) {
     return (
         <section className="space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-2">
-                <h3 className="text-sm font-semibold">{title}</h3>
+                <div className="space-y-0.5">
+                    <h3 className="text-sm font-semibold">{title}</h3>
+                    {note && (
+                        <p className="text-sm text-muted-foreground">{note}</p>
+                    )}
+                </div>
                 {action}
+                {onToggle && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-11"
+                        aria-expanded={!collapsed}
+                        onClick={onToggle}
+                    >
+                        {collapsed ? 'Tampilkan' : 'Sembunyikan'}
+                    </Button>
+                )}
             </div>
-            <ul className="divide-y">{children}</ul>
+            {!collapsed && <ul className="divide-y">{children}</ul>}
         </section>
+    );
+}
+
+function ApproveAllDialog({
+    items,
+    sales,
+    currentMonth,
+}: {
+    items: Recommendation[];
+    sales: Sales[];
+    currentMonth: string;
+}) {
+    const [open, setOpen] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const current = (id: number) => sales.find((s) => s.id === id)?.current;
+
+    function approve() {
+        router.post(
+            '/dealer-settings/sales-categories/approve-all',
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setSaving(true),
+                onFinish: () => setSaving(false),
+                onSuccess: () => setOpen(false),
+            },
+        );
+    }
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button type="button" className="min-h-11">
+                    Tetapkan {items.length} rekomendasi
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>
+                        Tetapkan {items.length} rekomendasi mulai{' '}
+                        {monthLabel(currentMonth)}?
+                    </DialogTitle>
+                    <DialogDescription>
+                        Kategori yang sudah berlaku bulan ini tidak dapat
+                        dihapus. Rekomendasi Freelance/keluar tidak ikut
+                        ditetapkan.
+                    </DialogDescription>
+                </DialogHeader>
+                <ul className="divide-y text-sm">
+                    {items.map((r) => {
+                        const from = current(r.user_id);
+                        return (
+                            <li
+                                key={r.user_id}
+                                className="flex flex-wrap items-center justify-between gap-2 py-2"
+                            >
+                                <span className="font-medium">{r.name}</span>
+                                <span className="inline-flex items-center gap-1.5">
+                                    {from ? label(from) : 'Belum ada'}
+                                    <ArrowRight
+                                        aria-label="menjadi"
+                                        className="size-4 text-muted-foreground"
+                                    />
+                                    <span className="font-medium">
+                                        {categoryName(r.latest_action.to)}
+                                    </span>
+                                </span>
+                            </li>
+                        );
+                    })}
+                </ul>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11"
+                        >
+                            Batal
+                        </Button>
+                    </DialogClose>
+                    <Button
+                        type="button"
+                        className="min-h-11"
+                        disabled={saving}
+                        onClick={approve}
+                    >
+                        {saving ? 'Menyimpan…' : 'Tetapkan semua'}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -577,11 +769,11 @@ export default function SalesPointsSettings({
     currentMonth: string;
 }) {
     const [query, setQuery] = useState('');
-    const [approving, setApproving] = useState(false);
+    const [status, setStatus] = useState('');
+    const [showRest, setShowRest] = useState(false);
     const byUser = new Map(recommendations.map((r) => [r.user_id, r]));
-    const shown = sales.filter((s) =>
-        s.name.toLowerCase().includes(query.trim().toLowerCase()),
-    );
+    const search = query.trim().toLowerCase();
+    const shown = sales.filter((s) => s.name.toLowerCase().includes(search));
     const decide = shown.filter(
         (s) =>
             byUser.get(s.id) &&
@@ -593,25 +785,10 @@ export default function SalesPointsSettings({
     const rest = shown.filter((s) => !byUser.has(s.id));
     const approvable = recommendations.filter(
         (r) => r.latest_action.action !== 'out' && r.latest_action.to,
-    ).length;
-
-    function approveAll() {
-        if (
-            !window.confirm(
-                `Tetapkan ${approvable} rekomendasi mulai ${monthLabel(currentMonth)}?`,
-            )
-        )
-            return;
-        router.post(
-            '/dealer-settings/sales-categories/approve-all',
-            {},
-            {
-                preserveScroll: true,
-                onStart: () => setApproving(true),
-                onFinish: () => setApproving(false),
-            },
-        );
-    }
+    );
+    const queued = decide.length + followUp.length > 0;
+    // While a queue waits, the rest stays folded unless the Admin opens it or searches.
+    const restCollapsed = queued && !showRest && search === '';
 
     const row = (s: Sales) => (
         <SalesRow
@@ -619,13 +796,18 @@ export default function SalesPointsSettings({
             sales={s}
             currentMonth={currentMonth}
             recommendation={byUser.get(s.id)}
+            onSaved={setStatus}
         />
     );
 
     return (
         <DealerSettingsPage
             title="Kategori & Poin Sales"
-            description="Tinjau rekomendasi dari evaluasi poin, lalu tetapkan kategori tiap Sales."
+            description={
+                recommendations.length > 0
+                    ? 'Tinjau rekomendasi dari evaluasi poin, lalu tetapkan kategori tiap Sales.'
+                    : 'Atur kategori tiap Sales. Rekomendasi muncul setelah masa evaluasi berakhir.'
+            }
         >
             <RulesCard
                 rules={rules}
@@ -650,6 +832,12 @@ export default function SalesPointsSettings({
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-6">
+                    <p
+                        role="status"
+                        className="text-sm font-medium empty:hidden"
+                    >
+                        {status && `Tersimpan. ${status}`}
+                    </p>
                     {recommendations.length === 0 && (
                         <p className="text-sm text-muted-foreground">
                             Belum ada rekomendasi.
@@ -659,17 +847,12 @@ export default function SalesPointsSettings({
                         <Group
                             title={`Perlu keputusan (${decide.length})`}
                             action={
-                                approvable > 0 && (
-                                    <Button
-                                        type="button"
-                                        className="min-h-11"
-                                        disabled={approving}
-                                        onClick={approveAll}
-                                    >
-                                        {approving
-                                            ? 'Menyimpan…'
-                                            : `Setujui semua (${approvable})`}
-                                    </Button>
+                                approvable.length > 0 && (
+                                    <ApproveAllDialog
+                                        items={approvable}
+                                        sales={sales}
+                                        currentMonth={currentMonth}
+                                    />
                                 )
                             }
                         >
@@ -679,6 +862,7 @@ export default function SalesPointsSettings({
                     {followUp.length > 0 && (
                         <Group
                             title={`Perlu tindak lanjut (${followUp.length})`}
+                            note="Nonaktifkan akunnya di halaman Pengguna bila Sales sudah keluar."
                         >
                             {followUp.map(row)}
                         </Group>
@@ -698,6 +882,12 @@ export default function SalesPointsSettings({
                                     byUser.size > 0
                                         ? `Sales lainnya (${rest.length})`
                                         : `Semua Sales (${rest.length})`
+                                }
+                                collapsed={restCollapsed}
+                                onToggle={
+                                    queued && search === ''
+                                        ? () => setShowRest(!showRest)
+                                        : undefined
                                 }
                             >
                                 {rest.map(row)}
