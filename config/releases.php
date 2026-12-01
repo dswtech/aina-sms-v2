@@ -4,6 +4,19 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.15.0',
+        'date' => '2026-12-01',
+        'notify' => true,
+        'summary' => 'Versi baru: kategori Sales kini tampil sebagai medali, dan setiap Sales bisa melihat progres masa evaluasi kariernya.',
+        'items' => [
+            'Kategori Sales (Trainee, Silver, Gold, Platinum) tampil sebagai medali berwarna di halaman Poin Sales, kartu Beranda, dan grafik kinerja tim.',
+            'Sales melihat masa evaluasi kariernya: bulan ke berapa, poin yang sudah terkumpul, dan berapa poin lagi untuk tetap atau naik kategori. Ada peringatan bila sebulan tanpa penjualan.',
+            'Admin mendapat daftar rekomendasi naik, turun, atau keluar di Pengaturan Dealer, lengkap dengan alasan dan poin per bulan. Kategori tetap diubah oleh Admin sendiri.',
+            'Halaman baru Aturan Poin Sales menampilkan target poin dan aturan karier setiap kategori, bisa dibuka semua pengguna dari halaman Poin Sales.',
+            'Daftar model di Master Kendaraan bisa diurutkan menurut nama, harga, atau poin.',
+        ],
+    ],
+    [
         'version' => '1.14.0',
         'date' => '2026-12-01',
         'notify' => true,
