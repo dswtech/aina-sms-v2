@@ -63,3 +63,20 @@ it('puts the sales own points on their dashboard only', function () {
     $this->actingAs($this->supervisor)->get('/dashboard')->assertOk()->assertInertia(fn (Assert $p) => $p
         ->where('dashboard.salesPoints', null));
 });
+
+it('gives each row its evaluation, and null without a category', function () {
+    $none = User::factory()->sales()->create(['dealer_id' => $this->dealer->id, 'name' => 'Cici']);
+    TeamMembership::create(['team_id' => $this->team->id, 'user_id' => $none->id, 'role' => $none->role, 'started_at' => '2026-01-01 00:00:00']);
+    $deal = DealTransaction::create(['dealer_id' => $this->dealer->id, 'team_id' => $this->team->id, 'customer_id' => Customer::factory()->create(['dealer_id' => $this->dealer->id])->id,
+        'sales_id' => $none->id, 'vehicle_model' => 'Avanza', 'current_stage' => PipelineStage::Do]);
+    $deal->stageHistories()->create(['from_stage' => 'spk', 'to_stage' => 'do', 'actor_id' => $none->id, 'created_at' => '2026-11-06 03:00:00',
+        'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true, 'sales_points' => 15]);
+
+    $this->actingAs($this->supervisor)->get('/sales-points?month=2026-11')->assertOk()->assertInertia(fn (Assert $p) => $p
+        ->has('report.rows', 2)
+        ->where('report.rows.0.name', 'Andi')
+        ->where('report.rows.0.evaluation.period.month_index', 1)
+        ->where('report.rows.0.evaluation.period.points', 15)
+        ->where('report.rows.1.name', 'Cici')
+        ->where('report.rows.1.evaluation', null));
+});

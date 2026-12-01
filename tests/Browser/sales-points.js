@@ -24,6 +24,7 @@ async function salesPoints(page) {
         target: 100,
         percent: 0,
         band: 'below',
+        evaluation: null,
         deals: [],
         ...extra,
     });
@@ -61,6 +62,28 @@ async function salesPoints(page) {
                         points: 115,
                         percent: 115,
                         band: '110',
+                        evaluation: {
+                            category: 'gold',
+                            period: {
+                                start: '2026-10',
+                                end: '2027-03',
+                                month_index: 2,
+                                length: 6,
+                                extended: false,
+                                status: 'running',
+                                points: 62,
+                                promote_minimum: null,
+                                stay_minimum: 160,
+                                extended_minimum: 80,
+                                months: [
+                                    { month: '2026-10', units: 1, points: 15 },
+                                    { month: '2026-11', units: 3, points: 47 },
+                                ],
+                            },
+                            outcome: { action: 'extend', to: null, reason: '62 poin dalam 6 bulan < 160: perpanjang 1 bulan' },
+                            zero_sales: { months: 0, warning: false },
+                            latest_action: null,
+                        },
                         deals: [
                             { id: 11, vehicle_model: 'Avanza', done_on: '2026-11-03', points: 15, fleet: false },
                             { id: 12, vehicle_model: 'Hilux', done_on: '2026-11-05', points: 50, fleet: true },
@@ -113,6 +136,11 @@ async function salesPoints(page) {
                 ),
                 'a sales without category says so',
             );
+            const alpha = table.getByRole('row').filter({ hasText: 'Sales Alpha QA' });
+            assert((await alpha.getByText('Gold', { exact: true }).count()) === 1, 'gold badge shows');
+            const evaluation = await alpha.innerText();
+            assert(evaluation.includes('Bulan 2/6 · 62 poin · tetap ≥ 160'), 'evaluation progress shows');
+            assert(evaluation.includes('Perpanjang 1 bulan'), 'evaluation outcome shows');
             const toggle = page.getByRole('button', { name: 'Rincian DO Sales Alpha QA' });
             assert((await toggle.getAttribute('aria-expanded')) === 'false', 'rows start collapsed');
             const box = await toggle.boundingBox();
@@ -123,6 +151,11 @@ async function salesPoints(page) {
             );
             await toggle.click();
             assert((await toggle.getAttribute('aria-expanded')) === 'true', 'row opens');
+            assert(
+                (await page.getByRole('list', { name: 'Poin per bulan Sales Alpha QA' }).getByRole('listitem').count()) === 2,
+                'detail lists points per evaluation month',
+            );
+            assert((await page.getByText('termasuk dari tim lain').count()) === 1, 'detail notes dealer-wide counting');
             const deals = page.getByRole('list', { name: 'DO Sales Alpha QA' });
             await deals.waitFor();
             assert((await deals.getByRole('listitem').count()) === 3, 'one line per DO');

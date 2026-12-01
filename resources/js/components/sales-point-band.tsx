@@ -1,3 +1,4 @@
+import type { SalesEvaluation } from '@/components/sales-category-badge';
 import { Badge } from '@/components/ui/badge';
 
 export type SalesPointBand = 'below' | '100' | '110' | '120';
@@ -7,6 +8,7 @@ export type SalesPointRow = {
     is_active: boolean;
     category: string | null;
     category_label: string | null;
+    evaluation: SalesEvaluation | null;
     units: number;
     points: number;
     target: number | null;

@@ -44,10 +44,12 @@ class SalesPoints
         $users = User::query()->where('dealer_id', $actor->dealer_id)->whereKey($ids->all())->orderBy('name')->get(['id', 'name', 'is_active'])
             ->filter(fn (User $u): bool => $u->is_active || $deals->has($u->id));
 
+        $evaluations = SalesEvaluation::forUsers((int) $actor->dealer_id, $users->modelKeys(), $month);
+
         return [
             'month' => $month, 'careerStartsOn' => $careerStartsOn,
             'countsForCareer' => $careerStartsOn === null || $month >= substr($careerStartsOn, 0, 7),
-            'rows' => $users->map(function (User $user) use ($deals, $categories, $rules): array {
+            'rows' => $users->map(function (User $user) use ($deals, $categories, $rules, $evaluations): array {
                 $userDeals = $deals->get($user->id, collect());
                 $category = $categories->get($user->id)?->category;
                 $target = $category === null ? null : ($rules?->categories[$category->value]['monthly_target'] ?? null);
@@ -58,6 +60,7 @@ class SalesPoints
                     'category' => $category?->value, 'category_label' => $category?->label(),
                     'units' => $userDeals->count(), 'points' => $points, 'target' => $target === null ? null : (int) $target,
                     'percent' => $percent, 'band' => self::band($percent),
+                    'evaluation' => $evaluations[$user->id] ?? null,
                     'deals' => $userDeals->map(fn (array $deal): array => collect($deal)->except(['sales', 'month'])->all())->values()->all()];
             })->values()->all(),
         ];

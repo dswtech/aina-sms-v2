@@ -6,6 +6,11 @@ import {
     SalesPointBandBadge,
     type SalesPointRow,
 } from '@/components/sales-point-band';
+import {
+    SalesCategoryBadge,
+    type SalesCategoryKey,
+    type SalesEvaluation,
+} from '@/components/sales-category-badge';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,6 +30,59 @@ const day = new Intl.DateTimeFormat('id-ID', {
     year: 'numeric',
     timeZone: 'Asia/Jakarta',
 });
+const categoryName = (key: string | null) =>
+    key ? key.charAt(0).toUpperCase() + key.slice(1) : '';
+
+function outcomeText(outcome: NonNullable<SalesEvaluation['outcome']>) {
+    const to = categoryName(outcome.to);
+    return {
+        promote: `Naik ke ${to}`,
+        stay: `Tetap ${to}`,
+        extend: 'Perpanjang 1 bulan',
+        demote: `Turun ke ${to}`,
+        out: 'Freelance/keluar',
+    }[outcome.action];
+}
+
+function EvaluationCell({
+    evaluation,
+}: {
+    evaluation: SalesEvaluation | null;
+}) {
+    if (evaluation === null)
+        return <span className="text-muted-foreground">–</span>;
+    const { period, outcome, zero_sales: zero } = evaluation;
+    const minimum =
+        period.status === 'extension'
+            ? period.extended_minimum
+            : (period.promote_minimum ?? period.stay_minimum);
+    const verb =
+        period.status === 'extension'
+            ? 'lanjut'
+            : period.promote_minimum !== null
+              ? 'naik'
+              : 'tetap';
+    return (
+        <div className="grid gap-1">
+            <span className="tabular-nums">
+                Bulan {period.month_index}/{period.length} ·{' '}
+                {number.format(period.points)} poin
+                {minimum !== null && ` · ${verb} ≥ ${number.format(minimum)}`}
+            </span>
+            {outcome && (
+                <Badge variant="secondary" className="w-fit">
+                    {outcomeText(outcome)}
+                </Badge>
+            )}
+            {zero.warning && (
+                <span className="text-xs text-muted-foreground">
+                    1 bulan tanpa penjualan
+                </span>
+            )}
+        </div>
+    );
+}
+
 const cell = 'px-3 py-3 text-right align-top whitespace-nowrap tabular-nums';
 
 export default function SalesPointsPage({
@@ -123,6 +181,12 @@ export default function SalesPointsPage({
                                         >
                                             Kategori
                                         </th>
+                                        <th
+                                            scope="col"
+                                            className="px-3 py-3 text-left font-medium"
+                                        >
+                                            Evaluasi
+                                        </th>
                                         {[
                                             'Unit',
                                             'Poin',
@@ -192,11 +256,27 @@ export default function SalesPointsPage({
                                                     )}
                                                 </th>
                                                 <td className="px-3 py-3 align-top">
-                                                    {row.category_label ?? (
+                                                    {row.category_label ? (
+                                                        <SalesCategoryBadge
+                                                            category={
+                                                                row.category as SalesCategoryKey
+                                                            }
+                                                            label={
+                                                                row.category_label
+                                                            }
+                                                        />
+                                                    ) : (
                                                         <span className="text-muted-foreground">
                                                             Belum ada kategori
                                                         </span>
                                                     )}
+                                                </td>
+                                                <td className="px-3 py-3 align-top">
+                                                    <EvaluationCell
+                                                        evaluation={
+                                                            row.evaluation
+                                                        }
+                                                    />
                                                 </td>
                                                 <td className={cell}>
                                                     {number.format(row.units)}
@@ -227,9 +307,60 @@ export default function SalesPointsPage({
                                             {open[row.user_id] && (
                                                 <tr className="bg-muted/30">
                                                     <td
-                                                        colSpan={7}
+                                                        colSpan={8}
                                                         className="px-5 py-3 pl-11"
                                                     >
+                                                        {row.evaluation && (
+                                                            <div className="mb-3 text-sm">
+                                                                <p className="font-medium">
+                                                                    Poin per
+                                                                    bulan masa
+                                                                    evaluasi
+                                                                </p>
+                                                                <ul
+                                                                    aria-label={`Poin per bulan ${row.name}`}
+                                                                    className="mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums"
+                                                                >
+                                                                    {row.evaluation.period.months.map(
+                                                                        (m) => (
+                                                                            <li
+                                                                                key={
+                                                                                    m.month
+                                                                                }
+                                                                            >
+                                                                                {formatMonth(
+                                                                                    `${m.month}-01`,
+                                                                                )}
+                                                                                :{' '}
+                                                                                {number.format(
+                                                                                    m.points,
+                                                                                )}{' '}
+                                                                                poin
+                                                                            </li>
+                                                                        ),
+                                                                    )}
+                                                                </ul>
+                                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                                    {
+                                                                        row
+                                                                            .evaluation
+                                                                            .outcome
+                                                                            ?.reason
+                                                                    }{' '}
+                                                                    Evaluasi
+                                                                    menghitung
+                                                                    semua DO
+                                                                    Sales ini,
+                                                                    termasuk
+                                                                    dari tim
+                                                                    lain,
+                                                                    sehingga
+                                                                    bisa berbeda
+                                                                    dari kolom
+                                                                    Poin.
+                                                                </p>
+                                                            </div>
+                                                        )}
                                                         <ul
                                                             aria-label={`DO ${row.name}`}
                                                             className="grid gap-2"

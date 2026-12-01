@@ -1,0 +1,67 @@
+import { Medal } from 'lucide-react';
+
+export type SalesCategoryKey = 'trainee' | 'silver' | 'gold' | 'platinum';
+export type SalesEvaluationAction =
+    | 'promote'
+    | 'stay'
+    | 'extend'
+    | 'demote'
+    | 'out';
+export type SalesEvaluation = {
+    category: SalesCategoryKey;
+    period: {
+        start: string;
+        end: string;
+        month_index: number;
+        length: number;
+        extended: boolean;
+        status: 'running' | 'extension' | 'ended';
+        points: number;
+        promote_minimum: number | null;
+        stay_minimum: number | null;
+        extended_minimum: number;
+        months: { month: string; units: number; points: number }[];
+    };
+    outcome: {
+        action: SalesEvaluationAction;
+        to: string | null;
+        reason: string;
+    } | null;
+    zero_sales: { months: number; warning: boolean };
+    latest_action: {
+        action: SalesEvaluationAction;
+        to: string | null;
+        reason: string;
+        period_end: string;
+    } | null;
+};
+
+const color: Record<SalesCategoryKey, string> = {
+    trainee: 'text-zinc-500 dark:text-zinc-400',
+    silver: 'text-slate-400 dark:text-slate-300',
+    gold: 'text-amber-500 dark:text-amber-400',
+    platinum: 'text-sky-400 dark:text-sky-300',
+};
+
+export function SalesCategoryBadge({
+    category,
+    label,
+    iconOnly = false,
+}: {
+    category: SalesCategoryKey;
+    label: string;
+    iconOnly?: boolean;
+}) {
+    return (
+        <span
+            className="inline-flex items-center gap-1.5 font-medium"
+            title={iconOnly ? label : undefined}
+        >
+            <Medal
+                aria-hidden="true"
+                className={`size-4 shrink-0 ${color[category]}`}
+            />
+            <span className={iconOnly ? 'sr-only' : undefined}>{label}</span>
+        </span>
+    );
+}
