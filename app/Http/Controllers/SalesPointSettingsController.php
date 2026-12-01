@@ -50,7 +50,11 @@ class SalesPointSettingsController extends Controller
         ]);
     }
 
-    /** Pending recommendations with the months of the period the recommendation came from (pending() itself looks at the period after it). */
+    /**
+     * Pending recommendations with the months of the period the recommendation came from (pending() itself looks at the period after it).
+     *
+     * @return array<int, array<string, mixed>>
+     */
     private function recommendations(User $actor): array
     {
         return array_map(function (array $r) use ($actor): array {

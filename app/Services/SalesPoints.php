@@ -82,7 +82,7 @@ class SalesPoints
      * Every realized DO of the dealer in the range, one per deal per Jakarta month, with Fleet applied per month.
      * Dealer-wide on purpose: Fleet counts every DO of the customer, whoever sold it.
      *
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, array{sales: mixed, id: mixed, vehicle_model: mixed, month: mixed, done_on: string, points: int, fleet: bool}>
      */
     private function realizedDeals(int $dealerId, string $fromMonth, string $toMonth)
     {

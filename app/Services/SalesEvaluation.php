@@ -18,9 +18,9 @@ final class SalesEvaluation
     private const DOWN = ['silver' => 'trainee', 'gold' => 'silver', 'platinum' => 'gold'];
 
     /**
-     * @param  list<array{category:string, effective_month:string}>  $assignments  ascending
+     * @param  array<int, array{category:string, effective_month:string}>  $assignments  ascending
      * @param  array<string, array{units:int, points:int}>  $monthly
-     * @param  callable(string): ?array  $rulesFor  categories of the rule set in force that month
+     * @param  callable(string): ?array<string, array<string, int|null>>  $rulesFor  categories of the rule set in force that month
      * @return array<string, mixed>|null
      */
     public static function evaluate(array $assignments, array $monthly, callable $rulesFor, string $careerStartMonth, string $asOfMonth, string $currentMonth): ?array
@@ -88,8 +88,8 @@ final class SalesEvaluation
             }
             $zeroSales = ['months' => $zeroMonths, 'warning' => $zeroMonths === 1];
             $actions = array_merge($actions, $events);
-            if ($zeroMonths >= 2) {
-                $outcome = array_diff_key(end($events), ['period_end' => true]);
+            if ($zeroMonths >= 2 && $events !== []) {
+                $outcome = array_diff_key($events[array_key_last($events)], ['period_end' => true]);
             }
         }
         // stable sort keeps a no-sales "out" after a period outcome of the same month, so it wins
@@ -109,7 +109,10 @@ final class SalesEvaluation
         ];
     }
 
-    /** @return array<int, array<string, mixed>|null> keyed by user id */
+    /**
+     * @param  array<int, int|string>  $userIds
+     * @return array<int|string, array<string, mixed>|null> keyed by user id
+     */
     public static function forUsers(int $dealerId, array $userIds, string $asOfMonth): array
     {
         $career = DB::table('dealers')->where('id', $dealerId)->value('sales_points_career_starts_on');
@@ -118,7 +121,7 @@ final class SalesEvaluation
             ->orderBy('effective_month')->get(['user_id', 'category', 'effective_month'])
             ->groupBy('user_id')->map(fn ($rows) => $rows->map(fn (SalesCategoryAssignment $a): array => [
                 'category' => $a->category->value, 'effective_month' => $a->effective_month->format('Y-m'),
-            ])->all());
+            ])->values()->all());
         $starts = $assignments->map(fn (array $rows) => collect($rows)->where('effective_month', '<=', $asOfMonth)->last()['effective_month'] ?? null)
             ->filter()->map(fn (string $month): string => max($month, $career));
         // shortcut: range is unbounded (earliest category start → asOf), cap it or roll it up if Sales keep one category for years
@@ -133,11 +136,15 @@ final class SalesEvaluation
         };
         $current = now('Asia/Jakarta')->format('Y-m');
 
-        return collect($userIds)->mapWithKeys(fn (int $id): array => [$id => $starts->has($id)
-            ? self::evaluate($assignments[$id], $monthly[$id] ?? [], $rulesFor, $career, $asOfMonth, $current) : null])->all();
+        return collect($userIds)->mapWithKeys(fn (int|string $id): array => [$id => $starts->has($id)
+            ? self::evaluate($assignments->get($id, []), $monthly[$id] ?? [], $rulesFor, $career, $asOfMonth, $current) : null])->all();
     }
 
-    /** Active Sales whose latest promote/demote/out recommendation still waits for the Admin, as of the last complete month. */
+    /**
+     * Active Sales whose latest promote/demote/out recommendation still waits for the Admin, as of the last complete month.
+     *
+     * @return array<int, array<string, mixed>>
+     */
     public static function pending(int $dealerId): array
     {
         $users = User::query()->where('dealer_id', $dealerId)->where('is_active', true)->where('role', UserRole::Sales)->orderBy('name')->get(['id', 'name']);
@@ -152,6 +159,10 @@ final class SalesEvaluation
             ->map(fn (User $u): array => ['user_id' => $u->id, 'name' => $u->name] + $results[$u->id])->values()->all();
     }
 
+    /**
+     * @param  array<string, int|null>  $rule
+     * @return array{action: string, to: string|null, reason: string}
+     */
     private static function decide(string $category, array $rule, int $points, int $months): array
     {
         $up = self::UP[$category] ?? null;
@@ -167,6 +178,10 @@ final class SalesEvaluation
         };
     }
 
+    /**
+     * @param  array<string, int|null>  $rule
+     * @return array{action: string, to: string|null, reason: string}
+     */
     private static function decideExtension(string $category, array $rule, int $points, int $months, bool $wasDemotedFromSilver): array
     {
         $min = $rule['extended_minimum'];
