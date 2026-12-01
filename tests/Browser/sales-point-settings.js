@@ -78,9 +78,10 @@ async function salesPointSettings(page) {
     assert((await page.locator(`#cat-${target.id}`).count()) === 0, 'the form stays closed until Ubah');
     assert((await page.getByText('Perlu keputusan (1)').count()) === 1, 'the Sales is grouped under Perlu keputusan');
     assert((await page.getByRole('button', { name: `Ubah kategori ${target.name}` }).count()) === 1, 'the Sales is listed once');
-    // While a queue waits, Sales lainnya is folded.
+    // While a queue waits, Tidak perlu tindakan is folded.
     const changed = page.getByRole('listitem').filter({ hasText: 'G11 Changed Sales' });
-    assert((await changed.count()) === 0, 'Sales lainnya starts folded');
+    assert((await changed.count()) === 0, 'Tidak perlu tindakan starts folded');
+    assert((await page.getByText(`Tidak perlu tindakan (${initial.props.sales.length - 1})`).count()) === 1, 'the group is titled Tidak perlu tindakan');
     await page.getByRole('button', { name: 'Tampilkan' }).click();
     assert((await changed.getByText('Baru diubah').count()) === 1, 'a change made this month is marked');
     assert((await changed.getByText('dari Silver').count()) === 1, 'the mark names the previous category');

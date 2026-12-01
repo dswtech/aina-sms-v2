@@ -880,7 +880,7 @@ export default function SalesPointsSettings({
                             <Group
                                 title={
                                     byUser.size > 0
-                                        ? `Sales lainnya (${rest.length})`
+                                        ? `Tidak perlu tindakan (${rest.length})`
                                         : `Semua Sales (${rest.length})`
                                 }
                                 collapsed={restCollapsed}
