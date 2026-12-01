@@ -18,9 +18,11 @@ async function salesPointSettings(page) {
     await page.waitForURL('**/dashboard');
 
     await page.goto(`${origin}/dealer-settings/sales-points`);
-    // The isolated fixture has no ended evaluation period: the recommendations section shows its empty state.
-    await page.getByText('Rekomendasi', { exact: true }).waitFor();
+    // The isolated fixture has no ended evaluation period: the merged list shows its empty state.
+    await page.getByText('Kategori Sales', { exact: true }).waitFor();
     await page.getByText('Belum ada rekomendasi.').waitFor();
+    // Rows are compact; Ubah opens the form in place.
+    await page.getByRole('button', { name: 'Ubah kategori G11 Synthetic Sales' }).click();
     // A first category before November 2026 is refused; the message must land under that Sales only.
     await page.getByLabel('Mulai bulan G11 Synthetic Sales').fill('2020-01');
     await page.getByRole('button', { name: 'Simpan kategori G11 Synthetic Sales' }).click();
@@ -58,22 +60,23 @@ async function salesPointSettings(page) {
         return route.fallback();
     });
     await page.goto(url);
+    // The recommendation sits on the Sales row itself, its form already filled with the proposed category and this month.
     const tetapkan = page.getByRole('button', { name: `Tetapkan Gold untuk ${target.name}` });
     await tetapkan.waitFor();
-    const category = page.locator(`#cat-${target.id}`);
-    const month = page.getByLabel(`Mulai bulan ${target.name}`);
-    await category.selectOption('trainee');
-    await month.fill('2020-01');
-    await tetapkan.click();
-    await page.waitForFunction((id) => document.getElementById(`cat-${id}`)?.value === 'gold', target.id);
-    await page.waitForFunction((id) => document.activeElement?.id === `cat-${id}`, target.id);
-    assert((await month.inputValue()) === initial.props.currentMonth, 'Tetapkan fills the current month');
-    await category.selectOption('silver');
-    await month.fill('2020-01');
-    await tetapkan.click();
-    await page.waitForFunction((id) => document.getElementById(`cat-${id}`)?.value === 'gold', target.id);
-    assert((await month.inputValue()) === initial.props.currentMonth, 'a second Tetapkan fills the current month again');
-    assert(writes === 0, 'Tetapkan alone must not save');
+    assert((await page.locator(`#cat-${target.id}`).inputValue()) === 'gold', 'the form is prefilled with the proposal');
+    assert((await page.getByLabel(`Mulai bulan ${target.name}`).inputValue()) === initial.props.currentMonth, 'the form starts this month');
+    assert((await page.getByText('Perlu keputusan (1)').count()) === 1, 'the Sales is grouped under Perlu keputusan');
+    assert((await page.getByRole('button', { name: `Ubah kategori ${target.name}` }).count()) === 0, 'the Sales is not listed twice');
+    // Setujui semua asks first; dismissing it writes nothing.
+    await page.evaluate(() => {
+        window.confirm = (text) => {
+            window.__asked = text;
+            return false;
+        };
+    });
+    await page.getByRole('button', { name: 'Setujui semua (1)' }).click();
+    assert((await page.evaluate(() => window.__asked ?? '')).startsWith('Tetapkan 1 rekomendasi'), 'Setujui semua asks first');
+    assert(writes === 0, 'nothing is saved without confirmation');
     assert(errors.length === 0, `page errors: ${errors.join('; ')}`);
     return 'sales-point-settings: ok';
 }

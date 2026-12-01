@@ -219,3 +219,29 @@ it('does not list a stay recommendation', function () {
 
     $this->actingAs($f['admin'])->get('/dealer-settings/sales-points')->assertInertia(fn ($page) => $page->has('recommendations', 0));
 });
+
+it('approves every pending recommendation from the current month', function () {
+    [$f, $sales] = recommendationFixture();
+
+    $this->actingAs($f['admin'])->post('/dealer-settings/sales-categories/approve-all')->assertSessionHasNoErrors();
+
+    expect(SalesCategoryAssignment::where('user_id', $sales->id)->whereDate('effective_month', '2027-07-01')->first()?->category->value)->toBe('gold')
+        ->and(auditCount('sales_points.category_assigned'))->toBe(1);
+    $this->actingAs($f['admin'])->get('/dealer-settings/sales-points')->assertInertia(fn ($page) => $page->has('recommendations', 0));
+});
+
+it('lets only Admin approve all recommendations', function () {
+    [$f] = recommendationFixture();
+    $supervisor = User::factory()->supervisor()->create(['dealer_id' => $f['dealer']->id]);
+
+    $this->actingAs($supervisor)->post('/dealer-settings/sales-categories/approve-all')->assertForbidden();
+});
+
+it('lists an inactive Sales only through the month of deactivation', function () {
+    $this->actingAs($this->admin)->patch("/users/{$this->sales->public_id}/status", ['is_active' => false]);
+    $listed = fn () => $this->actingAs($this->admin)->get('/dealer-settings/sales-points')->assertInertia(fn ($page) => $page->has('sales', 1));
+    $listed();
+
+    $this->travelTo(CarbonImmutable::parse('2027-01-05 09:00:00', 'Asia/Jakarta'));
+    $this->actingAs($this->admin)->get('/dealer-settings/sales-points')->assertInertia(fn ($page) => $page->has('sales', 0));
+});
