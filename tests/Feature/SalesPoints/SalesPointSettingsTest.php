@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Customer;
 use App\Models\Dealer;
 use App\Models\SalesCategoryAssignment;
 use App\Models\User;
@@ -127,6 +128,25 @@ it('rejects out-of-range and blank rule numbers', function () {
     $this->actingAs($this->admin)->post('/dealer-settings/sales-point-rules', $body)->assertSessionHasErrors('categories.silver.monthly_target');
 });
 
+it('saves nullable evaluation thresholds', function () {
+    $body = ruleBody('2026-12');
+    $body['categories']['platinum']['promote_minimum'] = null;
+    $body['categories']['trainee']['stay_minimum'] = null;
+    $this->actingAs($this->admin)->post('/dealer-settings/sales-point-rules', $body)->assertSessionHasNoErrors();
+
+    $saved = SalesPointRules::for($this->dealer->id, '2026-12')->categories;
+    expect($saved['platinum']['promote_minimum'])->toBeNull()
+        ->and($saved['trainee']['stay_minimum'])->toBeNull()
+        ->and($saved['silver']['promote_minimum'])->toBe(181);
+
+    $body['categories']['gold']['extended_minimum'] = '';
+    $this->actingAs($this->admin)->post('/dealer-settings/sales-point-rules', $body)->assertSessionHasErrors('categories.gold.extended_minimum');
+
+    $body = ruleBody('2026-12');
+    $body['categories']['gold']['promote_minimum'] = 1000;
+    $this->actingAs($this->admin)->post('/dealer-settings/sales-point-rules', $body)->assertSessionHasErrors('categories.gold.promote_minimum');
+});
+
 it('renders the settings page for Admin', function () {
     $this->actingAs($this->admin)->post('/dealer-settings/sales-categories', assignBody($this->sales, 'silver', '2026-11'));
 
@@ -143,3 +163,59 @@ it('forbids non-Admin roles', function (string $factory) {
     $this->actingAs($user)->post('/dealer-settings/sales-categories', assignBody($this->sales, 'silver', '2026-12'))->assertForbidden();
     $this->actingAs($user)->post('/dealer-settings/sales-point-rules', ruleBody('2026-12'))->assertForbidden();
 })->with(['supervisor', 'branchManager', 'sales']);
+
+function recommendationFixture(): array
+{
+    test()->travelTo(CarbonImmutable::parse('2027-07-10 09:00:00', 'Asia/Jakarta'));
+    $f = pointsDealer();
+    DB::table('dealers')->where('id', $f['dealer']->id)->update(['sales_points_career_starts_on' => '2026-12-01']);
+    $sales = pointsSales($f, 'Ani');
+    pointsCategory($sales, 'silver', '2026-12');
+    foreach ([30, 30, 30, 30, 30, 31] as $i => $p) {
+        pointsDo($f, null, $sales, CarbonImmutable::parse('2026-12-15 03:00:00')->addMonths($i)->format('Y-m-d H:i:s'), points: $p,
+            customer: Customer::factory()->create(['dealer_id' => $f['dealer']->id]));
+    }
+
+    return [$f, $sales];
+}
+
+it('lists pending recommendations for Admin', function () {
+    [$f, $sales] = recommendationFixture();
+
+    $this->actingAs($f['admin'])->get('/dealer-settings/sales-points')->assertInertia(fn ($page) => $page
+        ->has('recommendations', 1)
+        ->where('recommendations.0.user_id', $sales->id)
+        ->where('recommendations.0.name', 'Ani')
+        ->where('recommendations.0.category', 'silver')
+        ->where('recommendations.0.latest_action.action', 'promote')
+        ->where('recommendations.0.latest_action.to', 'gold')
+        ->where('recommendations.0.period.points', 181));
+});
+
+it('drops the recommendation once Admin assigns a category this month', function () {
+    [$f, $sales] = recommendationFixture();
+    $this->actingAs($f['admin'])->post('/dealer-settings/sales-categories', assignBody($sales, 'gold', '2027-07'))->assertSessionHasNoErrors();
+
+    $this->actingAs($f['admin'])->get('/dealer-settings/sales-points')->assertInertia(fn ($page) => $page->has('recommendations', 0));
+});
+
+it('hides recommendations of deactivated Sales', function () {
+    [$f, $sales] = recommendationFixture();
+    $sales->update(['is_active' => false]);
+
+    $this->actingAs($f['admin'])->get('/dealer-settings/sales-points')->assertInertia(fn ($page) => $page->has('recommendations', 0));
+});
+
+it('does not list a stay recommendation', function () {
+    test()->travelTo(CarbonImmutable::parse('2027-07-10 09:00:00', 'Asia/Jakarta'));
+    $f = pointsDealer();
+    DB::table('dealers')->where('id', $f['dealer']->id)->update(['sales_points_career_starts_on' => '2026-12-01']);
+    $sales = pointsSales($f, 'Citra');
+    pointsCategory($sales, 'silver', '2026-12');
+    foreach ([30, 30, 25, 25, 25, 25] as $i => $p) {
+        pointsDo($f, null, $sales, CarbonImmutable::parse('2026-12-15 03:00:00')->addMonths($i)->format('Y-m-d H:i:s'), points: $p,
+            customer: Customer::factory()->create(['dealer_id' => $f['dealer']->id]));
+    }
+
+    $this->actingAs($f['admin'])->get('/dealer-settings/sales-points')->assertInertia(fn ($page) => $page->has('recommendations', 0));
+});

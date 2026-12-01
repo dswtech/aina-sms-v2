@@ -1,12 +1,6 @@
 <?php
 
-use App\Enums\PipelineStage;
 use App\Models\Customer;
-use App\Models\Dealer;
-use App\Models\DealTransaction;
-use App\Models\SalesCategoryAssignment;
-use App\Models\StageHistory;
-use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
 use App\Services\SalesPointRules;
@@ -17,75 +11,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(fn () => $this->travelTo(CarbonImmutable::parse('2026-12-10 09:00:00', 'Asia/Jakarta')));
-
-function pointsDealer(): array
-{
-    $dealer = Dealer::factory()->create();
-    SalesPointRules::initialize($dealer->id, '2026-11');
-
-    return [
-        'dealer' => $dealer,
-        'admin' => User::factory()->admin()->create(['dealer_id' => $dealer->id]),
-        'manager' => User::factory()->branchManager()->create(['dealer_id' => $dealer->id]),
-        'supervisor' => User::factory()->supervisor()->create(['dealer_id' => $dealer->id]),
-        'customer' => Customer::factory()->create(['dealer_id' => $dealer->id]),
-    ];
-}
-
-function pointsTeam(array $f, string $name, ?User $supervisor = null): Team
-{
-    $team = Team::factory()->create(['dealer_id' => $f['dealer']->id, 'name' => $name, 'created_at' => '2026-01-01 00:00:00']);
-    if ($supervisor !== null) {
-        pointsMember($team, $supervisor);
-    }
-
-    return $team;
-}
-
-function pointsMember(Team $team, User $user, ?string $endedAt = null): void
-{
-    TeamMembership::create(['team_id' => $team->id, 'user_id' => $user->id, 'role' => $user->role, 'started_at' => '2026-01-01 00:00:00', 'ended_at' => $endedAt]);
-}
-
-function pointsSales(array $f, string $name, ?Team $team = null): User
-{
-    $sales = User::factory()->sales()->create(['dealer_id' => $f['dealer']->id, 'name' => $name]);
-    if ($team !== null) {
-        pointsMember($team, $sales);
-    }
-
-    return $sales;
-}
-
-function pointsCategory(User $sales, string $category, string $month): void
-{
-    SalesCategoryAssignment::create(['dealer_id' => $sales->dealer_id, 'user_id' => $sales->id, 'category' => $category, 'effective_month' => $month.'-01']);
-}
-
-function pointsDo(array $f, ?Team $team, User $sales, string $utc, string $model = 'Avanza', int $points = 15, ?Customer $customer = null): DealTransaction
-{
-    $deal = DealTransaction::create(['dealer_id' => $f['dealer']->id, 'team_id' => $team?->id, 'customer_id' => ($customer ?? $f['customer'])->id,
-        'sales_id' => $sales->id, 'vehicle_model' => $model, 'current_stage' => PipelineStage::Do]);
-    pointsDoEvent($deal, $utc, $points);
-
-    return $deal;
-}
-
-function pointsDoEvent(DealTransaction $deal, string $utc, int $points = 15): StageHistory
-{
-    return $deal->stageHistories()->create(['from_stage' => 'spk', 'to_stage' => 'do', 'actor_id' => $deal->sales_id, 'created_at' => $utc,
-        'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true, 'sales_points' => $points]);
-}
-
-function pointsMonth(User $actor, string $month): array
-{
-    return app(SalesPoints::class)->month($actor, $month);
-}
-
-function pointsRow(User $actor, string $month, User $sales): ?array
-{
-    return collect(pointsMonth($actor, $month)['rows'])->firstWhere('user_id', $sales->id);
-}
 
 it('grades a sales against the category in force that month', function () {
     $f = pointsDealer();
@@ -256,3 +181,59 @@ it('marks months before the career start', function () {
 it('bands a percent', function (?float $percent, ?string $band) {
     expect(SalesPoints::band($percent))->toBe($band);
 })->with([[99.9, 'below'], [100.0, '100'], [119.9, '110'], [150.0, '120'], [null, null]]);
+
+it('totals monthly points dealer-wide', function () {
+    $f = pointsDealer();
+    $a = pointsTeam($f, 'Tim A');
+    $b = pointsTeam($f, 'Tim B');
+    $ani = pointsSales($f, 'Ani', $a);
+    $budi = pointsSales($f, 'Budi', $b);
+    $x = Customer::factory()->create(['dealer_id' => $f['dealer']->id]);
+    foreach (['02', '03', '04'] as $day) {
+        pointsDo($f, $a, $ani, "2026-12-$day 03:00:00", 'Fortuner', 25, $x);
+    }
+    pointsDo($f, $b, $budi, '2026-12-05 03:00:00');
+    pointsDo($f, $b, $budi, '2027-01-05 03:00:00', 'Avanza', 20);
+    pointsDo($f, $a, $ani, '2027-01-06 03:00:00', 'Avanza', 20);
+
+    $monthly = app(SalesPoints::class)->dealerMonthly($f['dealer']->id, '2026-12', '2027-01');
+
+    expect($monthly[$ani->id]['2026-12']['units'])->toBe(3)
+        ->and($monthly[$ani->id]['2026-12']['points'])->toBe(45)
+        ->and($monthly[$ani->id])->toHaveKey('2027-01');
+    foreach ([$ani, $budi] as $sales) {
+        foreach (['2026-12', '2027-01'] as $m) {
+            $row = pointsRow($f['admin'], $m, $sales);
+            expect($monthly[$sales->id][$m])->toBe(['units' => $row['units'], 'points' => $row['points']]);
+        }
+    }
+});
+
+it('ignores the viewer team scope', function () {
+    $f = pointsDealer();
+    $old = pointsTeam($f, 'Tim Lama');
+    $new = pointsTeam($f, 'Tim Baru');
+    $ani = pointsSales($f, 'Ani', $old);
+    pointsDo($f, $old, $ani, '2026-12-03 03:00:00');
+    TeamMembership::query()->where('user_id', $ani->id)->update(['ended_at' => '2026-12-05 00:00:00']);
+    pointsMember($new, $ani);
+
+    expect(app(SalesPoints::class)->dealerMonthly($f['dealer']->id, '2026-12', '2026-12'))
+        ->toBe([$ani->id => ['2026-12' => ['units' => 1, 'points' => 15]]]);
+});
+
+it('buckets dealerMonthly by Jakarta month and counts Fleet per month', function () {
+    $f = pointsDealer();
+    $team = pointsTeam($f, 'Tim A');
+    $ani = pointsSales($f, 'Ani', $team);
+    pointsDo($f, $team, $ani, '2026-12-10 03:00:00', points: 10);
+    pointsDo($f, $team, $ani, '2026-12-11 03:00:00', points: 10);
+    // 18:00 UTC on 31 Dec is 01:00 WIB on 1 Jan
+    pointsDo($f, $team, $ani, '2026-12-31 18:00:00', points: 10);
+
+    $monthly = app(SalesPoints::class)->dealerMonthly($f['dealer']->id, '2026-12', '2027-01');
+
+    // 2 units in Dec and 1 in Jan of the same customer stay below the Fleet threshold (3), so model points (10) stay instead of Fleet (15)
+    expect($monthly[$ani->id]['2026-12'])->toBe(['units' => 2, 'points' => 20])
+        ->and($monthly[$ani->id]['2027-01'])->toBe(['units' => 1, 'points' => 10]);
+});

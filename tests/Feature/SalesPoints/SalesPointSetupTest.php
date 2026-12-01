@@ -21,7 +21,11 @@ it('seeds SK rules and vehicle points for existing dealers', function () {
 
     $rules = SalesPointRules::for($dealer->id, '2026-11');
     expect($rules->categories['silver']['monthly_target'])->toBe(30)
-        ->and($rules->categories['platinum']['evaluation_minimum'])->toBe(360)
+        ->and($rules->categories['platinum']['stay_minimum'])->toBe(360)
+        ->and($rules->categories['platinum']['promote_minimum'])->toBeNull()
+        ->and($rules->categories['trainee']['extended_minimum'])->toBe(80)
+        ->and($rules->categories['silver']['promote_minimum'])->toBe(181)
+        ->and(array_key_exists('evaluation_minimum', $rules->categories['silver']))->toBeFalse()
         ->and($rules->fleet_points)->toBe(15)
         ->and($rules->fleet_min_units)->toBe(3)
         ->and(SalesPointRules::for($dealer->id, '2026-10'))->toBeNull();
@@ -71,4 +75,20 @@ it('backfills realized DO points from the vehicle master', function () {
     expect(DB::table('stage_histories')->where('id', $known->id)->value('sales_points'))->toBe(25)
         ->and(DB::table('stage_histories')->where('id', $unknown->id)->value('sales_points'))->toBe(0)
         ->and(DB::table('stage_histories')->where('id', $other->id)->value('sales_points'))->toBeNull();
+});
+
+it('rewrites existing rule sets with SK thresholds', function () {
+    $dealer = Dealer::factory()->create();
+    $old = ['trainee' => ['monthly_target' => 20, 'evaluation_months' => 3, 'evaluation_minimum' => 60],
+        'silver' => ['monthly_target' => 33, 'evaluation_months' => 6, 'evaluation_minimum' => 150],
+        'gold' => ['monthly_target' => 45, 'evaluation_months' => 6, 'evaluation_minimum' => 225],
+        'platinum' => ['monthly_target' => 65, 'evaluation_months' => 6, 'evaluation_minimum' => 360]];
+    DB::table('sales_point_rule_sets')->insert(['dealer_id' => $dealer->id, 'effective_month' => '2026-11-01',
+        'categories' => json_encode($old), 'fleet_points' => 15, 'fleet_min_units' => 3, 'created_at' => now(), 'updated_at' => now()]);
+
+    (require database_path('migrations/2026_12_01_100000_add_evaluation_thresholds_to_sales_point_rules.php'))->up();
+
+    expect(SalesPointRules::for($dealer->id, '2026-11')->categories['silver'])->toBe(
+        ['monthly_target' => 33, 'evaluation_months' => 6, 'promote_minimum' => 181, 'stay_minimum' => 160, 'extended_minimum' => 160],
+    );
 });

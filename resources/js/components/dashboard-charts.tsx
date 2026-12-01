@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import { SalesCategoryBadge } from '@/components/sales-category-badge';
 import { StageBadge } from '@/components/stage-badge';
 import {
     amount,
@@ -393,6 +394,20 @@ export function PerformanceChart({
                                                 ) : (
                                                     row.name
                                                 )}
+                                                {row.category &&
+                                                    row.category_label && (
+                                                        <span className="ml-2 align-middle font-normal">
+                                                            <SalesCategoryBadge
+                                                                category={
+                                                                    row.category
+                                                                }
+                                                                label={
+                                                                    row.category_label
+                                                                }
+                                                                iconOnly
+                                                            />
+                                                        </span>
+                                                    )}
                                             </h3>
                                             {showPace && (
                                                 <PaceBadge pace={paceOf(row)} />

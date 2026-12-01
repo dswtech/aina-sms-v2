@@ -29,14 +29,17 @@ final class SalesPointSettings
     {
         DB::transaction(function () use ($actor, $data): void {
             $this->lockDealer($actor);
-            $category = ['required', 'array:monthly_target,evaluation_months,evaluation_minimum'];
+            $category = ['required', 'array:monthly_target,evaluation_months,promote_minimum,stay_minimum,extended_minimum'];
             $rules = ['effective_month' => ['required', 'date_format:Y-m'], 'categories' => ['required', 'array:trainee,silver,gold,platinum'],
                 'fleet_points' => ['required', 'integer', 'min:0', 'max:999'], 'fleet_min_units' => ['required', 'integer', 'min:2', 'max:999']];
             foreach (SalesCategory::cases() as $case) {
                 $rules["categories.{$case->value}"] = $category;
                 $rules["categories.{$case->value}.monthly_target"] = ['required', 'integer', 'min:0', 'max:999'];
                 $rules["categories.{$case->value}.evaluation_months"] = ['required', 'integer', 'min:1', 'max:999'];
-                $rules["categories.{$case->value}.evaluation_minimum"] = ['required', 'integer', 'min:0', 'max:999'];
+                foreach (['promote_minimum', 'stay_minimum'] as $field) {
+                    $rules["categories.{$case->value}.{$field}"] = ['present', 'nullable', 'integer', 'min:0', 'max:999'];
+                }
+                $rules["categories.{$case->value}.extended_minimum"] = ['required', 'integer', 'min:0', 'max:999'];
             }
             $v = Validator::make($data, $rules)->validate();
             $this->assertNotPast($v['effective_month']);
@@ -44,7 +47,8 @@ final class SalesPointSettings
             $categories = [];
             foreach (SalesCategory::cases() as $case) {
                 $c = $v['categories'][$case->value];
-                $categories[$case->value] = ['monthly_target' => (int) $c['monthly_target'], 'evaluation_months' => (int) $c['evaluation_months'], 'evaluation_minimum' => (int) $c['evaluation_minimum']];
+                $categories[$case->value] = ['monthly_target' => (int) $c['monthly_target'], 'evaluation_months' => (int) $c['evaluation_months'], 'promote_minimum' => isset($c['promote_minimum']) ? (int) $c['promote_minimum'] : null,
+                    'stay_minimum' => isset($c['stay_minimum']) ? (int) $c['stay_minimum'] : null, 'extended_minimum' => (int) $c['extended_minimum']];
             }
             $month = $v['effective_month'].'-01';
             $key = ['dealer_id' => $actor->dealer_id, 'effective_month' => $month];

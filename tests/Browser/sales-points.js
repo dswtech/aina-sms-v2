@@ -24,6 +24,7 @@ async function salesPoints(page) {
         target: 100,
         percent: 0,
         band: 'below',
+        evaluation: null,
         deals: [],
         ...extra,
     });
@@ -61,6 +62,28 @@ async function salesPoints(page) {
                         points: 115,
                         percent: 115,
                         band: '110',
+                        evaluation: {
+                            category: 'gold',
+                            period: {
+                                start: '2026-10',
+                                end: '2027-03',
+                                month_index: 2,
+                                length: 6,
+                                extended: false,
+                                status: 'running',
+                                points: 62,
+                                promote_minimum: 271,
+                                stay_minimum: 225,
+                                extended_minimum: 225,
+                                months: [
+                                    { month: '2026-10', units: 1, points: 15 },
+                                    { month: '2026-11', units: 3, points: 47 },
+                                ],
+                            },
+                            outcome: null,
+                            zero_sales: { months: 0, warning: false },
+                            latest_action: null,
+                        },
                         deals: [
                             { id: 11, vehicle_model: 'Avanza', done_on: '2026-11-03', points: 15, fleet: false },
                             { id: 12, vehicle_model: 'Hilux', done_on: '2026-11-05', points: 50, fleet: true },
@@ -68,6 +91,15 @@ async function salesPoints(page) {
                         ],
                     }),
                     row(2, 'Sales Beta QA', { category: null, category_label: null, target: null, percent: null, band: null }),
+                    row(3, 'Sales Gamma QA', {
+                        evaluation: {
+                            category: 'gold',
+                            period: { start: '2026-11', end: '2027-04', month_index: 1, length: 6, extended: false, status: 'running', points: 0, promote_minimum: 271, stay_minimum: 225, extended_minimum: 225, months: [{ month: '2026-11', units: 0, points: 0 }] },
+                            outcome: null,
+                            zero_sales: { months: 1, warning: true },
+                            latest_action: null,
+                        },
+                    }),
                 ],
             },
         },
@@ -113,16 +145,34 @@ async function salesPoints(page) {
                 ),
                 'a sales without category says so',
             );
-            const toggle = page.getByRole('button', { name: 'Rincian DO Sales Alpha QA' });
+            const alpha = table.getByRole('row').filter({ hasText: 'Sales Alpha QA' });
+            assert((await alpha.getByText('Gold', { exact: true }).count()) === 1, 'gold badge shows');
+            const evaluation = await alpha.innerText();
+            assert(evaluation.includes('Bulan 2/6 · 62 poin · tetap ≥ 225 · naik ≥ 271'), 'evaluation progress shows');
+            assert(!evaluation.includes('Perpanjang'), 'a running period shows no outcome yet');
+            const beta = page.getByRole('button', { name: 'Rincian Sales Gamma QA' });
+            await beta.click();
+            await page.getByText('Belum ada DO bulan ini').waitFor();
+            assert(
+                (await page.getByRole('list', { name: 'Poin per bulan Sales Gamma QA' }).getByRole('listitem').count()) === 1,
+                'a sales with evaluation but no DO still shows per-month points',
+            );
+            await beta.click();
+            const toggle = page.getByRole('button', { name: 'Rincian Sales Alpha QA' });
             assert((await toggle.getAttribute('aria-expanded')) === 'false', 'rows start collapsed');
             const box = await toggle.boundingBox();
             assert(box.height >= 44, 'row toggle is 44px tall');
             assert(
                 (await page.getByRole('button', { name: /Sales Beta QA/ }).count()) === 0,
-                'a row without DO has no toggle',
+                'a row without DO or evaluation has no toggle',
             );
             await toggle.click();
             assert((await toggle.getAttribute('aria-expanded')) === 'true', 'row opens');
+            assert(
+                (await page.getByRole('list', { name: 'Poin per bulan Sales Alpha QA' }).getByRole('listitem').count()) === 2,
+                'detail lists points per evaluation month',
+            );
+            assert((await page.getByText('termasuk dari tim lain').count()) === 1, 'detail notes dealer-wide counting');
             const deals = page.getByRole('list', { name: 'DO Sales Alpha QA' });
             await deals.waitFor();
             assert((await deals.getByRole('listitem').count()) === 3, 'one line per DO');

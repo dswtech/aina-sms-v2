@@ -110,6 +110,9 @@ Conversation coaching hanya dibaca oleh Sales terkait, Supervisor terkait, dan A
 | Fleet | Pembelian 3 unit atau lebih oleh `customer_id` yang sama dalam satu bulan; tiap DO-nya dinilai poin Fleet, bukan poin modelnya. Dihitung saat rekap, lintas Sales. |
 | Pita | Tingkat capaian poin terhadap target kategori: di bawah 100%, ≥100%, ≥110%, ≥120%. |
 | Mulai karier | Tanggal poin mulai dipakai untuk keputusan karier (1 Desember 2026); fase ini hanya menyimpan dan menampilkannya. |
+| Masa evaluasi | Rentang bulan (3 untuk Trainee, 6 untuk lainnya) tempat poin Sales dijumlahkan dan dibandingkan dengan batas kategorinya. Dimulai pada bulan mulai kategori, paling awal Mulai karier; masa berikutnya langsung menyambung selama kategori tidak berubah. |
+| Perpanjangan | Satu bulan tambahan pada masa evaluasi bila poinnya di bawah batas tetap; setelah itu poin total dibandingkan dengan batas "setelah perpanjangan" dan tidak diperpanjang lagi. |
+| Rekomendasi kategori | Usulan sistem di akhir masa (naik, tetap, perpanjang, turun, atau Freelance/keluar) atau setelah 2 bulan berturut-turut tanpa penjualan. Hanya saran untuk Admin; kategori berubah hanya bila Admin menetapkannya. |
 
 ## Prinsip akses data
 
