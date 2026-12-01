@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Models\Customer;
 use App\Models\Dealer;
 use App\Models\SalesCategoryAssignment;
+use App\Models\StageHistory;
 use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\TeamTarget;
@@ -17,15 +18,20 @@ use Illuminate\Support\Facades\DB;
 it('seeds repeatable career paths, past DOs and Supervisor targets of at most 20 units', function () {
     $originalEnvironment = app()->environment();
     app()->detectEnvironment(fn (): string => 'local');
-    $this->travelTo(now('Asia/Jakarta')->setDate(2026, 12, 15)->setTime(10, 0));
+    // The base demo ran last month, so its "this month" DOs sit in November until the points seeder moves them.
+    $this->travelTo(now('Asia/Jakarta')->setDate(2026, 11, 20)->setTime(10, 0));
     try {
         $this->seed(DevelopmentDemoSeeder::class);
+        $baseDos = StageHistory::query()->where('to_stage', 'do')->count();
+        $this->travelTo(now('Asia/Jakarta')->setDate(2026, 12, 15)->setTime(10, 0));
         $this->seed(DevelopmentPointsSeeder::class);
         $counts = fn (): array => [SalesCategoryAssignment::query()->count(), Customer::query()->where('notes', DevelopmentPointsSeeder::CUSTOMER_NOTE)->count(),
             TeamTarget::query()->count(), TeamTargetRevision::query()->count(), DB::table('team_target_allocations')->count()];
         $first = $counts();
         $this->seed(DevelopmentPointsSeeder::class);
-        expect($counts())->toBe($first);
+        expect($counts())->toBe($first)
+            ->and(StageHistory::query()->where('to_stage', 'do')->whereHas('dealTransaction.customer', fn ($q) => $q->where('notes', '[demo] Pelanggan contoh untuk pengembangan lokal.'))
+                ->where('created_at', '>=', now('Asia/Jakarta')->startOfMonth()->utc())->count())->toBe($baseDos);
 
         $dealer = Dealer::query()->where('name', 'AINA Development Dealer')->firstOrFail();
         $sales = Team::query()->where('dealer_id', $dealer->id)->orderBy('id')->get()

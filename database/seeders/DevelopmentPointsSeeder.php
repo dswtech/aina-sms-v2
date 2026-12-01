@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\PipelineStage;
 use App\Enums\UserRole;
 use App\Models\Customer;
+use App\Models\CustomerActivity;
 use App\Models\Dealer;
 use App\Models\DealTransaction;
 use App\Models\SalesCategoryAssignment;
@@ -84,6 +85,7 @@ class DevelopmentPointsSeeder extends Seeder
             if ($career === null || substr((string) $career, 0, 10) > $start->toDateString()) {
                 DB::table('dealers')->where('id', $dealer->id)->update(['sales_points_career_starts_on' => $start->toDateString()]);
             }
+            $this->moveBaseDemoDos($dealer);
 
             $teams = Team::query()->where('dealer_id', $dealer->id)->active()
                 ->whereIn('name', array_map(fn (string $name): string => 'Tim '.$name, DevelopmentUserSeeder::SUPERVISOR_NAMES))->orderBy('id')->get();
@@ -114,6 +116,39 @@ class DevelopmentPointsSeeder extends Seeder
             }
         });
         $this->command?->info('Data demo poin dibuat: kategori karir, DO '.(self::MONTHS_BACK + 1).' bulan, dan target alokasi Supervisor.');
+    }
+
+    /**
+     * Patch: the base demo puts its DOs in "this month" of the day it ran. Seeded in an earlier month they would land inside
+     * the career profiles' evaluation windows, so shift each such deal's whole timeline into the current month. No-op on a fresh install.
+     */
+    private function moveBaseDemoDos(Dealer $dealer): void
+    {
+        $monthStart = CarbonImmutable::now('Asia/Jakarta')->startOfMonth()->utc();
+        $now = CarbonImmutable::now();
+        $stale = StageHistory::query()->where('to_stage', PipelineStage::Do)->where('created_at', '<', $monthStart)
+            ->whereHas('dealTransaction', fn ($deal) => $deal->where('dealer_id', $dealer->id)
+                ->whereHas('customer', fn ($customer) => $customer->where('notes', '[demo] Pelanggan contoh untuk pengembangan lokal.')))
+            ->with('dealTransaction')->orderBy('id')->get();
+        foreach ($stale as $do) {
+            $deal = $do->dealTransaction;
+            $seconds = (int) CarbonImmutable::parse($do->created_at)->diffInSeconds($monthStart->addSeconds(mt_rand(0, max(0, (int) $monthStart->diffInSeconds($now) - 1))));
+            foreach ($deal->stageHistories()->get() as $history) {
+                $history->timestamps = false;
+                $history->forceFill(['created_at' => CarbonImmutable::parse($history->created_at)->addSeconds($seconds)])->saveQuietly();
+            }
+            foreach (CustomerActivity::query()->where('deal_transaction_id', $deal->id)->get() as $activity) {
+                $activity->timestamps = false;
+                $activity->forceFill(['occurred_at' => CarbonImmutable::parse($activity->occurred_at)->addSeconds($seconds)])->saveQuietly();
+            }
+            $shift = fn ($at) => $at === null ? null : CarbonImmutable::parse($at)->addSeconds($seconds);
+            $deal->timestamps = false;
+            $deal->forceFill(['created_at' => $shift($deal->created_at), 'updated_at' => $shift($deal->updated_at), 'progress_at' => $shift($deal->progress_at),
+                'last_activity_at' => $shift($deal->last_activity_at), 'booking_fee_confirmed_at' => $shift($deal->booking_fee_confirmed_at)])->saveQuietly();
+        }
+        if ($stale->isNotEmpty()) {
+            $this->command?->info("{$stale->count()} DO demo dasar dari bulan sebelumnya dipindah ke bulan berjalan.");
+        }
     }
 
     /** @return array<int, int> active Sales of the team, by id */
