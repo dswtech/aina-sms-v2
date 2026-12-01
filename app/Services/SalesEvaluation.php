@@ -119,6 +119,7 @@ final class SalesEvaluation
             ])->all());
         $starts = $assignments->map(fn (array $rows) => collect($rows)->where('effective_month', '<=', $asOfMonth)->last()['effective_month'] ?? null)
             ->filter()->map(fn (string $month): string => max($month, $career));
+        // shortcut: range is unbounded (earliest category start → asOf), cap it or roll it up if Sales keep one category for years
         $monthly = $starts->isEmpty() ? [] : app(SalesPoints::class)->dealerMonthly($dealerId, $starts->min(), $asOfMonth);
         $rules = [];
         $rulesFor = function (string $month) use ($dealerId, &$rules): ?array {
