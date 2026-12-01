@@ -18,7 +18,7 @@ async function salesPointSettings(page) {
     await page.waitForURL('**/dashboard');
 
     await page.goto(`${origin}/dealer-settings/sales-points`);
-    // Real time is Dec 2026, so no evaluation period has ended: the recommendations section shows its empty state.
+    // The isolated fixture has no ended evaluation period: the recommendations section shows its empty state.
     await page.getByText('Rekomendasi', { exact: true }).waitFor();
     await page.getByText('Belum ada rekomendasi.').waitFor();
     // A first category before November 2026 is refused; the message must land under that Sales only.
@@ -28,6 +28,52 @@ async function salesPointSettings(page) {
     assert((await page.getByText(message).count()) === 1, 'the error shows once, not under every form');
     const row = page.getByRole('listitem').filter({ has: page.getByLabel('Mulai bulan G11 Synthetic Sales') });
     assert((await row.getByText(message).count()) === 1, 'the error shows under the Sales that was saved');
+    // Real time has no ended period, so a recommendation is injected into the real page's props; every non-GET is blocked.
+    const url = `${origin}/dealer-settings/sales-points`;
+    const bootstrap = /(<script\b[^>]*data-page[^>]*>)([\s\S]*?)(<\/script>)/;
+    const html = await (await page.request.get(url)).text();
+    const initial = JSON.parse(html.match(bootstrap)[2]);
+    const target = initial.props.sales.find((sales) => sales.name === 'G11 Synthetic Sales');
+    const months = ['2026-06', '2026-07', '2026-08'].map((month) => ({ month, units: 2, points: 70 }));
+    initial.props.recommendations = [
+        {
+            user_id: target.id,
+            name: target.name,
+            category: 'silver',
+            latest_action: { action: 'promote', to: 'gold', reason: '210 poin dalam 3 bulan', period_end: '2026-08' },
+            period: { months },
+        },
+    ];
+    let writes = 0;
+    await page.route('**/*', async (route) => {
+        const request = route.request();
+        if (request.method() !== 'GET') {
+            writes++;
+            return route.abort();
+        }
+        if (request.isNavigationRequest() && new URL(request.url()).pathname === '/dealer-settings/sales-points') {
+            const json = JSON.stringify(initial).replaceAll('<', '\\u003c');
+            return route.fulfill({ contentType: 'text/html', body: html.replace(bootstrap, (_, a, _b, c) => a + json + c) });
+        }
+        return route.fallback();
+    });
+    await page.goto(url);
+    const tetapkan = page.getByRole('button', { name: `Tetapkan Gold untuk ${target.name}` });
+    await tetapkan.waitFor();
+    const category = page.locator(`#cat-${target.id}`);
+    const month = page.getByLabel(`Mulai bulan ${target.name}`);
+    await category.selectOption('trainee');
+    await month.fill('2020-01');
+    await tetapkan.click();
+    await page.waitForTimeout(500);
+    assert((await category.inputValue()) === 'gold', `Tetapkan fills the target category, got ${await category.inputValue()} ${await month.inputValue()}`);
+    assert((await month.inputValue()) === initial.props.currentMonth, 'Tetapkan fills the current month');
+    assert(await category.evaluate((el) => el === document.activeElement), 'Tetapkan moves focus to the category select');
+    await category.selectOption('silver');
+    await tetapkan.click();
+    await page.waitForTimeout(500);
+    assert((await category.inputValue()) === 'gold', 'a second Tetapkan fills the form again');
+    assert(writes === 0, 'Tetapkan alone must not save');
     assert(errors.length === 0, `page errors: ${errors.join('; ')}`);
     return 'sales-point-settings: ok';
 }
