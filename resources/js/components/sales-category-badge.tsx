@@ -38,9 +38,9 @@ export type SalesEvaluation = {
 
 const color: Record<SalesCategoryKey, string> = {
     trainee: 'text-zinc-500 dark:text-zinc-400',
-    silver: 'text-slate-400 dark:text-slate-300',
-    gold: 'text-amber-500 dark:text-amber-400',
-    platinum: 'text-sky-400 dark:text-sky-300',
+    silver: 'text-slate-500 dark:text-slate-300',
+    gold: 'text-amber-600 dark:text-amber-400',
+    platinum: 'text-sky-600 dark:text-sky-300',
 };
 
 export function SalesCategoryBadge({

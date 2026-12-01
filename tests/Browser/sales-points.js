@@ -91,6 +91,15 @@ async function salesPoints(page) {
                         ],
                     }),
                     row(2, 'Sales Beta QA', { category: null, category_label: null, target: null, percent: null, band: null }),
+                    row(3, 'Sales Gamma QA', {
+                        evaluation: {
+                            category: 'gold',
+                            period: { start: '2026-11', end: '2027-04', month_index: 1, length: 6, extended: false, status: 'running', points: 0, promote_minimum: null, stay_minimum: 160, extended_minimum: 80, months: [{ month: '2026-11', units: 0, points: 0 }] },
+                            outcome: null,
+                            zero_sales: { months: 1, warning: true },
+                            latest_action: null,
+                        },
+                    }),
                 ],
             },
         },
@@ -141,13 +150,21 @@ async function salesPoints(page) {
             const evaluation = await alpha.innerText();
             assert(evaluation.includes('Bulan 2/6 · 62 poin · tetap ≥ 160'), 'evaluation progress shows');
             assert(evaluation.includes('Perpanjang 1 bulan'), 'evaluation outcome shows');
+            const beta = page.getByRole('button', { name: 'Rincian DO Sales Gamma QA' });
+            await beta.click();
+            await page.getByText('Belum ada DO bulan ini').waitFor();
+            assert(
+                (await page.getByRole('list', { name: 'Poin per bulan Sales Gamma QA' }).getByRole('listitem').count()) === 1,
+                'a sales with evaluation but no DO still shows per-month points',
+            );
+            await beta.click();
             const toggle = page.getByRole('button', { name: 'Rincian DO Sales Alpha QA' });
             assert((await toggle.getAttribute('aria-expanded')) === 'false', 'rows start collapsed');
             const box = await toggle.boundingBox();
             assert(box.height >= 44, 'row toggle is 44px tall');
             assert(
                 (await page.getByRole('button', { name: /Sales Beta QA/ }).count()) === 0,
-                'a row without DO has no toggle',
+                'a row without DO or evaluation has no toggle',
             );
             await toggle.click();
             assert((await toggle.getAttribute('aria-expanded')) === 'true', 'row opens');

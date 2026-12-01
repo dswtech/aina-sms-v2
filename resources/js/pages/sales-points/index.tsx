@@ -76,7 +76,7 @@ function EvaluationCell({
             )}
             {zero.warning && (
                 <span className="text-xs text-muted-foreground">
-                    1 bulan tanpa penjualan
+                    {zero.months} bulan tanpa penjualan
                 </span>
             )}
         </div>
@@ -217,7 +217,8 @@ export default function SalesPointsPage({
                                                     scope="row"
                                                     className="px-5 py-1 text-left align-top font-medium"
                                                 >
-                                                    {row.deals.length > 0 ? (
+                                                    {row.deals.length > 0 ||
+                                                    row.evaluation ? (
                                                         <button
                                                             type="button"
                                                             className="-ml-2 flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
@@ -360,6 +361,13 @@ export default function SalesPointsPage({
                                                                     Poin.
                                                                 </p>
                                                             </div>
+                                                        )}
+                                                        {row.deals.length ===
+                                                            0 && (
+                                                            <p className="text-sm text-muted-foreground">
+                                                                Belum ada DO
+                                                                bulan ini.
+                                                            </p>
                                                         )}
                                                         <ul
                                                             aria-label={`DO ${row.name}`}
