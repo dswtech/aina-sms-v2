@@ -141,7 +141,12 @@ final class SalesEvaluation
         $users = User::query()->where('dealer_id', $dealerId)->where('is_active', true)->where('role', UserRole::Sales)->orderBy('name')->get(['id', 'name']);
         $results = self::forUsers($dealerId, $users->modelKeys(), now('Asia/Jakarta')->subMonthNoOverflow()->format('Y-m'));
 
-        return $users->filter(fn (User $u): bool => isset($results[$u->id]['latest_action']))
+        // an assignment after the period ended means the Admin already acted, even when it starts this month (beyond asOf)
+        $latest = SalesCategoryAssignment::query()->where('dealer_id', $dealerId)->whereIn('user_id', $users->modelKeys())->groupBy('user_id')
+            ->selectRaw('user_id, max(effective_month) as latest')->pluck('latest', 'user_id');
+
+        return $users->filter(fn (User $u): bool => isset($results[$u->id]['latest_action'])
+            && substr((string) $latest[$u->id], 0, 7) <= $results[$u->id]['latest_action']['period_end'])
             ->map(fn (User $u): array => ['user_id' => $u->id, 'name' => $u->name] + $results[$u->id])->values()->all();
     }
 

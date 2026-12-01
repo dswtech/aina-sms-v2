@@ -18,6 +18,9 @@ async function salesPointSettings(page) {
     await page.waitForURL('**/dashboard');
 
     await page.goto(`${origin}/dealer-settings/sales-points`);
+    // Real time is Dec 2026, so no evaluation period has ended: the recommendations section shows its empty state.
+    await page.getByText('Rekomendasi', { exact: true }).waitFor();
+    await page.getByText('Belum ada rekomendasi.').waitFor();
     // A first category before November 2026 is refused; the message must land under that Sales only.
     await page.getByLabel('Mulai bulan G11 Synthetic Sales').fill('2020-01');
     await page.getByRole('button', { name: 'Simpan kategori G11 Synthetic Sales' }).click();

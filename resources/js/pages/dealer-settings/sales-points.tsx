@@ -1,5 +1,12 @@
 import { router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+    categoryName,
+    outcomeText,
+    SalesCategoryBadge,
+    type SalesCategoryKey,
+    type SalesEvaluation,
+} from '@/components/sales-category-badge';
 import { DealerSettingsPage } from '@/components/dealer-settings-page';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -60,6 +67,102 @@ type Sales = {
         deletable: boolean;
     }[];
 };
+
+type Recommendation = {
+    user_id: number;
+    name: string;
+    category: SalesCategoryKey;
+    latest_action: NonNullable<SalesEvaluation['latest_action']>;
+    period: SalesEvaluation['period'];
+};
+type Prefill = { userId: number; category: string; nonce: number };
+
+function RecommendationsCard({
+    recommendations,
+    sales,
+    onAssign,
+}: {
+    recommendations: Recommendation[];
+    sales: Sales[];
+    onAssign: (userId: number, category: string) => void;
+}) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Rekomendasi</CardTitle>
+            </CardHeader>
+            <CardContent>
+                {recommendations.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        Belum ada rekomendasi.
+                    </p>
+                ) : (
+                    <ul className="space-y-3">
+                        {recommendations.map((r) => {
+                            const a = r.latest_action;
+                            const history =
+                                sales.find((s) => s.id === r.user_id)
+                                    ?.history ?? [];
+                            return (
+                                <li
+                                    key={r.user_id}
+                                    className="space-y-2 rounded-md border p-3"
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="flex flex-wrap items-center gap-2 font-medium">
+                                            {r.name}
+                                            <SalesCategoryBadge
+                                                category={r.category}
+                                                label={categoryName(r.category)}
+                                            />
+                                        </span>
+                                        <span className="text-sm font-medium">
+                                            {outcomeText(a)}
+                                        </span>
+                                    </div>
+                                    <p className="text-sm">{a.reason}</p>
+                                    <p className="text-sm text-muted-foreground">
+                                        Poin per bulan:{' '}
+                                        {r.period.months
+                                            .map(
+                                                (m) =>
+                                                    `${monthLabel(m.month)} ${number.format(m.points)}`,
+                                            )
+                                            .join(', ')}
+                                    </p>
+                                    {history.length > 0 && (
+                                        <p className="text-sm text-muted-foreground">
+                                            Riwayat:{' '}
+                                            {[...history]
+                                                .reverse()
+                                                .map(
+                                                    (h) =>
+                                                        `${label(h.category)} mulai ${monthLabel(h.effective_month)}`,
+                                                )
+                                                .join(', ')}
+                                        </p>
+                                    )}
+                                    {a.action !== 'out' && a.to && (
+                                        <Button
+                                            type="button"
+                                            className="min-h-11"
+                                            aria-label={`Tetapkan ${categoryName(a.to)} untuk ${r.name}`}
+                                            onClick={() =>
+                                                onAssign(r.user_id, a.to!)
+                                            }
+                                        >
+                                            Tetapkan
+                                        </Button>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
 
 function RulesCard({
     rules,
@@ -255,9 +358,11 @@ function RulesCard({
 function SalesRow({
     sales,
     currentMonth,
+    prefill,
 }: {
     sales: Sales;
     currentMonth: string;
+    prefill: Prefill | null;
 }) {
     const errors = useBagErrors(`sales-${sales.id}`);
     const [category, setCategory] = useState<string>(
@@ -265,6 +370,16 @@ function SalesRow({
     );
     const [month, setMonth] = useState(currentMonth);
     const [saving, setSaving] = useState(false);
+    const select = useRef<HTMLSelectElement>(null);
+
+    // "Tetapkan" on a recommendation fills this form; Admin still presses Simpan.
+    useEffect(() => {
+        if (prefill?.userId !== sales.id) return;
+        setCategory(prefill.category);
+        setMonth(currentMonth);
+        select.current?.scrollIntoView({ block: 'center' });
+        select.current?.focus();
+    }, [prefill, sales.id, currentMonth]);
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
@@ -303,6 +418,7 @@ function SalesRow({
                     >{`Kategori ${sales.name}`}</Label>
                     <NativeSelect
                         id={`cat-${sales.id}`}
+                        ref={select}
                         value={category}
                         onChange={(e) => setCategory(e.target.value)}
                     >
@@ -379,15 +495,26 @@ export default function SalesPointsSettings({
     rules,
     ruleHistory,
     sales,
+    recommendations,
     currentMonth,
 }: {
+    recommendations: Recommendation[];
     rules: RuleSet | null;
     ruleHistory: RuleSet[];
     sales: Sales[];
     currentMonth: string;
 }) {
+    const [prefill, setPrefill] = useState<Prefill | null>(null);
+
     return (
         <DealerSettingsPage title="Kategori & Poin Sales">
+            <RecommendationsCard
+                recommendations={recommendations}
+                sales={sales}
+                onAssign={(userId, category) =>
+                    setPrefill({ userId, category, nonce: Date.now() })
+                }
+            />
             <RulesCard
                 rules={rules}
                 currentMonth={currentMonth}
@@ -409,6 +536,7 @@ export default function SalesPointsSettings({
                                     key={s.id}
                                     sales={s}
                                     currentMonth={currentMonth}
+                                    prefill={prefill}
                                 />
                             ))}
                         </ul>

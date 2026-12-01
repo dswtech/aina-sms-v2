@@ -9,6 +9,12 @@
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
 
+## Pembaruan 1 Desember 2026 — Evaluasi kategori Sales
+
+- Branch `feat/sales-category-evaluation`, desain [spec](../superpowers/specs/2026-12-01-evaluasi-kategori-sales-design.md); requirement di [PNT-06..08](PRD.md), istilah di [knowledge](knowledge.md). Batas evaluasi SK disimpan di aturan kategori per bulan; progres dan rekomendasi dihitung saat dibuka (`SalesEvaluation`), tanpa tabel atau job baru.
+- Admin melihat bagian "Rekomendasi" di Kategori & Poin Sales; "Tetapkan" hanya mengisi form yang ada. Sistem tidak mengubah kategori dan tidak menonaktifkan user; "keluar" hanya teks.
+- Browser fixture berjalan pada waktu nyata (awal Desember 2026), jadi belum ada masa yang berakhir; skrip browser hanya memeriksa keadaan kosong. Pengisian form lewat "Tetapkan" diuji manual/di backend, bukan di browser.
+
 ## Pembaruan 30 November 2026 — Poin Sales
 
 - Branch `feat/sales-points`, desain [spec](../superpowers/specs/2026-11-30-poin-sales-design.md) dan [rencana](../superpowers/plans/2026-11-30-poin-sales.md); requirement di [PNT-01..05](PRD.md), istilah di [knowledge](knowledge.md). Pendekatan B: poin difoto pada DO, Fleet dihitung saat rekap.

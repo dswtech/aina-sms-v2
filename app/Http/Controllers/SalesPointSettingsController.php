@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\UserRole;
 use App\Models\SalesCategoryAssignment;
 use App\Models\User;
+use App\Services\SalesEvaluation;
 use App\Services\SalesPointRules;
 use App\Services\SalesPointSettings;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +35,7 @@ class SalesPointSettingsController extends Controller
 
         return Inertia::render('dealer-settings/sales-points', [
             'currentMonth' => $current,
+            'recommendations' => $this->recommendations($actor),
             'rules' => $rules === null ? null : $rows($rules),
             'ruleHistory' => DB::table('sales_point_rule_sets')->where('dealer_id', $actor->dealer_id)->orderByDesc('effective_month')->get()->map($rows)->values(),
             'sales' => User::where('dealer_id', $actor->dealer_id)->where('role', UserRole::Sales)->orderBy('name')->get(['id', 'name', 'is_active'])->map(function (User $u) use ($assignments, $current): array {
@@ -46,6 +48,16 @@ class SalesPointSettingsController extends Controller
                         'effective_month' => $a->effective_month->format('Y-m'), 'deletable' => SalesPointSettings::deletable($a, $sole)])->values()];
             })->values(),
         ]);
+    }
+
+    /** Pending recommendations with the months of the period the recommendation came from (pending() itself looks at the period after it). */
+    private function recommendations(User $actor): array
+    {
+        return array_map(function (array $r) use ($actor): array {
+            $ended = SalesEvaluation::forUsers($actor->dealer_id, [$r['user_id']], $r['latest_action']['period_end'])[$r['user_id']];
+
+            return ['user_id' => $r['user_id'], 'name' => $r['name'], 'category' => $r['category'], 'latest_action' => $r['latest_action'], 'period' => ($ended ?? $r)['period']];
+        }, SalesEvaluation::pending($actor->dealer_id));
     }
 
     public function saveRules(Request $request, SalesPointSettings $settings): RedirectResponse
