@@ -100,7 +100,10 @@ class SalesPoints
 
         return $done->map(function (object $row) use ($dealerId, $dealRows, $customerUnits, &$rules): array {
             $deal = $dealRows[$row->deal_transaction_id];
-            $rule = $rules[$row->month] ??= SalesPointRules::for($dealerId, $row->month);
+            if (! array_key_exists($row->month, $rules)) {
+                $rules[$row->month] = SalesPointRules::for($dealerId, $row->month);
+            }
+            $rule = $rules[$row->month];
             $fleet = $rule !== null && $customerUnits[$row->month.'|'.$deal->customer_id] >= $rule->fleet_min_units;
             // A DO written by pre-release code (between migrate and deploy) has no snapshot; read the master instead.
             $points = $row->sales_points ?? SalesPointRules::modelPoints($dealerId, $deal->vehicle_model);

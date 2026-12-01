@@ -39,6 +39,13 @@ const nextCategory: Record<string, string> = {
     gold: 'platinum',
 };
 
+const shortMonth = (month: string) =>
+    new Intl.DateTimeFormat('id-ID', {
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).format(new Date(`${month}-01T00:00:00Z`));
+
 function EvaluationProgress({ evaluation }: { evaluation: SalesEvaluation }) {
     const { period, zero_sales: zero } = evaluation;
     const extension = period.status === 'extension';
@@ -49,8 +56,13 @@ function EvaluationProgress({ evaluation }: { evaluation: SalesEvaluation }) {
         : (promote ?? stay ?? period.extended_minimum);
     const max = Math.max(goal, period.points, 1);
     const at = (value: number) => `${Math.min(100, (value / max) * 100)}%`;
+    // in the extension a Trainee at the threshold moves up; the others stay
+    const extensionWhat =
+        evaluation.category === 'trainee'
+            ? `naik ke ${categoryName(nextCategory.trainee)}`
+            : 'tetap';
     const steps: [number | null, string][] = extension
-        ? [[period.extended_minimum, 'lanjut']]
+        ? [[period.extended_minimum, extensionWhat]]
         : [
               [stay, 'tetap'],
               [
@@ -74,8 +86,9 @@ function EvaluationProgress({ evaluation }: { evaluation: SalesEvaluation }) {
     return (
         <div className="grid basis-full gap-2 text-sm">
             <p className="text-muted-foreground">
-                {extension ? 'Perpanjangan' : 'Masa evaluasi'}: bulan{' '}
-                {period.month_index} dari {period.length}
+                {extension ? 'Perpanjangan' : 'Evaluasi'}{' '}
+                {shortMonth(period.start)} – {shortMonth(period.end)} · bulan
+                ke-{period.month_index} dari {period.length}
             </p>
             <div
                 role="meter"
@@ -90,7 +103,11 @@ function EvaluationProgress({ evaluation }: { evaluation: SalesEvaluation }) {
                     className="h-full rounded-full bg-primary"
                     style={{ width: at(period.points) }}
                 />
-                {[stay, promote].map(
+                {[
+                    stay,
+                    promote,
+                    extension ? period.extended_minimum : null,
+                ].map(
                     (mark, i) =>
                         mark !== null && (
                             <span
@@ -106,7 +123,8 @@ function EvaluationProgress({ evaluation }: { evaluation: SalesEvaluation }) {
                 {[
                     stay !== null && `Tetap ≥ ${amount(stay)}`,
                     promote !== null && `Naik ≥ ${amount(promote)}`,
-                    extension && `Lanjut ≥ ${amount(period.extended_minimum)}`,
+                    extension &&
+                        `${extension && evaluation.category === 'trainee' ? 'Naik' : 'Tetap'} ≥ ${amount(period.extended_minimum)}`,
                 ]
                     .filter(Boolean)
                     .join(' · ')}

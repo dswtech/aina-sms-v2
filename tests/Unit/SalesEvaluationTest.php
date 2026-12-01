@@ -138,3 +138,10 @@ it('returns null without a category or rule', function () {
         ->and(evalRun('silver', [30], '2026-12', '2027-01', rules: fn () => null))->toBeNull()
         ->and(evalRun('silver', [30], '2026-12', '2027-01', rules: fn () => ['trainee' => SalesPointRules::DEFAULT_CATEGORIES['trainee']]))->toBeNull();
 });
+
+it('returns null for a rule set saved before the evaluation thresholds existed', function () {
+    $old = array_map(fn (array $rule): array => ['evaluation_months' => $rule['evaluation_months'], 'evaluation_minimum' => 60],
+        SalesPointRules::DEFAULT_CATEGORIES);
+
+    expect(evalRun('trainee', [20, 20, 20], '2027-02', '2027-03', null, fn (string $month): array => $old))->toBeNull();
+});

@@ -72,15 +72,15 @@ async function salesPoints(page) {
                                 extended: false,
                                 status: 'running',
                                 points: 62,
-                                promote_minimum: null,
-                                stay_minimum: 160,
-                                extended_minimum: 80,
+                                promote_minimum: 271,
+                                stay_minimum: 225,
+                                extended_minimum: 225,
                                 months: [
                                     { month: '2026-10', units: 1, points: 15 },
                                     { month: '2026-11', units: 3, points: 47 },
                                 ],
                             },
-                            outcome: { action: 'extend', to: null, reason: '62 poin dalam 6 bulan < 160: perpanjang 1 bulan' },
+                            outcome: null,
                             zero_sales: { months: 0, warning: false },
                             latest_action: null,
                         },
@@ -94,7 +94,7 @@ async function salesPoints(page) {
                     row(3, 'Sales Gamma QA', {
                         evaluation: {
                             category: 'gold',
-                            period: { start: '2026-11', end: '2027-04', month_index: 1, length: 6, extended: false, status: 'running', points: 0, promote_minimum: null, stay_minimum: 160, extended_minimum: 80, months: [{ month: '2026-11', units: 0, points: 0 }] },
+                            period: { start: '2026-11', end: '2027-04', month_index: 1, length: 6, extended: false, status: 'running', points: 0, promote_minimum: 271, stay_minimum: 225, extended_minimum: 225, months: [{ month: '2026-11', units: 0, points: 0 }] },
                             outcome: null,
                             zero_sales: { months: 1, warning: true },
                             latest_action: null,
@@ -148,9 +148,9 @@ async function salesPoints(page) {
             const alpha = table.getByRole('row').filter({ hasText: 'Sales Alpha QA' });
             assert((await alpha.getByText('Gold', { exact: true }).count()) === 1, 'gold badge shows');
             const evaluation = await alpha.innerText();
-            assert(evaluation.includes('Bulan 2/6 · 62 poin · tetap ≥ 160'), 'evaluation progress shows');
-            assert(evaluation.includes('Perpanjang 1 bulan'), 'evaluation outcome shows');
-            const beta = page.getByRole('button', { name: 'Rincian DO Sales Gamma QA' });
+            assert(evaluation.includes('Bulan 2/6 · 62 poin · tetap ≥ 225 · naik ≥ 271'), 'evaluation progress shows');
+            assert(!evaluation.includes('Perpanjang'), 'a running period shows no outcome yet');
+            const beta = page.getByRole('button', { name: 'Rincian Sales Gamma QA' });
             await beta.click();
             await page.getByText('Belum ada DO bulan ini').waitFor();
             assert(
@@ -158,7 +158,7 @@ async function salesPoints(page) {
                 'a sales with evaluation but no DO still shows per-month points',
             );
             await beta.click();
-            const toggle = page.getByRole('button', { name: 'Rincian DO Sales Alpha QA' });
+            const toggle = page.getByRole('button', { name: 'Rincian Sales Alpha QA' });
             assert((await toggle.getAttribute('aria-expanded')) === 'false', 'rows start collapsed');
             const box = await toggle.boundingBox();
             assert(box.height >= 44, 'row toggle is 44px tall');

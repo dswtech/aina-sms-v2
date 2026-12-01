@@ -3,8 +3,8 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.76 |
-| Diperbarui | 30 November 2026 |
+| Versi | v1.77 |
+| Diperbarui | 1 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
@@ -14,6 +14,7 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 - Branch `feat/sales-category-evaluation`, desain [spec](../superpowers/specs/2026-12-01-evaluasi-kategori-sales-design.md); requirement di [PNT-06..08](PRD.md), istilah di [knowledge](knowledge.md). Batas evaluasi SK disimpan di aturan kategori per bulan; progres dan rekomendasi dihitung saat dibuka (`SalesEvaluation`), tanpa tabel atau job baru.
 - Admin melihat bagian "Rekomendasi" di Kategori & Poin Sales; "Tetapkan" hanya mengisi form yang ada. Sistem tidak mengubah kategori dan tidak menonaktifkan user; "keluar" hanya teks.
 - Fixture browser berjalan pada waktu nyata sehingga belum ada masa yang berakhir: skrip browser memeriksa keadaan kosong, lalu menyuntikkan satu rekomendasi ke props halaman nyata untuk menguji "Tetapkan" (mengisi kategori dan bulan berjalan, memindahkan fokus, dan bisa diisi ulang tanpa menyimpan). Logika rekomendasi diuji di backend.
+- Migrasi `2026_12_01_100000_add_evaluation_thresholds_to_sales_point_rules`: di production jalankan `backup.sh` lalu `migrate` SEBELUM rilis (kode baru membaca kunci baru). Efek samping: di antara migrate dan deploy, form aturan lama tidak bisa menyimpan (`evaluation_minimum` dihapus sehingga validasi gagal); tidak ada kerusakan data. Rule set berbentuk lama tidak dievaluasi (hasil null), bukan error.
 
 ## Pembaruan 30 November 2026 — Poin Sales
 

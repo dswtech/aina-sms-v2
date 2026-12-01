@@ -39,22 +39,23 @@ function EvaluationCell({
     if (evaluation === null)
         return <span className="text-muted-foreground">–</span>;
     const { period, outcome, zero_sales: zero } = evaluation;
-    const minimum =
+    const thresholds =
         period.status === 'extension'
-            ? period.extended_minimum
-            : (period.promote_minimum ?? period.stay_minimum);
-    const verb =
-        period.status === 'extension'
-            ? 'lanjut'
-            : period.promote_minimum !== null
-              ? 'naik'
-              : 'tetap';
+            ? [
+                  `${evaluation.category === 'trainee' ? 'naik' : 'tetap'} ≥ ${number.format(period.extended_minimum)}`,
+              ]
+            : [
+                  period.stay_minimum !== null &&
+                      `tetap ≥ ${number.format(period.stay_minimum)}`,
+                  period.promote_minimum !== null &&
+                      `naik ≥ ${number.format(period.promote_minimum)}`,
+              ].filter(Boolean);
     return (
         <div className="grid gap-1">
             <span className="tabular-nums">
                 Bulan {period.month_index}/{period.length} ·{' '}
                 {number.format(period.points)} poin
-                {minimum !== null && ` · ${verb} ≥ ${number.format(minimum)}`}
+                {thresholds.map((t) => ` · ${t}`).join('')}
             </span>
             {outcome && (
                 <Badge variant="secondary" className="w-fit">
@@ -214,7 +215,7 @@ export default function SalesPointsPage({
                                                                     row.user_id
                                                                 ]
                                                             }
-                                                            aria-label={`Rincian DO ${row.name}`}
+                                                            aria-label={`Rincian ${row.name}`}
                                                             onClick={() =>
                                                                 setOpen({
                                                                     ...open,
@@ -356,46 +357,49 @@ export default function SalesPointsPage({
                                                                 bulan ini.
                                                             </p>
                                                         )}
-                                                        <ul
-                                                            aria-label={`DO ${row.name}`}
-                                                            className="grid gap-2"
-                                                        >
-                                                            {row.deals.map(
-                                                                (deal) => (
-                                                                    <li
-                                                                        key={
-                                                                            deal.id
-                                                                        }
-                                                                        className="flex flex-wrap items-center gap-x-3 gap-y-1"
-                                                                    >
-                                                                        <span className="font-medium">
-                                                                            {
-                                                                                deal.vehicle_model
+                                                        {row.deals.length >
+                                                            0 && (
+                                                            <ul
+                                                                aria-label={`DO ${row.name}`}
+                                                                className="grid gap-2"
+                                                            >
+                                                                {row.deals.map(
+                                                                    (deal) => (
+                                                                        <li
+                                                                            key={
+                                                                                deal.id
                                                                             }
-                                                                        </span>
-                                                                        <span className="text-muted-foreground">
-                                                                            DO{' '}
-                                                                            {day.format(
-                                                                                new Date(
-                                                                                    `${deal.done_on}T00:00:00+07:00`,
-                                                                                ),
+                                                                            className="flex flex-wrap items-center gap-x-3 gap-y-1"
+                                                                        >
+                                                                            <span className="font-medium">
+                                                                                {
+                                                                                    deal.vehicle_model
+                                                                                }
+                                                                            </span>
+                                                                            <span className="text-muted-foreground">
+                                                                                DO{' '}
+                                                                                {day.format(
+                                                                                    new Date(
+                                                                                        `${deal.done_on}T00:00:00+07:00`,
+                                                                                    ),
+                                                                                )}
+                                                                            </span>
+                                                                            <span className="tabular-nums">
+                                                                                {number.format(
+                                                                                    deal.points,
+                                                                                )}{' '}
+                                                                                poin
+                                                                            </span>
+                                                                            {deal.fleet && (
+                                                                                <Badge variant="secondary">
+                                                                                    Fleet
+                                                                                </Badge>
                                                                             )}
-                                                                        </span>
-                                                                        <span className="tabular-nums">
-                                                                            {number.format(
-                                                                                deal.points,
-                                                                            )}{' '}
-                                                                            poin
-                                                                        </span>
-                                                                        {deal.fleet && (
-                                                                            <Badge variant="secondary">
-                                                                                Fleet
-                                                                            </Badge>
-                                                                        )}
-                                                                    </li>
-                                                                ),
-                                                            )}
-                                                        </ul>
+                                                                        </li>
+                                                                    ),
+                                                                )}
+                                                            </ul>
+                                                        )}
                                                     </td>
                                                 </tr>
                                             )}

@@ -41,9 +41,11 @@ final class SalesEvaluation
 
         for ($periodStart = $start; ; $periodStart = self::shift($periodEnd, 1)) {
             $rule = $rulesFor($periodStart)[$category] ?? null;
-            if ($rule === null) {
+            // a rule set saved before the evaluation thresholds existed cannot be evaluated
+            if ($rule === null || ! array_key_exists('extended_minimum', $rule)) {
                 return null;
             }
+            $rule += ['promote_minimum' => null, 'stay_minimum' => null];
             $length = (int) $rule['evaluation_months'];
             $periodEnd = self::shift($periodStart, $length - 1);
             $outcome = null;
