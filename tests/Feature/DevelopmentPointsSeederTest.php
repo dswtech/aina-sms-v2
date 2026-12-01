@@ -10,6 +10,7 @@ use App\Models\TeamMembership;
 use App\Models\TeamTarget;
 use App\Models\TeamTargetRevision;
 use App\Services\SalesEvaluation;
+use App\Services\SalesPointRules;
 use App\Services\SalesPoints;
 use Database\Seeders\DevelopmentDemoSeeder;
 use Database\Seeders\DevelopmentPointsSeeder;
@@ -24,7 +25,15 @@ it('seeds repeatable career paths, past DOs and Supervisor targets of at most 20
         $this->seed(DevelopmentDemoSeeder::class);
         $baseDos = StageHistory::query()->where('to_stage', 'do')->count();
         $this->travelTo(now('Asia/Jakarta')->setDate(2026, 12, 15)->setTime(10, 0));
+        // A migration default (never saved) hides the demo rules and goes; one the Admin re-saved stays.
+        $dealerId = Dealer::query()->where('name', 'AINA Development Dealer')->value('id');
+        $rule = fn (string $month, string $updatedAt): array => ['dealer_id' => $dealerId, 'effective_month' => $month, 'categories' => json_encode(SalesPointRules::DEFAULT_CATEGORIES),
+            'fleet_points' => 15, 'fleet_min_units' => 3, 'created_by_id' => null, 'created_at' => '2026-11-01 00:00:00', 'updated_at' => $updatedAt];
+        expect(DB::table('sales_point_rule_sets')->where('dealer_id', $dealerId)->whereDate('effective_month', '2026-11-01')->exists())->toBeTrue(); // from Dealer::created
+        DB::table('sales_point_rule_sets')->insert($rule('2026-10-01', '2026-11-05 09:00:00'));
         $this->seed(DevelopmentPointsSeeder::class);
+        expect(DB::table('sales_point_rule_sets')->where('dealer_id', $dealerId)->orderBy('effective_month')->pluck('effective_month')->map(fn ($m) => substr((string) $m, 0, 10))->all())
+            ->toBe(['2026-03-01', '2026-10-01']);
         $counts = fn (): array => [SalesCategoryAssignment::query()->count(), Customer::query()->where('notes', DevelopmentPointsSeeder::CUSTOMER_NOTE)->count(),
             TeamTarget::query()->count(), TeamTargetRevision::query()->count(), DB::table('team_target_allocations')->count()];
         $first = $counts();

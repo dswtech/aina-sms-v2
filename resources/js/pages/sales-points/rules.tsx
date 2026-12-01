@@ -50,6 +50,7 @@ function periodEnd(c: Rules['categories'][number]) {
     const below = c.stay_minimum ?? c.promote_minimum;
     return [
         c.promote_minimum !== null &&
+            UP[c.category] !== undefined &&
             `≥ ${poin(c.promote_minimum)}: naik ke ${UP[c.category]}.`,
         c.stay_minimum !== null &&
             `≥ ${poin(c.stay_minimum)}: tetap ${c.label}.`,
