@@ -226,14 +226,14 @@ it('buckets dealerMonthly by Jakarta month and counts Fleet per month', function
     $f = pointsDealer();
     $team = pointsTeam($f, 'Tim A');
     $ani = pointsSales($f, 'Ani', $team);
-    pointsDo($f, $team, $ani, '2026-12-10 03:00:00');
-    pointsDo($f, $team, $ani, '2026-12-11 03:00:00');
+    pointsDo($f, $team, $ani, '2026-12-10 03:00:00', points: 10);
+    pointsDo($f, $team, $ani, '2026-12-11 03:00:00', points: 10);
     // 18:00 UTC on 31 Dec is 01:00 WIB on 1 Jan
-    pointsDo($f, $team, $ani, '2026-12-31 18:00:00');
+    pointsDo($f, $team, $ani, '2026-12-31 18:00:00', points: 10);
 
     $monthly = app(SalesPoints::class)->dealerMonthly($f['dealer']->id, '2026-12', '2027-01');
 
-    // 2 units in Dec and 1 in Jan of the same customer stay below the Fleet threshold (3)
-    expect($monthly[$ani->id]['2026-12'])->toBe(['units' => 2, 'points' => 30])
-        ->and($monthly[$ani->id]['2027-01'])->toBe(['units' => 1, 'points' => 15]);
+    // 2 units in Dec and 1 in Jan of the same customer stay below the Fleet threshold (3), so model points (10) stay instead of Fleet (15)
+    expect($monthly[$ani->id]['2026-12'])->toBe(['units' => 2, 'points' => 20])
+        ->and($monthly[$ani->id]['2027-01'])->toBe(['units' => 1, 'points' => 10]);
 });
