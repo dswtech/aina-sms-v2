@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Models\AuditLog;
 use App\Models\SalesCategoryAssignment;
 use App\Models\User;
 use App\Services\SalesEvaluation;
@@ -10,6 +11,7 @@ use App\Services\SalesPointRules;
 use App\Services\SalesPointSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -38,7 +40,7 @@ class SalesPointSettingsController extends Controller
             'recommendations' => $this->recommendations($actor),
             'rules' => $rules === null ? null : $rows($rules),
             'ruleHistory' => DB::table('sales_point_rule_sets')->where('dealer_id', $actor->dealer_id)->orderByDesc('effective_month')->get()->map($rows)->values(),
-            'sales' => User::where('dealer_id', $actor->dealer_id)->where('role', UserRole::Sales)->orderBy('name')->get(['id', 'name', 'is_active'])->map(function (User $u) use ($assignments, $current): array {
+            'sales' => $this->listedSales($actor, $current)->map(function (User $u) use ($assignments, $current): array {
                 $list = $assignments->get($u->id, collect());
                 $sole = $list->count() === 1;
                 $currentRow = $list->first(fn ($a) => $a->effective_month->format('Y-m') <= $current);
@@ -62,6 +64,38 @@ class SalesPointSettingsController extends Controller
 
             return ['user_id' => $r['user_id'], 'name' => $r['name'], 'category' => $r['category'], 'latest_action' => $r['latest_action'], 'period' => ($ended ?? $r)['period']];
         }, SalesEvaluation::pending($actor->dealer_id));
+    }
+
+    /**
+     * Inactive Sales stay listed only through the month they were deactivated.
+     *
+     * @return Collection<int, User>
+     */
+    private function listedSales(User $actor, string $current): Collection
+    {
+        $sales = User::where('dealer_id', $actor->dealer_id)->where('role', UserRole::Sales)->orderBy('name')->get(['id', 'public_id', 'name', 'is_active']);
+        $deactivated = AuditLog::where('dealer_id', $actor->dealer_id)->where('action', 'user.deactivated')
+            ->whereIn('subject_public_id', $sales->where('is_active', false)->pluck('public_id'))
+            ->get(['subject_public_id', 'created_at'])->groupBy('subject_public_id')
+            ->map(fn ($logs) => $logs->max('created_at')->setTimezone('Asia/Jakarta')->format('Y-m'));
+
+        return $sales->filter(fn (User $u): bool => $u->is_active || ($deactivated[$u->public_id] ?? '') >= $current)->values();
+    }
+
+    /** Applies every pending promote/demote recommendation from the current month; "out" needs a deactivation instead. */
+    public function approveAll(Request $request, SalesPointSettings $settings): RedirectResponse
+    {
+        $actor = $this->actor($request);
+        DB::transaction(function () use ($actor, $settings): void {
+            foreach (SalesEvaluation::pending($actor->dealer_id) as $r) {
+                if ($r['latest_action']['to'] !== null) {
+                    $settings->assignCategory($actor, ['user_id' => $r['user_id'], 'category' => $r['latest_action']['to'],
+                        'effective_month' => SalesPointSettings::currentMonth()]);
+                }
+            }
+        });
+
+        return back();
     }
 
     public function saveRules(Request $request, SalesPointSettings $settings): RedirectResponse

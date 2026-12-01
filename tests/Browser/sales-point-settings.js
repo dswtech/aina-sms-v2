@@ -18,9 +18,11 @@ async function salesPointSettings(page) {
     await page.waitForURL('**/dashboard');
 
     await page.goto(`${origin}/dealer-settings/sales-points`);
-    // The isolated fixture has no ended evaluation period: the recommendations section shows its empty state.
-    await page.getByText('Rekomendasi', { exact: true }).waitFor();
+    // The isolated fixture has no ended evaluation period: the merged list shows its empty state.
+    await page.getByText('Kategori Sales', { exact: true }).waitFor();
     await page.getByText('Belum ada rekomendasi.').waitFor();
+    // Rows are compact; Ubah opens the form in place.
+    await page.getByRole('button', { name: 'Ubah kategori G11 Synthetic Sales' }).click();
     // A first category before November 2026 is refused; the message must land under that Sales only.
     await page.getByLabel('Mulai bulan G11 Synthetic Sales').fill('2020-01');
     await page.getByRole('button', { name: 'Simpan kategori G11 Synthetic Sales' }).click();
@@ -44,11 +46,23 @@ async function salesPointSettings(page) {
             period: { months },
         },
     ];
-    let writes = 0;
+    // A Sales whose category was changed this month: the row marks it.
+    const previous = `${Number(initial.props.currentMonth.slice(0, 4)) - 1}-01`;
+    initial.props.sales.push({
+        id: 999999,
+        name: 'G11 Changed Sales',
+        is_active: true,
+        current: 'gold',
+        history: [
+            { id: 999998, category: 'gold', effective_month: initial.props.currentMonth, deletable: false },
+            { id: 999997, category: 'silver', effective_month: previous, deletable: false },
+        ],
+    });
+    const writes = [];
     await page.route('**/*', async (route) => {
         const request = route.request();
         if (request.method() !== 'GET') {
-            writes++;
+            writes.push({ path: new URL(request.url()).pathname, body: request.postData() ?? '' });
             return route.abort();
         }
         if (request.isNavigationRequest() && new URL(request.url()).pathname === '/dealer-settings/sales-points') {
@@ -58,22 +72,35 @@ async function salesPointSettings(page) {
         return route.fallback();
     });
     await page.goto(url);
+    // The recommendation is one line on the Sales row: one button applies it, Ubah opens the full form.
     const tetapkan = page.getByRole('button', { name: `Tetapkan Gold untuk ${target.name}` });
     await tetapkan.waitFor();
-    const category = page.locator(`#cat-${target.id}`);
-    const month = page.getByLabel(`Mulai bulan ${target.name}`);
-    await category.selectOption('trainee');
-    await month.fill('2020-01');
+    assert((await page.locator(`#cat-${target.id}`).count()) === 0, 'the form stays closed until Ubah');
+    assert((await page.getByText('Perlu keputusan (1)').count()) === 1, 'the Sales is grouped under Perlu keputusan');
+    assert((await page.getByRole('button', { name: `Ubah kategori ${target.name}` }).count()) === 1, 'the Sales is listed once');
+    // While a queue waits, Tidak perlu tindakan is folded.
+    const changed = page.getByRole('listitem').filter({ hasText: 'G11 Changed Sales' });
+    assert((await changed.count()) === 0, 'Tidak perlu tindakan starts folded');
+    assert((await page.getByText(`Tidak perlu tindakan (${initial.props.sales.length - 1})`).count()) === 1, 'the group is titled Tidak perlu tindakan');
+    await page.getByRole('button', { name: 'Tampilkan' }).click();
+    assert((await changed.getByText('Baru diubah').count()) === 1, 'a change made this month is marked');
+    assert((await changed.getByText('dari Silver').count()) === 1, 'the mark names the previous category');
+    assert((await page.getByRole('listitem').filter({ hasText: target.name }).getByText('Baru diubah').count()) === 0, 'an unchanged Sales is not marked');
+    // The bulk action previews every change and cancelling writes nothing.
+    await page.getByRole('button', { name: 'Tetapkan 1 rekomendasi' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor();
+    assert((await dialog.getByText(target.name).count()) === 1, 'the preview lists the Sales');
+    assert((await dialog.getByText('Gold', { exact: true }).count()) === 1, 'the preview names the new category');
+    await dialog.getByRole('button', { name: 'Batal' }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert(writes.length === 0, 'cancelling the preview saves nothing');
+    // One click applies the proposal from this month.
     await tetapkan.click();
-    await page.waitForFunction((id) => document.getElementById(`cat-${id}`)?.value === 'gold', target.id);
-    await page.waitForFunction((id) => document.activeElement?.id === `cat-${id}`, target.id);
-    assert((await month.inputValue()) === initial.props.currentMonth, 'Tetapkan fills the current month');
-    await category.selectOption('silver');
-    await month.fill('2020-01');
-    await tetapkan.click();
-    await page.waitForFunction((id) => document.getElementById(`cat-${id}`)?.value === 'gold', target.id);
-    assert((await month.inputValue()) === initial.props.currentMonth, 'a second Tetapkan fills the current month again');
-    assert(writes === 0, 'Tetapkan alone must not save');
+    for (let i = 0; i < 50 && writes.length === 0; i++) await page.waitForTimeout(100);
+    assert(writes.length === 1 && writes[0].path === '/dealer-settings/sales-categories', 'Tetapkan saves once');
+    const body = JSON.parse(writes[0].body);
+    assert(body.category === 'gold' && body.effective_month === initial.props.currentMonth && body.user_id === target.id, 'Tetapkan sends the proposal for this month');
     assert(errors.length === 0, `page errors: ${errors.join('; ')}`);
     return 'sales-point-settings: ok';
 }

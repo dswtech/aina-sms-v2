@@ -136,6 +136,7 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
         Route::get('dealer-settings/sales-points', [SalesPointSettingsController::class, 'edit'])->name('dealer-settings.sales-points');
         Route::post('dealer-settings/sales-point-rules', [SalesPointSettingsController::class, 'saveRules'])->name('dealer-settings.sales-point-rules.store');
         Route::post('dealer-settings/sales-categories', [SalesPointSettingsController::class, 'assign'])->name('dealer-settings.sales-categories.store');
+        Route::post('dealer-settings/sales-categories/approve-all', [SalesPointSettingsController::class, 'approveAll'])->name('dealer-settings.sales-categories.approve-all');
         Route::delete('dealer-settings/sales-categories/{assignment}', [SalesPointSettingsController::class, 'destroy'])->whereNumber('assignment')->name('dealer-settings.sales-categories.destroy');
         Route::patch('dealer-settings/area-foa', [DealerSettingsController::class, 'updateFoa'])->name('dealer-settings.area-foa');
         Route::patch('dealer-settings/area-pma', [DealerSettingsController::class, 'updatePma'])->name('dealer-settings.area-pma');
