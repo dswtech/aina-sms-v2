@@ -46,6 +46,18 @@ async function salesPointSettings(page) {
             period: { months },
         },
     ];
+    // A Sales whose category was changed this month: the row marks it.
+    const previous = `${Number(initial.props.currentMonth.slice(0, 4)) - 1}-01`;
+    initial.props.sales.push({
+        id: 999999,
+        name: 'G11 Changed Sales',
+        is_active: true,
+        current: 'gold',
+        history: [
+            { id: 999998, category: 'gold', effective_month: initial.props.currentMonth, deletable: false },
+            { id: 999997, category: 'silver', effective_month: previous, deletable: false },
+        ],
+    });
     let writes = 0;
     await page.route('**/*', async (route) => {
         const request = route.request();
@@ -65,6 +77,10 @@ async function salesPointSettings(page) {
     await tetapkan.waitFor();
     assert((await page.locator(`#cat-${target.id}`).inputValue()) === 'gold', 'the form is prefilled with the proposal');
     assert((await page.getByLabel(`Mulai bulan ${target.name}`).inputValue()) === initial.props.currentMonth, 'the form starts this month');
+    const changed = page.getByRole('listitem').filter({ hasText: 'G11 Changed Sales' });
+    assert((await changed.getByText('Baru diubah').count()) === 1, 'a change made this month is marked');
+    assert((await changed.getByText('dari Silver').count()) === 1, 'the mark names the previous category');
+    assert((await page.getByRole('listitem').filter({ hasText: target.name }).getByText('Baru diubah').count()) === 0, 'an unchanged Sales is not marked');
     assert((await page.getByText('Perlu keputusan (1)').count()) === 1, 'the Sales is grouped under Perlu keputusan');
     assert((await page.getByRole('button', { name: `Ubah kategori ${target.name}` }).count()) === 0, 'the Sales is not listed twice');
     // Setujui semua asks first; dismissing it writes nothing.

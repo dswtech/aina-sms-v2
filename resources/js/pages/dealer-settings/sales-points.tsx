@@ -316,6 +316,14 @@ function SalesRow({
     const [month, setMonth] = useState(currentMonth);
     const [saving, setSaving] = useState(false);
     const next = sales.history.find((h) => h.effective_month > currentMonth);
+    // history is newest first: a row starting this month with an older one behind it is a change made this month.
+    const now = sales.history.findIndex(
+        (h) => h.effective_month <= currentMonth,
+    );
+    const changedFrom =
+        sales.history[now]?.effective_month === currentMonth
+            ? sales.history[now + 1]
+            : undefined;
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
@@ -373,6 +381,15 @@ function SalesRow({
                             </span>
                         )}
                     </div>
+                    {changedFrom && !action && (
+                        <p className="text-sm text-muted-foreground">
+                            <span className="font-medium text-foreground">
+                                Baru diubah
+                            </span>{' '}
+                            dari {label(changedFrom.category)}, mulai{' '}
+                            {monthLabel(currentMonth)}
+                        </p>
+                    )}
                     {next && !action && (
                         <p className="text-sm text-muted-foreground">
                             Berikutnya {label(next.category)} mulai{' '}
