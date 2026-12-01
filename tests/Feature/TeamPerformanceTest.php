@@ -503,5 +503,6 @@ it('gives each Sales row the category in force for the period, and none to team 
         ->where('dashboard.performance', fn ($rows) => collect($rows)->firstWhere('id', $f['sales']->id)['category'] === 'gold'
             && collect($rows)->firstWhere('id', $f['sales']->id)['category_label'] === 'Gold'
             && collect($rows)->firstWhere('id', $plain->id)['category'] === null)
+        ->has('dashboard.teams.0')
         ->missing('dashboard.teams.0.category'));
 });
