@@ -156,16 +156,28 @@ export default function SalesPointRulesPage({
                                                 >
                                                     Kategori
                                                 </th>
-                                                <th scope="col" className={head}>
+                                                <th
+                                                    scope="col"
+                                                    className={head}
+                                                >
                                                     Target per bulan
                                                 </th>
-                                                <th scope="col" className={head}>
+                                                <th
+                                                    scope="col"
+                                                    className={head}
+                                                >
                                                     Masa evaluasi
                                                 </th>
-                                                <th scope="col" className={head}>
+                                                <th
+                                                    scope="col"
+                                                    className={head}
+                                                >
                                                     Naik bila ≥
                                                 </th>
-                                                <th scope="col" className={head}>
+                                                <th
+                                                    scope="col"
+                                                    className={head}
+                                                >
                                                     Tetap bila ≥
                                                 </th>
                                                 <th
