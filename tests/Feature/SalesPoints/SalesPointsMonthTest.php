@@ -256,3 +256,43 @@ it('marks months before the career start', function () {
 it('bands a percent', function (?float $percent, ?string $band) {
     expect(SalesPoints::band($percent))->toBe($band);
 })->with([[99.9, 'below'], [100.0, '100'], [119.9, '110'], [150.0, '120'], [null, null]]);
+
+it('totals monthly points dealer-wide', function () {
+    $f = pointsDealer();
+    $a = pointsTeam($f, 'Tim A');
+    $b = pointsTeam($f, 'Tim B');
+    $ani = pointsSales($f, 'Ani', $a);
+    $budi = pointsSales($f, 'Budi', $b);
+    $x = Customer::factory()->create(['dealer_id' => $f['dealer']->id]);
+    foreach (['02', '03', '04'] as $day) {
+        pointsDo($f, $a, $ani, "2026-12-$day 03:00:00", 'Fortuner', 25, $x);
+    }
+    pointsDo($f, $b, $budi, '2026-12-05 03:00:00');
+    pointsDo($f, $b, $budi, '2027-01-05 03:00:00', 'Avanza', 20);
+    pointsDo($f, $a, $ani, '2027-01-06 03:00:00', 'Avanza', 20);
+
+    $monthly = app(SalesPoints::class)->dealerMonthly($f['dealer']->id, '2026-12', '2027-01');
+
+    expect($monthly[$ani->id]['2026-12']['units'])->toBe(3)
+        ->and($monthly[$ani->id]['2026-12']['points'])->toBe(45)
+        ->and($monthly[$ani->id])->toHaveKey('2027-01');
+    foreach ([$ani, $budi] as $sales) {
+        foreach (['2026-12', '2027-01'] as $m) {
+            $row = pointsRow($f['admin'], $m, $sales);
+            expect($monthly[$sales->id][$m])->toBe(['units' => $row['units'], 'points' => $row['points']]);
+        }
+    }
+});
+
+it('ignores the viewer team scope', function () {
+    $f = pointsDealer();
+    $old = pointsTeam($f, 'Tim Lama');
+    $new = pointsTeam($f, 'Tim Baru');
+    $ani = pointsSales($f, 'Ani', $old);
+    pointsDo($f, $old, $ani, '2026-12-03 03:00:00');
+    TeamMembership::query()->where('user_id', $ani->id)->update(['ended_at' => '2026-12-05 00:00:00']);
+    pointsMember($new, $ani);
+
+    expect(app(SalesPoints::class)->dealerMonthly($f['dealer']->id, '2026-12', '2026-12'))
+        ->toBe([$ani->id => ['2026-12' => ['units' => 1, 'points' => 15]]]);
+});

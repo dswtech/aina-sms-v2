@@ -11,6 +11,7 @@ use App\Models\TeamMembership;
 use App\Models\User;
 use App\Support\ReportingPeriod;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -26,24 +27,9 @@ class SalesPoints
         $careerStartsOn = DB::table('dealers')->where('id', $actor->dealer_id)->value('sales_points_career_starts_on');
         $careerStartsOn = $careerStartsOn === null ? null : substr((string) $careerStartsOn, 0, 10);
 
-        // Dealer-wide on purpose: Fleet counts every DO of the customer, whoever sold it. First realized DO row per deal, grouped in PHP.
-        $done = StageHistory::query()->realizedDo()->where('created_at', '>=', $window->start)->where('created_at', '<', $window->end)
-            ->whereHas('dealTransaction', fn ($q) => $q->where('dealer_id', $actor->dealer_id))
-            ->orderBy('created_at')->orderBy('id')->toBase() // The dashboard calls this; history rows stay unhydrated.
-            ->get(['id', 'deal_transaction_id', 'created_at', 'sales_points'])->unique('deal_transaction_id');
-        $dealRows = DealTransaction::query()->whereKey($done->pluck('deal_transaction_id')->all())->toBase()
-            ->get(['id', 'sales_id', 'customer_id', 'vehicle_model'])->keyBy('id');
-        $customerUnits = $done->countBy(fn (object $row): int => $dealRows[$row->deal_transaction_id]->customer_id);
-        $visible = DealTransaction::query()->visibleInReportsTo($actor)->whereIn('id', $done->pluck('deal_transaction_id'))->pluck('id')->flip();
-        $deals = $done->filter(fn (object $row): bool => $visible->has($row->deal_transaction_id))->map(function (object $row) use ($rules, $customerUnits, $dealRows, $actor): array {
-            $deal = $dealRows[$row->deal_transaction_id];
-            $fleet = $rules !== null && $customerUnits[$deal->customer_id] >= $rules->fleet_min_units;
-            // A DO written by pre-release code (between migrate and deploy) has no snapshot; read the master instead.
-            $points = $row->sales_points ?? SalesPointRules::modelPoints((int) $actor->dealer_id, $deal->vehicle_model);
-
-            return ['sales' => $deal->sales_id, 'id' => $row->deal_transaction_id, 'vehicle_model' => $deal->vehicle_model,
-                'done_on' => CarbonImmutable::parse($row->created_at, 'UTC')->setTimezone('Asia/Jakarta')->format('Y-m-d'), 'points' => $fleet ? (int) $rules->fleet_points : (int) $points, 'fleet' => $fleet];
-        })->groupBy('sales');
+        $all = $this->realizedDeals((int) $actor->dealer_id, $month, $month);
+        $visible = DealTransaction::query()->visibleInReportsTo($actor)->whereIn('id', $all->pluck('id'))->pluck('id')->flip();
+        $deals = $all->filter(fn (array $deal): bool => $visible->has($deal['id']))->groupBy('sales');
 
         $categories = SalesCategoryAssignment::query()->where('dealer_id', $actor->dealer_id)->whereDate('effective_month', '<=', $month.'-01')
             ->orderBy('effective_month')->get(['user_id', 'category'])->keyBy('user_id');
@@ -72,9 +58,54 @@ class SalesPoints
                     'category' => $category?->value, 'category_label' => $category?->label(),
                     'units' => $userDeals->count(), 'points' => $points, 'target' => $target === null ? null : (int) $target,
                     'percent' => $percent, 'band' => self::band($percent),
-                    'deals' => $userDeals->map(fn (array $deal): array => collect($deal)->except('sales')->all())->values()->all()];
+                    'deals' => $userDeals->map(fn (array $deal): array => collect($deal)->except(['sales', 'month'])->all())->values()->all()];
             })->values()->all(),
         ];
+    }
+
+    /**
+     * Units and points per Sales per month across a range, dealer-wide (no viewer scope).
+     *
+     * @return array<int, array<string, array{units:int, points:int}>>
+     */
+    public function dealerMonthly(int $dealerId, string $fromMonth, string $toMonth): array
+    {
+        return $this->realizedDeals($dealerId, $fromMonth, $toMonth)->groupBy('sales')->map(
+            fn ($deals) => $deals->groupBy('month')->map(fn ($m) => ['units' => $m->count(), 'points' => (int) $m->sum('points')])->all()
+        )->all();
+    }
+
+    /**
+     * Every realized DO of the dealer in the range, one per deal per Jakarta month, with Fleet applied per month.
+     * Dealer-wide on purpose: Fleet counts every DO of the customer, whoever sold it.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function realizedDeals(int $dealerId, string $fromMonth, string $toMonth)
+    {
+        $window = new ReportingPeriod($fromMonth, $toMonth);
+        $done = StageHistory::query()->realizedDo()->where('created_at', '>=', $window->start)->where('created_at', '<', $window->end)
+            ->whereHas('dealTransaction', fn ($q) => $q->where('dealer_id', $dealerId))
+            ->orderBy('created_at')->orderBy('id')->toBase() // The dashboard calls this; history rows stay unhydrated.
+            ->get(['id', 'deal_transaction_id', 'created_at', 'sales_points'])
+            ->each(fn (object $row) => $row->month = CarbonImmutable::parse($row->created_at, 'UTC')->setTimezone('Asia/Jakarta')->format('Y-m'))
+            ->unique(fn (object $row): string => $row->deal_transaction_id.'|'.$row->month);
+        $dealRows = DealTransaction::query()->whereKey($done->pluck('deal_transaction_id')->unique()->all())->toBase()
+            ->get(['id', 'sales_id', 'customer_id', 'vehicle_model'])->keyBy('id');
+        $customerUnits = $done->countBy(fn (object $row): string => $row->month.'|'.$dealRows[$row->deal_transaction_id]->customer_id);
+        $rules = [];
+
+        return $done->map(function (object $row) use ($dealerId, $dealRows, $customerUnits, &$rules): array {
+            $deal = $dealRows[$row->deal_transaction_id];
+            $rule = $rules[$row->month] ??= SalesPointRules::for($dealerId, $row->month);
+            $fleet = $rule !== null && $customerUnits[$row->month.'|'.$deal->customer_id] >= $rule->fleet_min_units;
+            // A DO written by pre-release code (between migrate and deploy) has no snapshot; read the master instead.
+            $points = $row->sales_points ?? SalesPointRules::modelPoints($dealerId, $deal->vehicle_model);
+
+            return ['sales' => $deal->sales_id, 'id' => $row->deal_transaction_id, 'vehicle_model' => $deal->vehicle_model, 'month' => $row->month,
+                'done_on' => CarbonImmutable::parse($row->created_at, 'UTC')->setTimezone('Asia/Jakarta')->format('Y-m-d'),
+                'points' => $fleet ? (int) $rule->fleet_points : (int) $points, 'fleet' => $fleet];
+        })->values();
     }
 
     /** Matches the SK progressive factor steps: below 100%, ≥100%, ≥110%, ≥120%. */
