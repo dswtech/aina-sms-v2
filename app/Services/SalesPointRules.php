@@ -15,10 +15,10 @@ final class SalesPointRules
     ];
 
     public const DEFAULT_CATEGORIES = [
-        'trainee' => ['monthly_target' => 20, 'evaluation_months' => 3, 'evaluation_minimum' => 60],
-        'silver' => ['monthly_target' => 30, 'evaluation_months' => 6, 'evaluation_minimum' => 150],
-        'gold' => ['monthly_target' => 45, 'evaluation_months' => 6, 'evaluation_minimum' => 225],
-        'platinum' => ['monthly_target' => 65, 'evaluation_months' => 6, 'evaluation_minimum' => 360],
+        'trainee' => ['monthly_target' => 20, 'evaluation_months' => 3, 'promote_minimum' => 60, 'stay_minimum' => null, 'extended_minimum' => 80],
+        'silver' => ['monthly_target' => 30, 'evaluation_months' => 6, 'promote_minimum' => 181, 'stay_minimum' => 160, 'extended_minimum' => 160],
+        'gold' => ['monthly_target' => 45, 'evaluation_months' => 6, 'promote_minimum' => 271, 'stay_minimum' => 225, 'extended_minimum' => 225],
+        'platinum' => ['monthly_target' => 65, 'evaluation_months' => 6, 'promote_minimum' => null, 'stay_minimum' => 360, 'extended_minimum' => 360],
     ];
 
     /** @param string $effectiveMonth Y-m, Asia/Jakarta */

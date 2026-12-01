@@ -127,6 +127,25 @@ it('rejects out-of-range and blank rule numbers', function () {
     $this->actingAs($this->admin)->post('/dealer-settings/sales-point-rules', $body)->assertSessionHasErrors('categories.silver.monthly_target');
 });
 
+it('saves nullable evaluation thresholds', function () {
+    $body = ruleBody('2026-12');
+    $body['categories']['platinum']['promote_minimum'] = null;
+    $body['categories']['trainee']['stay_minimum'] = null;
+    $this->actingAs($this->admin)->post('/dealer-settings/sales-point-rules', $body)->assertSessionHasNoErrors();
+
+    $saved = SalesPointRules::for($this->dealer->id, '2026-12')->categories;
+    expect($saved['platinum']['promote_minimum'])->toBeNull()
+        ->and($saved['trainee']['stay_minimum'])->toBeNull()
+        ->and($saved['silver']['promote_minimum'])->toBe(181);
+
+    $body['categories']['gold']['extended_minimum'] = '';
+    $this->actingAs($this->admin)->post('/dealer-settings/sales-point-rules', $body)->assertSessionHasErrors('categories.gold.extended_minimum');
+
+    $body = ruleBody('2026-12');
+    $body['categories']['gold']['promote_minimum'] = 1000;
+    $this->actingAs($this->admin)->post('/dealer-settings/sales-point-rules', $body)->assertSessionHasErrors('categories.gold.promote_minimum');
+});
+
 it('renders the settings page for Admin', function () {
     $this->actingAs($this->admin)->post('/dealer-settings/sales-categories', assignBody($this->sales, 'silver', '2026-11'));
 

@@ -14,7 +14,9 @@ const label = (c: string) => c.charAt(0).toUpperCase() + c.slice(1);
 const FIELDS = [
     ['monthly_target', 'Target bulanan'],
     ['evaluation_months', 'Masa evaluasi (bulan)'],
-    ['evaluation_minimum', 'Minimum evaluasi'],
+    ['promote_minimum', 'Naik bila ≥'],
+    ['stay_minimum', 'Tetap bila ≥'],
+    ['extended_minimum', 'Setelah perpanjangan, turun bila <'],
 ] as const;
 const number = new Intl.NumberFormat('id-ID');
 const monthLabel = (m: string) =>
@@ -36,7 +38,9 @@ function useBagErrors(bag: string): Record<string, string> {
 type Rule = {
     monthly_target: number;
     evaluation_months: number;
-    evaluation_minimum: number;
+    promote_minimum: number | null;
+    stay_minimum: number | null;
+    extended_minimum: number;
 };
 type RuleSet = {
     effective_month: string;
@@ -100,7 +104,10 @@ function RulesCard({
                     CATEGORIES.map((c) => [
                         c,
                         Object.fromEntries(
-                            FIELDS.map(([f]) => [f, cats[c][f]]),
+                            FIELDS.map(([f]) => [
+                                f,
+                                cats[c][f] === '' ? null : cats[c][f],
+                            ]),
                         ),
                     ]),
                 ),
@@ -127,7 +134,7 @@ function RulesCard({
                         {CATEGORIES.map((c) => (
                             <fieldset
                                 key={c}
-                                className="grid gap-3 sm:grid-cols-3"
+                                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
                             >
                                 <legend className="mb-2 text-sm font-medium">
                                     {label(c)}
