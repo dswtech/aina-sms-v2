@@ -23,7 +23,7 @@ export type SalesPointRow = {
     }[];
 };
 
-const labels: Record<SalesPointBand, string> = {
+export const SALES_POINT_BAND_LABELS: Record<SalesPointBand, string> = {
     below: '< 100%',
     '100': '≥ 100%',
     '110': '≥ 110%',
@@ -34,7 +34,7 @@ export function SalesPointBandBadge({ band }: { band: SalesPointBand | null }) {
     if (band === null) return <span>–</span>;
     return (
         <Badge variant={band === 'below' ? 'outline' : 'default'}>
-            {labels[band]}
+            {SALES_POINT_BAND_LABELS[band]}
         </Badge>
     );
 }
