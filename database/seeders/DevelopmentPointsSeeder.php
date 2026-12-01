@@ -81,6 +81,9 @@ class DevelopmentPointsSeeder extends Seeder
         DB::transaction(function () use ($dealer, $admin, $start): void {
             TransactionMasters::initializeVehicles($dealer->id);
             SalesPointRules::initialize($dealer->id, $start->format('Y-m'));
+            // Rule set bawaan dari migrasi (Nov) menutupi rule set demo; buang selama belum disunting admin.
+            DB::table('sales_point_rule_sets')->where('dealer_id', $dealer->id)
+                ->where('effective_month', '>', $start->toDateString())->whereNull('created_by_id')->delete();
             $career = DB::table('dealers')->where('id', $dealer->id)->value('sales_points_career_starts_on');
             if ($career === null || substr((string) $career, 0, 10) > $start->toDateString()) {
                 DB::table('dealers')->where('id', $dealer->id)->update(['sales_points_career_starts_on' => $start->toDateString()]);
