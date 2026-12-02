@@ -84,6 +84,7 @@ type Recommendation = {
     name: string;
     category: SalesCategoryKey;
     latest_action: NonNullable<SalesEvaluation['latest_action']>;
+    apply_month: string;
     period: SalesEvaluation['period'];
 };
 const shortMonth = (m: string) =>
@@ -486,7 +487,9 @@ function SalesRow({
                             className="min-h-11 px-3"
                             disabled={saving}
                             aria-label={`Tetapkan ${categoryName(proposed)} untuk ${sales.name}`}
-                            onClick={() => save(proposed, currentMonth)}
+                            onClick={() =>
+                                save(proposed, recommendation!.apply_month)
+                            }
                         >
                             {saving
                                 ? 'Menyimpan…'

@@ -4,6 +4,7 @@ use App\Models\Customer;
 use App\Models\Dealer;
 use App\Models\SalesCategoryAssignment;
 use App\Models\User;
+use App\Services\SalesEvaluation;
 use App\Services\SalesPointRules;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -220,14 +221,30 @@ it('does not list a stay recommendation', function () {
     $this->actingAs($f['admin'])->get('/dealer-settings/sales-points')->assertInertia(fn ($page) => $page->has('recommendations', 0));
 });
 
-it('approves every pending recommendation from the current month', function () {
-    [$f, $sales] = recommendationFixture();
+it('approves every pending recommendation from the month after its period ended', function () {
+    [$f, $sales] = recommendationFixture(); // period ended 2027-05, Admin acts in 2027-07
 
     $this->actingAs($f['admin'])->post('/dealer-settings/sales-categories/approve-all')->assertSessionHasNoErrors();
 
-    expect(SalesCategoryAssignment::where('user_id', $sales->id)->whereDate('effective_month', '2027-07-01')->first()?->category->value)->toBe('gold')
+    expect(SalesCategoryAssignment::where('user_id', $sales->id)->whereDate('effective_month', '2027-06-01')->first()?->category->value)->toBe('gold')
         ->and(auditCount('sales_points.category_assigned'))->toBe(1);
     $this->actingAs($f['admin'])->get('/dealer-settings/sales-points')->assertInertia(fn ($page) => $page->has('recommendations', 0));
+});
+
+it('lets a late Admin apply a recommendation from the month after its period, and nothing else in the past', function () {
+    [$f, $sales] = recommendationFixture();
+    pointsDo($f, null, $sales, '2027-06-15 03:00:00', points: 30, customer: Customer::factory()->create(['dealer_id' => $f['dealer']->id]));
+    $this->actingAs($f['admin'])->get('/dealer-settings/sales-points')->assertInertia(fn ($page) => $page->where('recommendations.0.apply_month', '2027-06'));
+
+    $this->actingAs($f['admin'])->post('/dealer-settings/sales-categories', assignBody($sales, 'platinum', '2027-06'))->assertSessionHasErrors('effective_month');
+    $this->actingAs($f['admin'])->post('/dealer-settings/sales-categories', assignBody($sales, 'gold', '2027-05'))->assertSessionHasErrors('effective_month');
+    $this->actingAs($f['admin'])->post('/dealer-settings/sales-categories', assignBody($sales, 'gold', '2027-06'))->assertSessionHasNoErrors();
+
+    $result = SalesEvaluation::forUsers($f['dealer']->id, [$sales->id], '2027-06')[$sales->id];
+    expect($result['category'])->toBe('gold')
+        ->and($result['period'])->toMatchArray(['start' => '2027-06', 'points' => 30]);
+    // applied once: the past month is closed again
+    $this->actingAs($f['admin'])->post('/dealer-settings/sales-categories', assignBody($sales, 'platinum', '2027-06'))->assertSessionHasErrors('effective_month');
 });
 
 it('lets only Admin approve all recommendations', function () {

@@ -43,6 +43,7 @@ async function salesPointSettings(page) {
             name: target.name,
             category: 'silver',
             latest_action: { action: 'promote', to: 'gold', reason: '210 poin dalam 3 bulan', period_end: '2026-08' },
+            apply_month: '2026-09',
             period: { months },
         },
     ];
@@ -95,12 +96,12 @@ async function salesPointSettings(page) {
     await dialog.getByRole('button', { name: 'Batal' }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert(writes.length === 0, 'cancelling the preview saves nothing');
-    // One click applies the proposal from this month.
+    // One click applies the proposal from the month after its period, even when the Admin acts later.
     await tetapkan.click();
     for (let i = 0; i < 50 && writes.length === 0; i++) await page.waitForTimeout(100);
     assert(writes.length === 1 && writes[0].path === '/dealer-settings/sales-categories', 'Tetapkan saves once');
     const body = JSON.parse(writes[0].body);
-    assert(body.category === 'gold' && body.effective_month === initial.props.currentMonth && body.user_id === target.id, 'Tetapkan sends the proposal for this month');
+    assert(body.category === 'gold' && body.effective_month === '2026-09' && body.user_id === target.id, 'Tetapkan sends the proposal from the month after its period');
     assert(errors.length === 0, `page errors: ${errors.join('; ')}`);
     return 'sales-point-settings: ok';
 }
