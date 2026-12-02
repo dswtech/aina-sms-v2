@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ChevronRight } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import InputError from '@/components/input-error';
 import {
@@ -16,6 +16,12 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatMonth } from '@/lib/calendar';
+import {
+    nextSalesPointSort,
+    sortSalesPointRows,
+    type SalesPointSort,
+    type SalesPointSortKey,
+} from '@/lib/sales-point-sort';
 
 type Report = {
     month: string;
@@ -73,6 +79,48 @@ function EvaluationCell({
 
 const cell = 'px-3 py-3 text-right align-top whitespace-nowrap tabular-nums';
 
+function SortHeader({
+    label,
+    sortKey,
+    sort,
+    onSort,
+    className,
+    right = false,
+}: {
+    label: string;
+    sortKey: SalesPointSortKey;
+    sort: SalesPointSort | null;
+    onSort: (key: SalesPointSortKey) => void;
+    className: string;
+    right?: boolean;
+}) {
+    const dir = sort?.key === sortKey ? sort.dir : null;
+    const Icon =
+        dir === 'asc' ? ArrowUp : dir === 'desc' ? ArrowDown : ArrowUpDown;
+    return (
+        <th
+            scope="col"
+            aria-sort={
+                dir === 'asc'
+                    ? 'ascending'
+                    : dir === 'desc'
+                      ? 'descending'
+                      : undefined
+            }
+            className={`${className} py-1 font-medium`}
+        >
+            <button
+                type="button"
+                onClick={() => onSort(sortKey)}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-md hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring ${right ? 'flex-row-reverse' : ''}`}
+            >
+                {label}
+                <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+            </button>
+        </th>
+    );
+}
+
 export default function SalesPointsPage({
     report,
     currentMonth,
@@ -83,6 +131,9 @@ export default function SalesPointsPage({
     const { auth, errors } = usePage().props;
     const [month, setMonth] = useState(report.month);
     const [open, setOpen] = useState<Record<number, boolean>>({});
+    const [sort, setSort] = useState<SalesPointSort | null>(null);
+    const onSort = (key: SalesPointSortKey) =>
+        setSort(nextSalesPointSort(sort, key));
     const title = auth.user.role === 'sales' ? 'Poin Saya' : 'Poin Sales';
     return (
         <>
@@ -163,254 +214,288 @@ export default function SalesPointsPage({
                             <table className="w-full text-sm">
                                 <thead>
                                     <tr className="border-b text-xs text-muted-foreground">
-                                        <th
-                                            scope="col"
-                                            className="px-5 py-3 text-left font-medium"
-                                        >
-                                            Sales
-                                        </th>
-                                        <th
-                                            scope="col"
-                                            className="px-3 py-3 text-left font-medium"
-                                        >
-                                            Kategori
-                                        </th>
+                                        <SortHeader
+                                            label="Sales"
+                                            sortKey="name"
+                                            sort={sort}
+                                            onSort={onSort}
+                                            className="px-5 text-left"
+                                        />
+                                        <SortHeader
+                                            label="Kategori"
+                                            sortKey="category"
+                                            sort={sort}
+                                            onSort={onSort}
+                                            className="px-3 text-left"
+                                        />
                                         <th
                                             scope="col"
                                             className="px-3 py-3 text-left font-medium"
                                         >
                                             Evaluasi
                                         </th>
-                                        {[
-                                            'Unit',
-                                            'Poin',
-                                            'Target',
-                                            'Capaian',
-                                        ].map((label) => (
-                                            <th
-                                                key={label}
-                                                scope="col"
-                                                className="px-3 py-3 text-right font-medium"
-                                            >
-                                                {label}
-                                            </th>
-                                        ))}
                                         <th
                                             scope="col"
-                                            className="px-5 py-3 text-left font-medium"
+                                            className="px-3 py-3 text-right font-medium"
                                         >
-                                            Pita
+                                            Unit
                                         </th>
+                                        <SortHeader
+                                            label="Poin"
+                                            sortKey="points"
+                                            sort={sort}
+                                            onSort={onSort}
+                                            className="px-3 text-right"
+                                            right
+                                        />
+                                        <th
+                                            scope="col"
+                                            className="px-3 py-3 text-right font-medium"
+                                        >
+                                            Target
+                                        </th>
+                                        <SortHeader
+                                            label="Capaian"
+                                            sortKey="percent"
+                                            sort={sort}
+                                            onSort={onSort}
+                                            className="px-3 text-right"
+                                            right
+                                        />
+                                        <SortHeader
+                                            label="Pita"
+                                            sortKey="band"
+                                            sort={sort}
+                                            onSort={onSort}
+                                            className="px-5 text-left"
+                                        />
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
-                                    {report.rows.map((row) => (
-                                        <Fragment key={row.user_id}>
-                                            <tr>
-                                                <th
-                                                    scope="row"
-                                                    className="px-5 py-1 text-left align-top font-medium"
-                                                >
-                                                    {row.deals.length > 0 ||
-                                                    row.evaluation ? (
-                                                        <button
-                                                            type="button"
-                                                            className="-ml-2 flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-                                                            aria-expanded={
-                                                                !!open[
-                                                                    row.user_id
-                                                                ]
-                                                            }
-                                                            aria-label={`Rincian ${row.name}`}
-                                                            onClick={() =>
-                                                                setOpen({
-                                                                    ...open,
-                                                                    [row.user_id]:
-                                                                        !open[
-                                                                            row
-                                                                                .user_id
-                                                                        ],
-                                                                })
-                                                            }
-                                                        >
-                                                            <ChevronRight
-                                                                aria-hidden="true"
-                                                                className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${open[row.user_id] ? 'rotate-90' : ''}`}
+                                    {sortSalesPointRows(report.rows, sort).map(
+                                        (row) => (
+                                            <Fragment key={row.user_id}>
+                                                <tr>
+                                                    <th
+                                                        scope="row"
+                                                        className="px-5 py-1 text-left align-top font-medium"
+                                                    >
+                                                        {row.deals.length > 0 ||
+                                                        row.evaluation ? (
+                                                            <button
+                                                                type="button"
+                                                                className="-ml-2 flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                                                                aria-expanded={
+                                                                    !!open[
+                                                                        row
+                                                                            .user_id
+                                                                    ]
+                                                                }
+                                                                aria-label={`Rincian ${row.name}`}
+                                                                onClick={() =>
+                                                                    setOpen({
+                                                                        ...open,
+                                                                        [row.user_id]:
+                                                                            !open[
+                                                                                row
+                                                                                    .user_id
+                                                                            ],
+                                                                    })
+                                                                }
+                                                            >
+                                                                <ChevronRight
+                                                                    aria-hidden="true"
+                                                                    className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${open[row.user_id] ? 'rotate-90' : ''}`}
+                                                                />
+                                                                {row.name}
+                                                            </button>
+                                                        ) : (
+                                                            <span className="block py-2">
+                                                                {row.name}
+                                                            </span>
+                                                        )}
+                                                        {!row.is_active && (
+                                                            <span className="block text-xs font-normal text-muted-foreground">
+                                                                Nonaktif
+                                                            </span>
+                                                        )}
+                                                    </th>
+                                                    <td className="px-3 py-3 align-top">
+                                                        {row.category_label ? (
+                                                            <SalesCategoryBadge
+                                                                category={
+                                                                    row.category as SalesCategoryKey
+                                                                }
+                                                                label={
+                                                                    row.category_label
+                                                                }
                                                             />
-                                                            {row.name}
-                                                        </button>
-                                                    ) : (
-                                                        <span className="block py-2">
-                                                            {row.name}
-                                                        </span>
-                                                    )}
-                                                    {!row.is_active && (
-                                                        <span className="block text-xs font-normal text-muted-foreground">
-                                                            Nonaktif
-                                                        </span>
-                                                    )}
-                                                </th>
-                                                <td className="px-3 py-3 align-top">
-                                                    {row.category_label ? (
-                                                        <SalesCategoryBadge
-                                                            category={
-                                                                row.category as SalesCategoryKey
-                                                            }
-                                                            label={
-                                                                row.category_label
+                                                        ) : (
+                                                            <span className="text-muted-foreground">
+                                                                Belum ada
+                                                                kategori
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-3 py-3 align-top">
+                                                        <EvaluationCell
+                                                            evaluation={
+                                                                row.evaluation
                                                             }
                                                         />
-                                                    ) : (
-                                                        <span className="text-muted-foreground">
-                                                            Belum ada kategori
-                                                        </span>
-                                                    )}
-                                                </td>
-                                                <td className="px-3 py-3 align-top">
-                                                    <EvaluationCell
-                                                        evaluation={
-                                                            row.evaluation
-                                                        }
-                                                    />
-                                                </td>
-                                                <td className={cell}>
-                                                    {number.format(row.units)}
-                                                </td>
-                                                <td
-                                                    className={`${cell} font-medium`}
-                                                >
-                                                    {number.format(row.points)}
-                                                </td>
-                                                <td className={cell}>
-                                                    {row.target === null
-                                                        ? '–'
-                                                        : number.format(
-                                                              row.target,
-                                                          )}
-                                                </td>
-                                                <td className={cell}>
-                                                    {row.percent === null
-                                                        ? '–'
-                                                        : `${number.format(row.percent)}%`}
-                                                </td>
-                                                <td className="px-5 py-3 align-top">
-                                                    <SalesPointBandBadge
-                                                        band={row.band}
-                                                    />
-                                                </td>
-                                            </tr>
-                                            {open[row.user_id] && (
-                                                <tr className="bg-muted/30">
+                                                    </td>
+                                                    <td className={cell}>
+                                                        {number.format(
+                                                            row.units,
+                                                        )}
+                                                    </td>
                                                     <td
-                                                        colSpan={8}
-                                                        className="px-5 py-3 pl-11"
+                                                        className={`${cell} font-medium`}
                                                     >
-                                                        {row.evaluation && (
-                                                            <div className="mb-3 text-sm">
-                                                                <p className="font-medium">
-                                                                    Poin per
-                                                                    bulan masa
-                                                                    evaluasi
+                                                        {number.format(
+                                                            row.points,
+                                                        )}
+                                                    </td>
+                                                    <td className={cell}>
+                                                        {row.target === null
+                                                            ? '–'
+                                                            : number.format(
+                                                                  row.target,
+                                                              )}
+                                                    </td>
+                                                    <td className={cell}>
+                                                        {row.percent === null
+                                                            ? '–'
+                                                            : `${number.format(row.percent)}%`}
+                                                    </td>
+                                                    <td className="px-5 py-3 align-top">
+                                                        <SalesPointBandBadge
+                                                            band={row.band}
+                                                        />
+                                                    </td>
+                                                </tr>
+                                                {open[row.user_id] && (
+                                                    <tr className="bg-muted/30">
+                                                        <td
+                                                            colSpan={8}
+                                                            className="px-5 py-3 pl-11"
+                                                        >
+                                                            {row.evaluation && (
+                                                                <div className="mb-3 text-sm">
+                                                                    <p className="font-medium">
+                                                                        Poin per
+                                                                        bulan
+                                                                        masa
+                                                                        evaluasi
+                                                                    </p>
+                                                                    <ul
+                                                                        aria-label={`Poin per bulan ${row.name}`}
+                                                                        className="mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums"
+                                                                    >
+                                                                        {row.evaluation.period.months.map(
+                                                                            (
+                                                                                m,
+                                                                            ) => (
+                                                                                <li
+                                                                                    key={
+                                                                                        m.month
+                                                                                    }
+                                                                                >
+                                                                                    {formatMonth(
+                                                                                        `${m.month}-01`,
+                                                                                    )}
+                                                                                    :{' '}
+                                                                                    {number.format(
+                                                                                        m.points,
+                                                                                    )}{' '}
+                                                                                    poin
+                                                                                </li>
+                                                                            ),
+                                                                        )}
+                                                                    </ul>
+                                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                                        {
+                                                                            row
+                                                                                .evaluation
+                                                                                .outcome
+                                                                                ?.reason
+                                                                        }{' '}
+                                                                        Evaluasi
+                                                                        menghitung
+                                                                        semua DO
+                                                                        Sales
+                                                                        ini,
+                                                                        termasuk
+                                                                        dari tim
+                                                                        lain,
+                                                                        sehingga
+                                                                        bisa
+                                                                        berbeda
+                                                                        dari
+                                                                        kolom
+                                                                        Poin.
+                                                                    </p>
+                                                                </div>
+                                                            )}
+                                                            {row.deals
+                                                                .length ===
+                                                                0 && (
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    Belum ada DO
+                                                                    bulan ini.
                                                                 </p>
+                                                            )}
+                                                            {row.deals.length >
+                                                                0 && (
                                                                 <ul
-                                                                    aria-label={`Poin per bulan ${row.name}`}
-                                                                    className="mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums"
+                                                                    aria-label={`DO ${row.name}`}
+                                                                    className="grid gap-2"
                                                                 >
-                                                                    {row.evaluation.period.months.map(
-                                                                        (m) => (
+                                                                    {row.deals.map(
+                                                                        (
+                                                                            deal,
+                                                                        ) => (
                                                                             <li
                                                                                 key={
-                                                                                    m.month
+                                                                                    deal.id
                                                                                 }
+                                                                                className="flex flex-wrap items-center gap-x-3 gap-y-1"
                                                                             >
-                                                                                {formatMonth(
-                                                                                    `${m.month}-01`,
+                                                                                <span className="font-medium">
+                                                                                    {
+                                                                                        deal.vehicle_model
+                                                                                    }
+                                                                                </span>
+                                                                                <span className="text-muted-foreground">
+                                                                                    DO{' '}
+                                                                                    {day.format(
+                                                                                        new Date(
+                                                                                            `${deal.done_on}T00:00:00+07:00`,
+                                                                                        ),
+                                                                                    )}
+                                                                                </span>
+                                                                                <span className="tabular-nums">
+                                                                                    {number.format(
+                                                                                        deal.points,
+                                                                                    )}{' '}
+                                                                                    poin
+                                                                                </span>
+                                                                                {deal.fleet && (
+                                                                                    <Badge variant="secondary">
+                                                                                        Fleet
+                                                                                    </Badge>
                                                                                 )}
-                                                                                :{' '}
-                                                                                {number.format(
-                                                                                    m.points,
-                                                                                )}{' '}
-                                                                                poin
                                                                             </li>
                                                                         ),
                                                                     )}
                                                                 </ul>
-                                                                <p className="mt-1 text-xs text-muted-foreground">
-                                                                    {
-                                                                        row
-                                                                            .evaluation
-                                                                            .outcome
-                                                                            ?.reason
-                                                                    }{' '}
-                                                                    Evaluasi
-                                                                    menghitung
-                                                                    semua DO
-                                                                    Sales ini,
-                                                                    termasuk
-                                                                    dari tim
-                                                                    lain,
-                                                                    sehingga
-                                                                    bisa berbeda
-                                                                    dari kolom
-                                                                    Poin.
-                                                                </p>
-                                                            </div>
-                                                        )}
-                                                        {row.deals.length ===
-                                                            0 && (
-                                                            <p className="text-sm text-muted-foreground">
-                                                                Belum ada DO
-                                                                bulan ini.
-                                                            </p>
-                                                        )}
-                                                        {row.deals.length >
-                                                            0 && (
-                                                            <ul
-                                                                aria-label={`DO ${row.name}`}
-                                                                className="grid gap-2"
-                                                            >
-                                                                {row.deals.map(
-                                                                    (deal) => (
-                                                                        <li
-                                                                            key={
-                                                                                deal.id
-                                                                            }
-                                                                            className="flex flex-wrap items-center gap-x-3 gap-y-1"
-                                                                        >
-                                                                            <span className="font-medium">
-                                                                                {
-                                                                                    deal.vehicle_model
-                                                                                }
-                                                                            </span>
-                                                                            <span className="text-muted-foreground">
-                                                                                DO{' '}
-                                                                                {day.format(
-                                                                                    new Date(
-                                                                                        `${deal.done_on}T00:00:00+07:00`,
-                                                                                    ),
-                                                                                )}
-                                                                            </span>
-                                                                            <span className="tabular-nums">
-                                                                                {number.format(
-                                                                                    deal.points,
-                                                                                )}{' '}
-                                                                                poin
-                                                                            </span>
-                                                                            {deal.fleet && (
-                                                                                <Badge variant="secondary">
-                                                                                    Fleet
-                                                                                </Badge>
-                                                                            )}
-                                                                        </li>
-                                                                    ),
-                                                                )}
-                                                            </ul>
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            )}
-                                        </Fragment>
-                                    ))}
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                )}
+                                            </Fragment>
+                                        ),
+                                    )}
                                 </tbody>
                             </table>
                         </div>

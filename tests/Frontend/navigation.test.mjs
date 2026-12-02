@@ -55,6 +55,9 @@ test('exactly one analytics child is active despite report filters', () => {
         );
     }
     assert.equal(isNavigationItemActive(group, '/customers'), false);
+    // Poin Sales lives outside /analytics; the group must stay open on it.
+    for (const url of ['/sales-points?month=2026-10', '/sales-points/rules'])
+        assert.equal(isNavigationItemActive(group, url), true);
     assert.equal(
         isNavigationItemActive(
             getNavigation('admin')[0],
