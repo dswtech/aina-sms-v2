@@ -3,11 +3,20 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.77 |
-| Diperbarui | 1 Desember 2026 |
+| Versi | v1.78 |
+| Diperbarui | 2 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 2 Desember 2026 — penerapan kategori yang terlambat (v1.16.0)
+
+- Kategori Sales berlaku sampai diganti; Admin tidak perlu menetapkannya tiap bulan, hanya saat ada rekomendasi. Catatan 1 Desember bahwa "Tetapkan" hanya mengisi form sudah tidak berlaku: sejak PR #200 "Tetapkan" dan "Setujui semua" langsung menyimpan. Aturan kanonik di [PNT-08](PRD.md).
+- PR #202 (`8fa09f7`): bila Admin baru menerapkan rekomendasi lebih dari sebulan setelah masa berakhir, kategori dulu mulai di bulan berjalan dan bulan di antaranya hilang dari masa kategori baru. Kini `SalesEvaluation::pending()` membawa `apply_month` (bulan sesudah `period_end`), dipakai tombol dan `approve-all`; `SalesPointSettings::assignCategory` hanya menerima bulan lampau bila kategori dan bulannya sama dengan rekomendasi yang masih menunggu. Tanpa migration.
+- Rilis v1.16.0, 2 Desember 2026 (#200–#202, entri rilis PR #203, `b10fac3`): backup production (`aina-20261202-105035.dump`), tanpa migration, deploy sukses, 17 pengguna diberi tahu. Sesudahnya: tidak ada migration tertunda, `aina-queue` dan `aina-scheduler` aktif, `/up` dan `/login` 200. Halaman Kategori & Poin Sales setelah login di production belum dilihat di browser.
+- Bukti: Pest penuh lulus (839 tes, 836 lulus, 3 skip), Pint, `pnpm run check` dan `tsc` bersih, CI PR dan `main` hijau. Skrip `tests/Browser/sales-point-settings.js` diperbarui (`apply_month`) tetapi suite browser belum dijalankan lokal.
+- Kebersihan repo: worktree `aina-sms-evaluation` dan branch lokal yang sudah merged dihapus; hanya `main` tersisa. File untracked `.claude/`, `docs/promo/`, `scripts/`, `skills-lock.json` di checkout utama milik pemilik dan sengaja tidak disentuh.
+- Belum: notifikasi atau pengingat ke Admin saat rekomendasi baru muncul belum diperiksa.
 
 ## Pembaruan 1 Desember 2026 — Evaluasi kategori Sales
 
