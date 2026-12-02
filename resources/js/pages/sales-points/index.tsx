@@ -12,6 +12,7 @@ import {
     type SalesCategoryKey,
     type SalesEvaluation,
 } from '@/components/sales-category-badge';
+import { EvaluationProgress } from '@/components/sales-evaluation-progress';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -77,6 +78,176 @@ function EvaluationCell({
     );
 }
 
+const BANDS = [1, 1.1, 1.2];
+
+function MyPoints({ row }: { row: SalesPointRow }) {
+    const { target, points } = row;
+    const max = target === null ? 1 : Math.max(target * 1.2, points, 1);
+    const at = (value: number) => `${Math.min(100, (value / max) * 100)}%`;
+    const next =
+        target === null
+            ? undefined
+            : BANDS.find((k) => (row.percent ?? 0) < k * 100);
+    return (
+        <div className="grid gap-4">
+            <section
+                aria-label="Poin bulan ini"
+                className="grid gap-3 rounded-xl border bg-card p-5 sm:p-6"
+            >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    {row.category_label ? (
+                        <SalesCategoryBadge
+                            category={row.category as SalesCategoryKey}
+                            label={row.category_label}
+                        />
+                    ) : (
+                        <span className="text-sm text-muted-foreground">
+                            Belum ada kategori
+                        </span>
+                    )}
+                    <SalesPointBandBadge band={row.band} />
+                </div>
+                <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="text-4xl font-semibold tabular-nums">
+                        {number.format(points)}
+                    </span>
+                    <span className="text-muted-foreground">
+                        {target === null
+                            ? 'poin'
+                            : `/ target ${number.format(target)} poin`}
+                    </span>
+                    <span className="ml-auto text-sm text-muted-foreground tabular-nums">
+                        {row.percent !== null &&
+                            `${number.format(row.percent)}% · `}
+                        {number.format(row.units)} unit
+                    </span>
+                </p>
+                {target !== null && (
+                    <>
+                        <div
+                            role="meter"
+                            aria-label="Capaian target poin"
+                            aria-valuemin={0}
+                            aria-valuemax={max}
+                            aria-valuenow={points}
+                            aria-valuetext={`${number.format(points)} dari ${number.format(target)} poin`}
+                            className="relative mt-2 h-3 rounded-full bg-muted"
+                        >
+                            <div
+                                className="h-full rounded-full bg-primary"
+                                style={{ width: at(points) }}
+                            />
+                            {BANDS.map((k) => (
+                                <span
+                                    key={k}
+                                    aria-hidden="true"
+                                    className="absolute -top-1 -bottom-1 w-0.5 bg-foreground"
+                                    style={{ left: at(target * k) }}
+                                />
+                            ))}
+                        </div>
+                        <div
+                            aria-hidden="true"
+                            className="relative h-4 text-xs text-muted-foreground"
+                        >
+                            {BANDS.map((k) => (
+                                <span
+                                    key={k}
+                                    className="absolute -translate-x-1/2 last:translate-x-[-100%] max-sm:nth-2:hidden"
+                                    style={{ left: at(target * k) }}
+                                >
+                                    {Math.round(k * 100)}%
+                                </span>
+                            ))}
+                        </div>
+                        <p className="font-medium tabular-nums">
+                            {next === undefined
+                                ? 'Pita tertinggi tercapai.'
+                                : `Kurang ${number.format(Math.max(0, target * next - points))} poin untuk ≥ ${Math.round(next * 100)}%`}
+                        </p>
+                    </>
+                )}
+            </section>
+            <div className="grid gap-4 lg:grid-cols-2">
+                {row.evaluation && (
+                    <section
+                        aria-labelledby="my-evaluation"
+                        className="grid content-start gap-3 rounded-xl border bg-card p-5 sm:p-6"
+                    >
+                        <h2 id="my-evaluation" className="font-semibold">
+                            Masa evaluasi
+                        </h2>
+                        <EvaluationProgress evaluation={row.evaluation} />
+                        <div className="border-t pt-3 text-sm">
+                            <p className="text-muted-foreground">
+                                Poin per bulan
+                            </p>
+                            <ul
+                                aria-label="Poin per bulan"
+                                className="mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums"
+                            >
+                                {row.evaluation.period.months.map((m) => (
+                                    <li key={m.month}>
+                                        {formatMonth(`${m.month}-01`)}:{' '}
+                                        {number.format(m.points)} poin
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                                {row.evaluation.outcome?.reason} Evaluasi
+                                menghitung semua DO kamu, termasuk dari tim
+                                lain, sehingga bisa berbeda dari poin bulan ini.
+                            </p>
+                        </div>
+                    </section>
+                )}
+                <section
+                    aria-labelledby="my-deals"
+                    className="grid content-start gap-2 rounded-xl border bg-card p-5 sm:p-6"
+                >
+                    <h2 id="my-deals" className="font-semibold">
+                        DO bulan ini ({row.deals.length})
+                    </h2>
+                    {row.deals.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            Belum ada DO bulan ini.
+                        </p>
+                    ) : (
+                        <ul
+                            aria-label="DO bulan ini"
+                            className="divide-y text-sm"
+                        >
+                            {row.deals.map((deal) => (
+                                <li
+                                    key={deal.id}
+                                    className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5"
+                                >
+                                    <span className="font-medium">
+                                        {deal.vehicle_model}
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                        {day.format(
+                                            new Date(
+                                                `${deal.done_on}T00:00:00+07:00`,
+                                            ),
+                                        )}
+                                    </span>
+                                    {deal.fleet && (
+                                        <Badge variant="secondary">Fleet</Badge>
+                                    )}
+                                    <span className="ml-auto tabular-nums">
+                                        {number.format(deal.points)} poin
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            </div>
+        </div>
+    );
+}
+
 const cell = 'px-3 py-3 text-right align-top whitespace-nowrap tabular-nums';
 
 function SortHeader({
@@ -134,7 +305,8 @@ export default function SalesPointsPage({
     const [sort, setSort] = useState<SalesPointSort | null>(null);
     const onSort = (key: SalesPointSortKey) =>
         setSort(nextSalesPointSort(sort, key));
-    const title = auth.user.role === 'sales' ? 'Poin Saya' : 'Poin Sales';
+    const isSales = auth.user.role === 'sales';
+    const title = isSales ? 'Poin Saya' : 'Poin Sales';
     return (
         <>
             <Head title={title} />
@@ -204,6 +376,8 @@ export default function SalesPointsPage({
                         <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
                             Belum ada Sales untuk ditampilkan.
                         </p>
+                    ) : isSales ? (
+                        <MyPoints row={report.rows[0]} />
                     ) : (
                         <div
                             role="region"
