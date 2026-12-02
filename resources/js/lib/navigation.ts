@@ -245,10 +245,19 @@ export function isNavigationItemActive(
         typeof item.href === 'string' ? item.href : item.href.url,
         'http://localhost',
     );
+    const within = (path: string) =>
+        current.pathname === path || current.pathname.startsWith(`${path}/`);
+    // A group stays open on a child that lives outside its own path (Poin Sales under Analisis).
     if (item.children?.length)
-        return (
-            current.pathname === target.pathname ||
-            current.pathname.startsWith(`${target.pathname}/`)
+        return [item, ...item.children].some((entry) =>
+            within(
+                new URL(
+                    typeof entry.href === 'string'
+                        ? entry.href
+                        : entry.href.url,
+                    'http://localhost',
+                ).pathname,
+            ),
         );
     // An open conversation lives under its transaction.
     if (target.pathname === '/coaching')
