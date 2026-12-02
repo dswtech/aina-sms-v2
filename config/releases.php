@@ -4,6 +4,18 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.16.0',
+        'date' => '2026-12-02',
+        'notify' => true,
+        'summary' => 'Versi baru: halaman Kategori Sales lebih ringkas, tabel Poin Sales bisa diurutkan, dan kategori dari rekomendasi tetap berlaku tepat waktu walau Admin terlambat menetapkan.',
+        'items' => [
+            'Rekomendasi dan kategori Sales kini ada dalam satu daftar di Pengaturan Dealer, dikelompokkan menjadi Perlu keputusan, Perlu tindak lanjut, dan Sales lainnya. Semua rekomendasi bisa disetujui sekaligus.',
+            'Kategori yang ditetapkan dari rekomendasi berlaku mulai bulan setelah masa evaluasi selesai, walaupun Admin baru menetapkannya belakangan, sehingga poin Sales di bulan itu tidak hilang.',
+            'Tabel Poin Sales bisa diurutkan menurut nama, kategori, poin, capaian, atau pita.',
+            'Menu Analisis di samping tidak lagi menutup sendiri saat membuka halaman Poin Sales.',
+        ],
+    ],
+    [
         'version' => '1.15.0',
         'date' => '2026-12-01',
         'notify' => true,
