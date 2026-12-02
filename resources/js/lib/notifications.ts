@@ -41,6 +41,8 @@ export function kindLabel(kind: unknown): string {
         case 'stagnant':
         case 'stagnant_summary':
             return 'Stagnan';
+        case 'sales_recommendation':
+            return 'Kategori Sales';
         case 'release':
             return 'Rilis';
         default:

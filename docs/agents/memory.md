@@ -3,11 +3,16 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.78 |
+| Versi | v1.79 |
 | Diperbarui | 2 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 2 Desember 2026 — notifikasi rekomendasi kategori
+
+- Branch `feat/sales-recommendation-notification`. Command `notifications:sales-recommendations` (harian 00:10 WIB) mengirim notifikasi database `SalesRecommendationsSummary` (`kind` `sales_recommendation`, label "Kategori Sales") bila ada rekomendasi naik/turun/keluar yang belum pernah dilaporkan. Penerima: Admin dan Branch Manager untuk semua Sales dealer, Supervisor hanya untuk Sales di timnya saat ini. Admin ditautkan ke Kategori & Poin Sales, yang lain ke Poin Sales bulan akhir masa.
+- Dedup per penerima memakai `data.keys` (`<user_id>|<period_end>`) dari notifikasi sebelumnya; karena notifikasi dipangkas setelah 90 hari, rekomendasi yang masih menunggu selama itu dilaporkan lagi sebagai pengingat. Run pertama setelah deploy melaporkan semua rekomendasi yang sedang menunggu. Tanpa migration; setelah deploy cek `schedule:list` di VPS.
 
 ## Pembaruan 2 Desember 2026 — penerapan kategori yang terlambat (v1.16.0)
 
@@ -16,7 +21,7 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 - Rilis v1.16.0, 2 Desember 2026 (#200–#202, entri rilis PR #203, `b10fac3`): backup production (`aina-20261202-105035.dump`), tanpa migration, deploy sukses, 17 pengguna diberi tahu. Sesudahnya: tidak ada migration tertunda, `aina-queue` dan `aina-scheduler` aktif, `/up` dan `/login` 200. Halaman Kategori & Poin Sales setelah login di production belum dilihat di browser.
 - Bukti: Pest penuh lulus (839 tes, 836 lulus, 3 skip), Pint, `pnpm run check` dan `tsc` bersih, CI PR dan `main` hijau. Skrip `tests/Browser/sales-point-settings.js` diperbarui (`apply_month`) tetapi suite browser belum dijalankan lokal.
 - Kebersihan repo: worktree `aina-sms-evaluation` dan branch lokal yang sudah merged dihapus; hanya `main` tersisa. File untracked `.claude/`, `docs/promo/`, `scripts/`, `skills-lock.json` di checkout utama milik pemilik dan sengaja tidak disentuh.
-- Belum: notifikasi atau pengingat ke Admin saat rekomendasi baru muncul belum diperiksa.
+- Notifikasi rekomendasi baru: lihat pembaruan di atas.
 
 ## Pembaruan 1 Desember 2026 — Evaluasi kategori Sales
 
