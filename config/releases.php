@@ -4,6 +4,17 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.17.0',
+        'date' => '2026-12-02',
+        'notify' => true,
+        'summary' => 'Versi baru: halaman Poin Saya kini lebih jelas untuk Sales, dan Admin, Branch Manager, serta Supervisor diberi tahu saat ada rekomendasi kategori Sales.',
+        'items' => [
+            'Sales melihat Poin Saya sebagai kartu: poin bulan ini dibanding target, garis pita 100%, 110%, dan 120%, serta berapa poin lagi untuk pita berikutnya.',
+            'Progres masa evaluasi, poin per bulan, dan daftar DO bulan itu langsung terlihat tanpa perlu diklik.',
+            'Admin, Branch Manager, dan Supervisor mendapat notifikasi di lonceng saat ada rekomendasi naik, turun, atau keluar untuk Sales, supaya kategori tidak lupa ditetapkan.',
+        ],
+    ],
+    [
         'version' => '1.16.0',
         'date' => '2026-12-02',
         'notify' => true,
