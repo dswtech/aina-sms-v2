@@ -39,7 +39,7 @@ class NotifySalesRecommendations extends Command
                 ->whereIn('role', [UserRole::Admin, UserRole::BranchManager, UserRole::Supervisor])->get();
             foreach ($recipients as $user) {
                 $scope = $user->role === UserRole::Supervisor ? $pending->only($this->teamSales($user)) : $pending;
-                $new = $scope->reject(fn (string $key): bool => $known->get($user->id)?->has($key) ?? false)->values()->all();
+                $new = array_values($scope->reject(fn (string $key): bool => $known->get($user->id)?->has($key) ?? false)->all());
                 if ($new !== []) {
                     Notification::sendNow($user, new SalesRecommendationsSummary($new, $user->role === UserRole::Admin), ['database']);
                 }
@@ -49,10 +49,10 @@ class NotifySalesRecommendations extends Command
         return self::SUCCESS;
     }
 
-    /** @return list<int> Sales currently in the Supervisor's teams, the same scope as the Poin Sales page */
+    /** @return array<int, int> Sales currently in the Supervisor's teams, the same scope as the Poin Sales page */
     private function teamSales(User $supervisor): array
     {
-        return TeamMembership::query()->whereIn('team_id', Team::query()->visibleTo($supervisor)->select('id'))
-            ->whereNull('ended_at')->where('role', UserRole::Sales)->pluck('user_id')->all();
+        return array_map(intval(...), TeamMembership::query()->whereIn('team_id', Team::query()->visibleTo($supervisor)->select('id'))
+            ->whereNull('ended_at')->where('role', UserRole::Sales)->pluck('user_id')->all());
     }
 }

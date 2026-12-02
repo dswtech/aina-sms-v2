@@ -6,7 +6,7 @@ use Illuminate\Notifications\Notification;
 
 class SalesRecommendationsSummary extends Notification
 {
-    /** @param  list<string>  $keys  "<user_id>|<period_end>" of each newly reported recommendation */
+    /** @param  non-empty-list<string>  $keys  "<user_id>|<period_end>" of each newly reported recommendation */
     public function __construct(public readonly array $keys, public readonly bool $canAssign) {}
 
     /** @return list<string> */
