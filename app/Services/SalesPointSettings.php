@@ -75,7 +75,7 @@ final class SalesPointSettings
             ])->validate();
             $first = ! SalesCategoryAssignment::where('user_id', $v['user_id'])->exists();
             $floor = $first ? self::FIRST_MONTH : self::currentMonth();
-            if ($v['effective_month'] < $floor) {
+            if ($v['effective_month'] < $floor && ! self::appliesPending($actor, $v)) {
                 throw ValidationException::withMessages(['effective_month' => $first
                     ? 'Kategori pertama paling awal mulai November 2026.' : 'Bulan mulai tidak boleh sebelum bulan berjalan.']);
             }
@@ -91,6 +91,14 @@ final class SalesPointSettings
             AuditRecorder::record($actor, 'sales_points.category_assigned', $actor, $before === null ? [] : ['category' => $before],
                 ['category' => $v['category']], ['user_id' => (int) $v['user_id'], 'effective_month' => $v['effective_month']]);
         });
+    }
+
+    /** @param array<string, mixed> $v validated assignment */
+    private static function appliesPending(User $actor, array $v): bool
+    {
+        $r = SalesEvaluation::pending($actor->dealer_id, [(int) $v['user_id']])[0] ?? null;
+
+        return $r !== null && $r['latest_action']['to'] === $v['category'] && $r['apply_month'] === $v['effective_month'];
     }
 
     public function deleteCategory(User $actor, int $id): void

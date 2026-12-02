@@ -142,12 +142,15 @@ final class SalesEvaluation
 
     /**
      * Active Sales whose latest promote/demote/out recommendation still waits for the Admin, as of the last complete month.
+     * apply_month is the month right after the period ended, so a late Admin does not leave a gap in the new category.
      *
+     * @param  array<int, int>|null  $userIds  null = every Sales of the dealer
      * @return array<int, array<string, mixed>>
      */
-    public static function pending(int $dealerId): array
+    public static function pending(int $dealerId, ?array $userIds = null): array
     {
-        $users = User::query()->where('dealer_id', $dealerId)->where('is_active', true)->where('role', UserRole::Sales)->orderBy('name')->get(['id', 'name']);
+        $users = User::query()->where('dealer_id', $dealerId)->where('is_active', true)->where('role', UserRole::Sales)
+            ->when($userIds !== null, fn ($q) => $q->whereIn('id', $userIds))->orderBy('name')->get(['id', 'name']);
         $results = self::forUsers($dealerId, $users->modelKeys(), now('Asia/Jakarta')->subMonthNoOverflow()->format('Y-m'));
 
         // an assignment after the period ended means the Admin already acted, even when it starts this month (beyond asOf)
@@ -156,7 +159,8 @@ final class SalesEvaluation
 
         return $users->filter(fn (User $u): bool => isset($results[$u->id]['latest_action'])
             && substr((string) $latest[$u->id], 0, 7) <= $results[$u->id]['latest_action']['period_end'])
-            ->map(fn (User $u): array => ['user_id' => $u->id, 'name' => $u->name] + $results[$u->id])->values()->all();
+            ->map(fn (User $u): array => ['user_id' => $u->id, 'name' => $u->name, 'apply_month' => self::shift($results[$u->id]['latest_action']['period_end'], 1)]
+                + $results[$u->id])->values()->all();
     }
 
     /**

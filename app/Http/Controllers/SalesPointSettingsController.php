@@ -62,7 +62,8 @@ class SalesPointSettingsController extends Controller
         return array_map(function (array $r) use ($actor): array {
             $ended = SalesEvaluation::forUsers($actor->dealer_id, [$r['user_id']], $r['latest_action']['period_end'])[$r['user_id']];
 
-            return ['user_id' => $r['user_id'], 'name' => $r['name'], 'category' => $r['category'], 'latest_action' => $r['latest_action'], 'period' => ($ended ?? $r)['period']];
+            return ['user_id' => $r['user_id'], 'name' => $r['name'], 'category' => $r['category'], 'latest_action' => $r['latest_action'],
+                'apply_month' => $r['apply_month'], 'period' => ($ended ?? $r)['period']];
         }, SalesEvaluation::pending($actor->dealer_id));
     }
 
@@ -82,7 +83,7 @@ class SalesPointSettingsController extends Controller
         return $sales->filter(fn (User $u): bool => $u->is_active || ($deactivated[$u->public_id] ?? '') >= $current)->values();
     }
 
-    /** Applies every pending promote/demote recommendation from the current month; "out" needs a deactivation instead. */
+    /** Applies every pending promote/demote recommendation from the month after its period; "out" needs a deactivation instead. */
     public function approveAll(Request $request, SalesPointSettings $settings): RedirectResponse
     {
         $actor = $this->actor($request);
@@ -90,7 +91,7 @@ class SalesPointSettingsController extends Controller
             foreach (SalesEvaluation::pending($actor->dealer_id) as $r) {
                 if ($r['latest_action']['to'] !== null) {
                     $settings->assignCategory($actor, ['user_id' => $r['user_id'], 'category' => $r['latest_action']['to'],
-                        'effective_month' => SalesPointSettings::currentMonth()]);
+                        'effective_month' => $r['apply_month']]);
                 }
             }
         });
