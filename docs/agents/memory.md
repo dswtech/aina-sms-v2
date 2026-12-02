@@ -3,11 +3,20 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.79 |
+| Versi | v1.80 |
 | Diperbarui | 2 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 2 Desember 2026 — tampilan Poin Saya dan rilis v1.17.0
+
+- PR #206 (`70c1bd5`): `/sales-points` untuk role `sales` tidak lagi memakai tabel. Isinya kartu poin bulan ini (kategori, poin vs target, persen, unit, pita) dengan meter bergaris 100/110/120% dan teks "Kurang N poin untuk ≥ X%" atau "Pita tertinggi tercapai.", kartu Masa evaluasi (meter evaluasi, poin per bulan, catatan DO lintas tim), dan kartu DO bulan ini yang langsung terbuka. Tabel Supervisor, Branch Manager, dan Admin tidak berubah; backend tidak berubah. Requirement tetap [PNT-04](PRD.md).
+- `EvaluationProgress` dipindah dari `dashboard.tsx` ke `resources/js/components/sales-evaluation-progress.tsx` dan dipakai bersama Beranda dan Poin Saya. Di bawah `sm` label 110% di meter disembunyikan karena bertumpuk; garisnya tetap.
+- `tests/Browser/sales-points.js` kini juga menguji role Sales di 1280px dan 390px (tanpa tabel, meter, DO dan poin per bulan tanpa klik, tanpa scroll samping).
+- Rilis v1.17.0, 2 Desember 2026 (#205, #206, entri rilis PR #207, `f57c66d`): backup production (`aina-20261202-233554.dump`), tanpa migration, deploy sukses, 17 pengguna diberi tahu. Sesudahnya: tidak ada migration tertunda, `schedule:list` menampilkan `notifications:sales-recommendations` (17:10 UTC = 00:10 WIB), `/up` dan `/login` 200, halaman login menampilkan 1.17.0.
+- Bukti: `vp check` file yang diubah dan `tsc` bersih, Pest `SalesPoints` 61 lulus, `sales-points.js` dan `dashboard-layout.js` lulus lokal, CI PR dan `main` hijau. Mode gelap diperiksa lewat screenshot desktop dan 390px.
+- Belum: Poin Saya dengan login Sales asli (lokal maupun production) dan tampilan notifikasi rekomendasi di lonceng setelah run pertama command harian.
 
 ## Pembaruan 2 Desember 2026 — notifikasi rekomendasi kategori
 
