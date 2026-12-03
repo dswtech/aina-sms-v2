@@ -164,6 +164,9 @@ export default function TransactionsIndex({
     const [dateFrom, setDateFrom] = useState(filters.date_from ?? '');
     const [dateTo, setDateTo] = useState(filters.date_to ?? '');
     const [source, setSource] = useState(filters.source ?? '');
+    const [closingMonth, setClosingMonth] = useState(
+        filters.closing_month ?? '',
+    );
     // Back/Forward changes the applied filters while the page state is preserved; follow them.
     useEffect(() => {
         setSearch(filters.search);
@@ -171,6 +174,7 @@ export default function TransactionsIndex({
         setDateFrom(filters.date_from ?? '');
         setDateTo(filters.date_to ?? '');
         setSource(filters.source ?? '');
+        setClosingMonth(filters.closing_month ?? '');
         setSalesId(filters.sales_id ? String(filters.sales_id) : '');
         setCustomerName(filters.customer_name ?? '');
         setSupervisorId(
@@ -195,6 +199,23 @@ export default function TransactionsIndex({
     const [sourceChannel, setSourceChannel] = useState(
         filters.source_channel ?? '',
     );
+    // Current Jakarta month plus the next 11, and any month already chosen via a link.
+    const closingMonthOptions = (() => {
+        const [year, month] = new Date()
+            .toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
+            .split('-')
+            .map(Number);
+        const months = Array.from({ length: 12 }, (_, i) => {
+            const date = new Date(Date.UTC(year, month - 1 + i, 1));
+
+            return date.toISOString().slice(0, 7);
+        });
+        if (closingMonth && closingMonth !== 'missing') {
+            months.push(closingMonth);
+        }
+
+        return [...new Set(months)].sort();
+    })();
     const [detailTarget, setDetailTarget] = useState<Transaction | null>(null);
     const [salesId, setSalesId] = useState(
         filters.sales_id ? String(filters.sales_id) : '',
@@ -222,8 +243,8 @@ export default function TransactionsIndex({
         region_code: regionCode || null,
         district_code: regionCode ? districtCode || null : null,
         source_channel: source === 'digital_ad' ? sourceChannel || null : null,
+        closing_month: closingMonth || null,
         // Set by a dashboard or Coaching link; tabs and Terapkan narrow it, Reset clears it.
-        closing_month: filters.closing_month ?? null,
         transaction: filters.transaction ?? null,
     };
     const failedQuery =
@@ -351,6 +372,7 @@ export default function TransactionsIndex({
         setRegionCode('');
         setDistrictCode('');
         setSourceChannel('');
+        setClosingMonth('');
         setDateFrom(next.date_from);
         setDateTo(next.date_to);
         visitTransactions({
@@ -498,6 +520,32 @@ export default function TransactionsIndex({
                                 {stages.map((item) => (
                                     <option key={item.value} value={item.value}>
                                         {item.label}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        </div>
+                        <div>
+                            <Label htmlFor="closing-month">
+                                Estimasi closing
+                            </Label>
+                            <NativeSelect
+                                id="closing-month"
+                                value={closingMonth}
+                                onChange={(event) => {
+                                    setClosingMonth(event.target.value);
+                                    // The closing view spans forecast months, not the stage-date window.
+                                    if (event.target.value) {
+                                        setDateFrom('');
+                                        setDateTo('');
+                                    }
+                                }}
+                                className="mt-1.5"
+                            >
+                                <option value="">Semua bulan</option>
+                                <option value="missing">Belum diisi</option>
+                                {closingMonthOptions.map((value) => (
+                                    <option key={value} value={value}>
+                                        {formatMonth(`${value}-01`)}
                                     </option>
                                 ))}
                             </NativeSelect>
