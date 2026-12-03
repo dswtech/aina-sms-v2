@@ -4,6 +4,16 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.18.0',
+        'date' => '2026-12-03',
+        'notify' => true,
+        'summary' => 'Versi baru: daftar Transaksi kini bisa disaring menurut bulan estimasi closing.',
+        'items' => [
+            'Panel filter Transaksi punya pilihan Estimasi closing: semua bulan, belum diisi, atau bulan tertentu dari bulan ini sampai 11 bulan ke depan.',
+            'Pilih "Belum diisi" untuk menemukan transaksi yang estimasi closing-nya masih kosong.',
+        ],
+    ],
+    [
         'version' => '1.17.0',
         'date' => '2026-12-02',
         'notify' => true,
