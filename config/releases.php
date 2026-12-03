@@ -4,6 +4,15 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.18.1',
+        'date' => '2026-12-03',
+        'notify' => false,
+        'summary' => '',
+        'items' => [
+            'Di halaman Target, Admin tidak lagi melihat tulisan "Belum ditetapkan" pada kartu Asal forecast padahal target tim sudah ada; kotak Target dan Gap ke forecast kini tidak ditampilkan untuk Admin.',
+        ],
+    ],
+    [
         'version' => '1.18.0',
         'date' => '2026-12-03',
         'notify' => true,
