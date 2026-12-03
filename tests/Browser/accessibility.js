@@ -1990,6 +1990,41 @@ async function accessibility(page) {
             'Historical forecast must be unavailable',
         );
     });
+    await test('Admin forecast card hides the management target instead of calling it unset', async () => {
+        await page.setViewportSize({ width: 1440, height: 1000 });
+        const stages = [
+            { stage: 'prospect', count: 1, weight: 0.25, units: 0.25 },
+        ];
+        for (const role of ['supervisor', 'admin']) {
+            await load(
+                'targets/index',
+                {
+                    ...reportProps,
+                    auth: { user: { ...user, role } },
+                    dashboard: {
+                        ...reporting,
+                        forecastStages: stages,
+                        // The backend withholds the management target from Admin (ORG-06).
+                        ...(role === 'admin'
+                            ? { targetUnits: null, forecastGapUnits: null }
+                            : {}),
+                    },
+                },
+                '/targets',
+            );
+            const card = page.getByRole('region', { name: 'Asal forecast' });
+            const terms = await card.locator('dt').allInnerTexts();
+            const expected = role === 'admin' ? 3 : 5;
+            assert(
+                terms.length === expected,
+                `${role}: forecast card should show ${expected} tiles, got ${terms.join(', ')}`,
+            );
+            assert(
+                (await card.getByText('Belum ditetapkan').count()) === 0,
+                `${role}: forecast card must not claim the target is unset`,
+            );
+        }
+    });
     await test('monthly target plan sends one atomic write and exposes keyboard-accessible errors', async () => {
         await page.setViewportSize({ width: 390, height: 1000 });
         await load(

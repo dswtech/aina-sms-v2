@@ -215,16 +215,21 @@ export function ForecastBreakdown({
 }: {
     dashboard: ReportingProps['dashboard'];
 }) {
+    const role = usePage().props.auth.user.role;
     if (!d.forecastStages || d.forecastUnits === null) {
         return null;
     }
+    // Admin never receives the management target (ORG-06), so null here is hidden, not "not set".
+    const showManagement = role !== 'admin';
     const pipeline = d.forecastStages.reduce((sum, s) => sum + s.units, 0);
     const tiles = [
-        ['Target', amount(d.targetUnits)],
+        ...(showManagement ? [['Target', amount(d.targetUnits)]] : []),
         ['Realisasi', amount(d.realizationUnits)],
         ['+ Pipeline berbobot', amount(Math.round(pipeline * 100) / 100)],
         ['= Forecast (estimasi)', amount(d.forecastUnits)],
-        ['Gap ke forecast', amount(d.forecastGapUnits, '—')],
+        ...(showManagement
+            ? [['Gap ke forecast', amount(d.forecastGapUnits, '—')]]
+            : []),
     ];
     return (
         <section
@@ -243,7 +248,9 @@ export function ForecastBreakdown({
                     dikalikan bobot peluang tahapnya.
                 </p>
             </div>
-            <dl className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-3 lg:grid-cols-5">
+            <dl
+                className={`grid grid-cols-2 gap-4 p-5 sm:grid-cols-3 ${showManagement ? 'lg:grid-cols-5' : ''}`}
+            >
                 {tiles.map(([label, value]) => (
                     <div
                         key={label}
