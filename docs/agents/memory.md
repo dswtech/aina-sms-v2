@@ -3,11 +3,19 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.81 |
+| Versi | v1.82 |
 | Diperbarui | 3 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 3 Desember 2026 — label target Admin di kartu forecast dan rilis v1.18.1
+
+- PR #212 (`288e970`): di `/targets`, Admin melihat "Belum ditetapkan" pada kotak Target kartu **Asal forecast** padahal Supervisor melihat target tim. Ini bukan masalah data: `TeamPerformance::build` sengaja tidak mengirim target management ke Admin (`$canViewManagementTarget` hanya Supervisor dan Branch Manager, ORG-06), lalu `amount(null)` menampilkannya sebagai "Belum ditetapkan". `ForecastBreakdown` di `resources/js/components/team-performance.tsx` kini menyembunyikan kotak Target dan Gap ke forecast untuk Admin, sama seperti kolom target di `PerformanceTable`; grid tidak dipaksa 5 kolom saat tersisa 3 kotak. Backend tidak berubah; Supervisor dan Branch Manager tidak terpengaruh.
+- Rilis v1.18.1, 3 Desember 2026 (#212, entri rilis PR #213, `afc6b7d`): backup production (`aina-20261203-130711.dump`), tanpa migration, deploy sukses. Sesudahnya: `current` menunjuk rilis `afc6b7d`, tidak ada migration tertunda, `aina-queue` dan `aina-scheduler` aktif, `/up` dan `/login` 200.
+- Entri v1.18.1 keliru memakai `notify` false (meniru patch 1.5.x), sehingga tidak ada notifikasi lonceng. Pemilik produk memutuskan membiarkannya. Aturan ke depan: `notify` true bila ada perubahan yang dirasakan pengguna, walau hanya satu role, sesuai `docs/operations/release-log.md`.
+- Bukti: `vp check` pada file yang diubah, `tsc --noEmit`, dan `pnpm run build` bersih; runner browser terisolasi untuk `accessibility.js` (23/23, termasuk tes baru kartu forecast Admin vs Supervisor), `target-forecast-breakdown.js`, dan `target-role-metrics.js` lulus; Pest `--filter=Release` 26/26; CI PR dan `main` hijau.
+- Belum: tampilan `/targets` sebagai Admin belum dicek langsung di production.
 
 ## Pembaruan 3 Desember 2026 — filter estimasi closing dan rilis v1.18.0
 
