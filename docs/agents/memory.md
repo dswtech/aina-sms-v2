@@ -3,11 +3,18 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.80 |
-| Diperbarui | 2 Desember 2026 |
+| Versi | v1.81 |
+| Diperbarui | 3 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 3 Desember 2026 — filter estimasi closing dan rilis v1.18.0
+
+- PR #209 (`23dd531`): panel filter `/transactions` mendapat dropdown **Estimasi closing** (Semua bulan, Belum diisi, bulan berjalan + 11 bulan ke depan) yang mengirim parameter `closing_month` (`YYYY-MM` atau `missing`) yang sudah didukung backend. Memilih bulan mengosongkan rentang tanggal tahap agar tidak bentrok dengan default "bulan ini"; Reset ikut membersihkan. Hanya `resources/js/pages/transactions/index.tsx` yang berubah. Estimasi kosong tetap kekurangan data sesuai [FCT-01](PRD.md).
+- Rilis v1.18.0, 3 Desember 2026 (#209, entri rilis PR #210, `a1d0b00`): backup production (`aina-20261203-115619.dump`), tanpa migration, deploy sukses, 17 pengguna diberi tahu. Sesudahnya: tidak ada migration tertunda, `aina-queue` dan `aina-scheduler` aktif, `/up` dan `/login` 200.
+- Bukti: `tsc --noEmit` bersih, `pnpm run test:frontend` 79/79 lulus, CI PR dan `main` hijau. Test PHP dan browser tidak dijalankan lokal (PHP lokal 8.2, dependensi butuh 8.4).
+- Belum: filter Estimasi closing dicoba langsung di production, dan belum ada test browser untuk filter ini.
 
 ## Pembaruan 2 Desember 2026 — tampilan Poin Saya dan rilis v1.17.0
 
