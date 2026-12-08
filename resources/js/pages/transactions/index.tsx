@@ -18,6 +18,7 @@ import {
     type Area,
     CHANNEL_LABELS,
     areaLabel,
+    closingMonthOptions as buildClosingMonthOptions,
     closingMonthStale,
     formatDate,
     sourceLabel,
@@ -199,23 +200,8 @@ export default function TransactionsIndex({
     const [sourceChannel, setSourceChannel] = useState(
         filters.source_channel ?? '',
     );
-    // Current Jakarta month plus the next 11, and any month already chosen via a link.
-    const closingMonthOptions = (() => {
-        const [year, month] = new Date()
-            .toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
-            .split('-')
-            .map(Number);
-        const months = Array.from({ length: 12 }, (_, i) => {
-            const date = new Date(Date.UTC(year, month - 1 + i, 1));
-
-            return date.toISOString().slice(0, 7);
-        });
-        if (closingMonth && closingMonth !== 'missing') {
-            months.push(closingMonth);
-        }
-
-        return [...new Set(months)].sort();
-    })();
+    // 3 past months, current Jakarta month, and 6 future months, plus any month already chosen via a link.
+    const closingMonthOptions = buildClosingMonthOptions(closingMonth);
     const [detailTarget, setDetailTarget] = useState<Transaction | null>(null);
     const [salesId, setSalesId] = useState(
         filters.sales_id ? String(filters.sales_id) : '',

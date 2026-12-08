@@ -506,3 +506,19 @@ it('gives each Sales row the category in force for the period, and none to team 
         ->has('dashboard.teams.0')
         ->missing('dashboard.teams.0.category'));
 });
+
+it('filters open transactions by a past closing_month and excludes closed deals', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 10:00:00', 'Asia/Jakarta'));
+    $f = g02Fixture();
+    $openPast = g02Deal($f, ['expected_closing_month' => '2026-10-01']);
+    g02Deal($f, ['expected_closing_month' => '2026-10-01', 'current_stage' => PipelineStage::Do]);
+    g02Deal($f, ['expected_closing_month' => '2026-10-01', 'current_stage' => PipelineStage::Lost]);
+    g02Deal($f, ['expected_closing_month' => '2026-12-01']);
+
+    $this->actingAs($f['supervisor'])
+        ->get('/transactions?closing_month=2026-10&date_from=&date_to=')
+        ->assertInertia(fn (Assert $p) => $p
+            ->has('transactions.data', 1)
+            ->where('transactions.data.0.public_id', $openPast->public_id)
+            ->where('filters.closing_month', '2026-10'));
+});
