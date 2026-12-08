@@ -3,11 +3,19 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.82 |
-| Diperbarui | 3 Desember 2026 |
+| Versi | v1.83 |
+| Diperbarui | 8 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 8 Desember 2026 — rentang bulan filter estimasi closing
+
+- Branch `feat/closing-month-filter-range`, desain [spec](../superpowers/specs/2026-12-08-closing-month-filter-range-design.md) dan [rencana](../superpowers/plans/2026-12-08-closing-month-filter-range.md).
+- Dropdown **Estimasi closing** di `resources/js/pages/transactions/index.tsx` kini memakai helper murni `closingMonthOptions` di `resources/js/lib/transaction-labels.ts` untuk menampilkan **3 bulan ke belakang, bulan berjalan, dan 6 bulan ke depan** (`Asia/Jakarta`, total 10 bulan, ditambah bulan URL di luar rentang). Tujuannya agar transaksi aktif yang estimasi closing-nya terlewat mudah ditemukan dan diperbarui.
+- Backend (`DealTransaction::scopeClosingIn`, `TransactionController::filtered`) dan `TeamPerformance` tidak berubah; realisasi DO, target, gap, dan laporan Analisis bulan sebelumnya tidak terpengaruh (hanya `stageCounts` tahap aktif pada dashboard bulan lampau yang membaca `expected_closing_month`).
+- Bukti: `pnpm run test:frontend` 82/82 lulus (termasuk 3 unit test baru di `tests/Frontend/closing-month-options.test.mjs`), `pnpm run types:check` dan `pnpm run check` bersih, `php artisan test --filter=TeamPerformanceTest` 27/27 lulus (515 assertions, termasuk test filter `closing_month` bulan lampau).
+- Belum: pemeriksaan visual browser langsung pada `/transactions` dan suite Pest penuh.
 
 ## Pembaruan 3 Desember 2026 — label target Admin di kartu forecast dan rilis v1.18.1
 
