@@ -41,6 +41,27 @@ export const closingMonthStale = (
             month: '2-digit',
         }).format(now);
 
+/** 3 past months, current Jakarta month, and 6 future months, plus any non-'missing' URL selection. */
+export const closingMonthOptions = (
+    selected = '',
+    now: Date = new Date(),
+): string[] => {
+    const [year, month] = now
+        .toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
+        .split('-')
+        .map(Number);
+    const months = Array.from({ length: 10 }, (_, idx) => {
+        const date = new Date(Date.UTC(year, month - 1 + (idx - 3), 1));
+
+        return date.toISOString().slice(0, 7);
+    });
+    if (selected && selected !== 'missing') {
+        months.push(selected);
+    }
+
+    return [...new Set(months)].sort();
+};
+
 export const formatDate = (value: string | null) =>
     value
         ? new Date(value).toLocaleDateString('id-ID', {
