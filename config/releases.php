@@ -4,6 +4,15 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.18.2',
+        'date' => '2026-12-08',
+        'notify' => false,
+        'summary' => '',
+        'items' => [
+            'Tombol halaman sebelumnya dan berikutnya di daftar Transaksi dan Pelanggan kini tampil dalam bahasa Indonesia ("Sebelumnya" dan "Berikutnya").',
+        ],
+    ],
+    [
         'version' => '1.18.1',
         'date' => '2026-12-03',
         'notify' => false,
