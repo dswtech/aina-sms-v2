@@ -136,3 +136,12 @@ it('narrows the list and the export to one visible transaction', function () {
     expect($csv)->toContain('Dituju')->not->toContain('Lain;');
     $this->get('/transactions?transaction=bukan-uuid')->assertSessionHasErrors('transaction');
 });
+
+it('renders Indonesian pagination labels when locale is id', function () {
+    app()->setLocale('id');
+    $sales = User::factory()->sales()->create();
+
+    $this->actingAs($sales)->get('/transactions')->assertInertia(fn (Assert $page) => $page
+        ->where('transactions.links.0.label', '&laquo; Sebelumnya')
+        ->where('transactions.links.2.label', 'Berikutnya &raquo;'));
+});
