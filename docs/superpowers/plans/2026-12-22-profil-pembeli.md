@@ -59,9 +59,9 @@ Semua baris selalu ada walau nol, urutan tetap:
 | payment | `cash` Cash, `credit` Kredit, `unknown` Belum ditentukan |
 | ownership | `first_buyer` First Buyer, `additional` Additional, `trade_in` Trade In, `unknown` Belum diisi |
 
-- [ ] **Step 1: Tambah ANL-10 ke PRD**
+- [ ] **Step 1: Tambah ANL-11 ke PRD**
 
-`| ANL-10 | **Analisis menampilkan Profil Pembeli dari DO sah: umur saat DO, gender, cara bayar, dan kepemilikan, dengan filter periode dan model.** Hanya agregat; data kosong ditampilkan sebagai tidak diketahui. | S |`
+`| ANL-11 | **Analisis menampilkan Profil Pembeli dari DO sah: umur saat DO, gender, cara bayar, dan kepemilikan, dengan filter periode dan model.** Hanya agregat; data kosong ditampilkan sebagai tidak diketahui. | S |`
 
 - [ ] **Step 2: Tulis tes yang gagal**
 

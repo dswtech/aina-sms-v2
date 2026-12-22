@@ -168,7 +168,11 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
             if (!row.count || !chart.total) continue;
             const nextAngle = angle + (row.count / chart.total) * Math.PI * 2;
             context.beginPath();
-            context.strokeStyle = chartRowColor(chart.kind, row.id);
+            context.strokeStyle = chartRowColor(
+                chart.kind,
+                row.id,
+                chart.shape,
+            );
             context.arc(centerX, centerY, 152, angle, nextAngle);
             context.stroke();
             angle = nextAngle;
@@ -187,7 +191,7 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
         context.fillText(isBuyer ? 'DO' : 'transaksi', centerX, centerY + 46);
         chart.rows.forEach((row, index) => {
             const { y, lines } = legend[index];
-            context.fillStyle = chartRowColor(chart.kind, row.id);
+            context.fillStyle = chartRowColor(chart.kind, row.id, chart.shape);
             context.fillRect(556, y - 16, 12, 12);
             context.textAlign = 'left';
             context.fillStyle = ink;
@@ -238,7 +242,7 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
             context.fillStyle =
                 row.muted || row.id === 'unselected'
                     ? secondary
-                    : chartRowColor(chart.kind, row.id);
+                    : chartRowColor(chart.kind, row.id, chart.shape);
             context.fillRect(
                 padding,
                 row.barY,

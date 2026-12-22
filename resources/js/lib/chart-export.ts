@@ -355,11 +355,18 @@ const palette = [
     '#9a3412',
 ];
 
-export function chartRowColor(kind: ChartExportKind, id: string): string {
-    if (kind.startsWith('buyer'))
-        return id === 'unknown'
-            ? '#94a3b8'
-            : (ageShades[id] ?? palette[buyerIdColor[id] ?? 0]);
+export function chartRowColor(
+    kind: ChartExportKind,
+    id: string,
+    shape?: ChartExportData['shape'],
+): string {
+    if (kind.startsWith('buyer')) {
+        if (id === 'unknown') return '#94a3b8';
+        // The pale young shades vanish on the bar track, so only donuts use them.
+        if (kind === 'buyer-age')
+            return shape === 'donut' ? ageShades[id] : palette[0];
+        return palette[buyerIdColor[id] ?? 0];
+    }
     if (kind === 'financing')
         return (
             (

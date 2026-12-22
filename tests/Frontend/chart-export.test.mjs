@@ -294,7 +294,16 @@ test('buyer charts survive an empty period', () => {
 });
 
 test('buyer age slices get distinct colours', () => {
-    const colors = ageIds.slice(0, -1).map((id) => chartRowColor('buyer-age', id));
+    const colors = ageIds.slice(0, -1).map((id) => chartRowColor('buyer-age', id, 'donut'));
     assert.equal(new Set(colors).size, 9);
     assert.equal(chartRowColor('buyer-age', 'unknown'), '#94a3b8');
+});
+
+test('buyer age bars stay readable; only the donut uses age shades', () => {
+    const report = buyerReport(4, { lt20: 4 });
+    const bar = makeBuyerChartExports(buyerMeta, report, 'bar').age;
+    const donut = makeBuyerChartExports(buyerMeta, report, 'donut').age;
+    assert.equal(chartRowColor(bar.kind, 'lt20', bar.shape), '#1769e0');
+    assert.equal(chartRowColor(bar.kind, 'unknown', bar.shape), '#94a3b8');
+    assert.equal(chartRowColor(donut.kind, 'lt20', donut.shape), '#bfdbfe');
 });

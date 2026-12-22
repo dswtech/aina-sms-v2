@@ -1,7 +1,8 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ChartExportMenu } from '@/components/chart-export-menu';
 import { FilterPanel } from '@/components/filter-panel';
+import InputError from '@/components/input-error';
 import { BarRow } from '@/components/mapping-area/bar-row';
 import { MonthRangeFields } from '@/components/month-range-fields';
 import { Button } from '@/components/ui/button';
@@ -205,6 +206,7 @@ export function BuyerProfileReport({
     const [period, setPeriod] = useState(data.from);
     const [endPeriod, setEndPeriod] = useState(data.to);
     const [shape, setShape] = useState<Shape>('bar');
+    const { errors } = usePage().props;
     const visit = (from: string, to: string, model: string) =>
         router.get(
             '/analytics/buyer-profile',
@@ -254,9 +256,18 @@ export function BuyerProfileReport({
                         <NativeSelect
                             id="buyer-model"
                             value={data.model ?? ''}
-                            onChange={(event) =>
-                                visit(data.from, data.to, event.target.value)
-                            }
+                            onChange={(event) => {
+                                // Follow the months on screen; an invalid range keeps the applied one.
+                                const valid = !monthRangeError(
+                                    period,
+                                    endPeriod,
+                                );
+                                visit(
+                                    valid ? period : data.from,
+                                    valid ? endPeriod : data.to,
+                                    event.target.value,
+                                );
+                            }}
                         >
                             <option value="">Semua model</option>
                             {data.models.map((model) => (
@@ -267,6 +278,10 @@ export function BuyerProfileReport({
                         </NativeSelect>
                     </div>
                 </div>
+                <InputError
+                    className="mt-3"
+                    message={errors.to ?? errors.from}
+                />
             </FilterPanel>
 
             {data.total === 0 ? (
