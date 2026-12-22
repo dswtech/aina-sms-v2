@@ -279,17 +279,25 @@ class Customer extends Model
 
     /**
      * Fails with per-field Indonesian errors when the profile lacks what the target stage requires.
-     * Gender and address are due from Prospect, area and occupation from SPK (DO only follows SPK).
+     * Gender and address are due from Prospect, area and occupation from SPK. DO checks gender and occupation
+     * again, because older SPK deals predate the rule, and adds the birth date.
      */
     public function assertProfileFor(PipelineStage $stage): void
     {
         $errors = [];
-        if (in_array($stage, [PipelineStage::Prospect, PipelineStage::HotProspect, PipelineStage::Spk], true)) {
+        if (in_array($stage, [PipelineStage::Prospect, PipelineStage::HotProspect, PipelineStage::Spk, PipelineStage::Do], true)) {
             blank($this->gender) && $errors['customer.gender'] = 'Gender wajib diisi.';
+        }
+        if (in_array($stage, [PipelineStage::Prospect, PipelineStage::HotProspect, PipelineStage::Spk], true)) {
             blank($this->address) && $errors['customer.address'] = 'Alamat wajib diisi untuk tahap '.$stage->label().'.';
         }
+        if (in_array($stage, [PipelineStage::Spk, PipelineStage::Do], true)) {
+            blank($this->occupation) && $errors['customer.occupation'] = 'Pekerjaan wajib diisi untuk tahap '.$stage->label().'.';
+        }
+        if ($stage === PipelineStage::Do) {
+            blank($this->birth_date) && $errors['customer.birth_date'] = 'Tanggal lahir wajib diisi untuk tahap DO.';
+        }
         if ($stage === PipelineStage::Spk) {
-            blank($this->occupation) && $errors['customer.occupation'] = 'Pekerjaan wajib diisi untuk tahap SPK.';
             ! $this->hasArea() && $errors['customer.area.district_code'] = 'Kecamatan wajib diisi untuk tahap SPK.';
         }
         if ($errors !== []) {

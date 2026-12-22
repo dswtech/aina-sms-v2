@@ -88,7 +88,7 @@ export function CustomerProfileFields({
             {fields.includes('birth_date') && (
                 <Field
                     id={`${idPrefix}birth-date`}
-                    label="Tanggal lahir"
+                    label={mark('birth_date', 'Tanggal lahir')}
                     error={error('birth_date')}
                 >
                     <DatePicker

@@ -52,6 +52,7 @@ type Props = {
 const REQUIRED_AT = {
     gender: 'Prospect',
     address: 'Prospect',
+    birth_date: 'DO',
     occupation: 'SPK',
     area: 'SPK',
     vehicle: 'SPK',
@@ -369,7 +370,10 @@ export function DetailProperties({
                     <Row icon={Cake} label="Tanggal lahir">
                         <PropertyPicker
                             label="Tanggal lahir"
-                            display={detail.customer.birth_date ?? '-'}
+                            display={
+                                detail.customer.birth_date ??
+                                hint('birth_date', false)
+                            }
                             disabled={!canEditCustomer}
                             getStep={textStep('Tanggal lahir', 'date')}
                             onCommit={(chosen) =>

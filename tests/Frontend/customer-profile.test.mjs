@@ -19,7 +19,7 @@ test('required profile fields follow the stage', () => {
         'occupation',
         'area',
     ]);
-    assert.deepEqual(requiredProfileFields('do'), []);
+    assert.deepEqual(requiredProfileFields('do'), ['gender', 'birth_date', 'occupation']);
 });
 
 test('only fields the saved profile lacks are asked for', () => {
@@ -85,4 +85,8 @@ test('vehicle extras join colour and ownership, skipping empty parts', () => {
     );
     assert.equal(vehicleExtras({ vehicle_color: null, vehicle_ownership: 'first_buyer' }), 'First Buyer');
     assert.equal(vehicleExtras({ vehicle_color: null, vehicle_ownership: null }), '');
+});
+
+test('DO asks only for what the saved profile lacks', () => {
+    assert.deepEqual(missingProfileFields('do', { gender: 'L', occupation: 'farmer' }), ['birth_date']);
 });

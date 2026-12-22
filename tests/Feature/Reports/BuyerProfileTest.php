@@ -21,13 +21,15 @@ beforeEach(function () {
 
 function buyerDo($t, ?string $born = null, array $attrs = [], string $when = '2026-11-10 03:00:00', ?string $gender = 'L', array $options = []): DealTransaction
 {
-    $customer = Customer::factory()->create(['dealer_id' => $t->dealer->id, 'name' => 'Pembeli Rahasia', 'birth_date' => $born, 'gender' => $gender]);
+    $customer = Customer::factory()->create(['dealer_id' => $t->dealer->id, 'name' => 'Pembeli Rahasia']);
     $customer->assignTo($t->sales);
     $deal = DealTransaction::create(['dealer_id' => $t->dealer->id, 'customer_id' => $customer->id, 'sales_id' => $t->sales->id,
         'vehicle_model' => 'Avanza', 'vehicle_color' => 'Hitam', 'current_stage' => PipelineStage::Spk, 'financing_type' => 'cash',
         'region_code' => '32.73', 'district_code' => '32.73.05', ...$attrs]);
     $deal->transitionTo(PipelineStage::Do, $t->admin, 'Uji', ['vehicle_ownership' => 'first_buyer', 'po_confirmed' => true,
         'dp_confirmed' => true, 'unit_confirmed' => true, ...$options])->forceFill(['created_at' => $when])->save();
+    // Written after the DO: older DO may lack what a new one requires.
+    $customer->forceFill(['birth_date' => $born, 'gender' => $gender])->save();
 
     return $deal;
 }

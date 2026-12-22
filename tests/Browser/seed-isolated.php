@@ -94,3 +94,5 @@ foreach (['Fin Do' => 'credit', 'Fin Cash' => 'cash'] as $label => $type) {
     ]);
     $deal->transitionTo(PipelineStage::Do, $fixtureAdmin, null, ['vehicle_ownership' => 'first_buyer', 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true]);
 }
+// The next DO (do-workflow.js) must ask for it.
+$reportCustomer->update(['birth_date' => null]);

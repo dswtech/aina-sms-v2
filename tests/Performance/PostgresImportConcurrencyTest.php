@@ -76,11 +76,12 @@ it('serializes simultaneous PostgreSQL import commits and rejects replay or dupl
     expect(CsvImportBatch::query()->where('status', 'completed')->count())->toBe(2);
 
     $sales = User::query()->where('username', 'g13.sales')->sole();
+    Customer::query()->update(['birth_date' => '1990-05-01', 'gender' => 'L', 'occupation' => 'employee']);
     $deal = DealTransaction::create([
         'region_code' => '32.17', 'district_code' => '32.17.08',
         'dealer_id' => $dealer->id, 'sales_id' => $sales->id,
         'customer_id' => Customer::query()->firstOrFail()->id,
-        'vehicle_model' => 'Concurrent DO', 'current_stage' => 'spk',
+        'vehicle_model' => 'Concurrent DO', 'vehicle_color' => 'Hitam', 'financing_type' => 'cash', 'current_stage' => 'spk',
     ]);
     $workers = [];
     $db->beginTransaction();
@@ -124,7 +125,7 @@ it('serializes simultaneous PostgreSQL import commits and rejects replay or dupl
         $race = DealTransaction::create([
             'dealer_id' => $dealer->id, 'sales_id' => $sales->id,
             'customer_id' => Customer::query()->firstOrFail()->id,
-            'vehicle_model' => 'Edit versus DO', 'current_stage' => 'spk',
+            'vehicle_model' => 'Edit versus DO', 'vehicle_color' => 'Hitam', 'financing_type' => 'cash', 'current_stage' => 'spk',
             'region_code' => '32.17', 'district_code' => '32.17.08',
         ]);
         $workers = [];

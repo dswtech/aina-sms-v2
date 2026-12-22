@@ -81,13 +81,16 @@ export const draftFromProfile = (
 
 const hasArea = (p: ProfileDraft) => p.district !== '' || p.region === 'other';
 
-/** Mirrors Customer::assertProfileFor: gender and address from Prospect, area and occupation at SPK. */
+/** Mirrors Customer::assertProfileFor: gender and address from Prospect, area and occupation at SPK, buyer data at DO. */
 export function requiredProfileFields(stage: string): ProfileField[] {
     const fromProspect = ['prospect', 'hot_prospect', 'spk'].includes(stage);
 
     return [
         ...(fromProspect ? (['gender', 'address'] as const) : []),
         ...(stage === 'spk' ? (['occupation', 'area'] as const) : []),
+        ...(stage === 'do'
+            ? (['gender', 'birth_date', 'occupation'] as const)
+            : []),
     ];
 }
 
