@@ -3,11 +3,19 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.84 |
+| Versi | v1.85 |
 | Diperbarui | 22 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 22 Desember 2026 — rilis v1.19.0 dan patch data DO
+
+- Rilis [v1.19.0](https://github.com/dswtech/aina-sms-v2/releases/tag/v1.19.0) dari `a94596a` (#217, #218, #219, entri rilis #220), `notify` true, tanpa migration. Backup production `aina-20261222-145506.dump` dibuat sebelum rilis.
+- Sesudah deploy: `current` menunjuk rilis `a94596a`, `aina-queue` dan `aina-scheduler` aktif, `/up` dan `/login` 200, notifikasi rilis terkirim. Tampilan belum dicek dengan login di production.
+- Sebelum rilis, atas persetujuan pemilik dan tanpa backup database, empat DO tanpa pembiayaan (`deal_transactions.id` 82, 131, 144, 318) dipatch langsung di production: pembiayaan (82 dan 131 kredit TAF, asuransi kombinasi; 144 dan 318 cash), warna Putih pada 131 dan 144, serta `financing_snapshot` riwayat DO. Tanggal DO dan poin tidak berubah. Audit `transaction.metadata_updated` tanpa pelaku.
+- Nilai sebelum patch: pembiayaan, leasing, dan asuransi keempatnya kosong; warna 131 dan 144 kosong.
+- Sisa: 19 DO November–Desember masih kosong di warna atau Ownership. Field itu terkunci pada DO; Admin hanya bisa membatalkan DO pada bulan yang sama.
 
 ## Pembaruan 22 Desember 2026 — field wajib sebelum DO
 
