@@ -207,7 +207,6 @@ export default function TargetHistoryPage({ report }: { report: Report }) {
                             }}
                             from={report.from}
                             to={report.to}
-                            average={`${focused.average.achievement_percent === null ? '–' : percent(focused.average.achievement_percent)} (${averageLabel})`}
                             onReset={
                                 dealer && focused !== dealer
                                     ? () => setFocus(null)

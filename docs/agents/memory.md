@@ -3,7 +3,7 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.87 |
+| Versi | v1.88 |
 | Diperbarui | 22 Desember 2026 |
 | Status | Aktif |
 
@@ -11,13 +11,22 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 
 ## Pembaruan 22 Desember 2026 — data pembeli wajib saat DO dan grafik Pekerjaan
 
-- Versi pertama halaman Profil Pembeli sudah di `main` (PR #222, `6905d62`). Lanjutannya di branch `feat/require-buyer-data-at-do`, [desain](../superpowers/specs/2026-12-22-data-pembeli-wajib-do-design.md) dan [rencana](../superpowers/plans/2026-12-22-data-pembeli-wajib-do.md). Belum ada PR, belum dirilis, tanpa migration.
+- Versi pertama halaman Profil Pembeli sudah di `main` (PR #222, `6905d62`). Lanjutannya di branch `feat/require-buyer-data-at-do`, [desain](../superpowers/specs/2026-12-22-data-pembeli-wajib-do-design.md) dan [rencana](../superpowers/plans/2026-12-22-data-pembeli-wajib-do.md). PR #223, belum dirilis, tanpa migration.
 - `Customer::assertProfileFor` menolak DO bila tanggal lahir, gender, atau pekerjaan kosong; form tahap DO meminta yang kurang (cerminan: `requiredProfileFields`). Fixture tes yang mencatat DO perlu ketiganya; `CustomerFactory` sudah mengisinya.
 - Profil Pembeli ([ANL-11](PRD.md)) mendapat grafik Pekerjaan. Kategori kosong hilang; tiap grafik dihitung dari DO yang datanya terisi dan menulis "Berdasarkan X dari Y DO." selama ada yang kosong.
 - Bukti: Pest 850 lulus (3 dilewati), tes frontend, PHPStan, Pint, dan tsc bersih; `PostgresImportConcurrencyTest` lulus di cluster sementara; semua 29 skrip browser terisolasi lulus (dijalankan dalam empat bagian; `do-workflow.js` sekali gagal menunggu halaman login, lalu lulus empat kali berturut-turut).
 - Sesudah tinjauan: umur pembeli minimal 17 tahun (`Customer::isTooYoung`, cermin `latestBirthDate`), diperiksa saat tanggal lahir diisi dan saat DO; impor CSV tidak berubah. Manual 1.6.0 menulis versi aplikasi v1.20.0: samakan bila nomor rilisnya lain. Pest 852 lulus dan 29 skrip browser lulus.
-- `transactions-financing-roles.js` dulu gagal acak bila nama pelanggan fixture tidak mengandung huruf "a"; `seed-isolated.php` kini memakai nama tetap.
+- Skrip browser dulu gagal acak karena nama fixture acak ("Yunita" cocok dengan `/unit/`, inisial "DO" cocok dengan tahap, pencarian "a" tidak menemukan apa pun); `seed-isolated.php` kini memakai nama tetap. Tanda "Tersimpan" di detail transaksi tidak lagi dihapus timer dari simpan sebelumnya.
 - Belum: patch data DO lama, dikerjakan terpisah oleh pemilik; kolom yang perlu diisi ada di desain.
+
+## Pembaruan 22 Desember 2026 — grafik garis Riwayat Target
+
+- Branch `feat/target-trend-line`: grafik Riwayat Target ([DSH-08](PRD.md)) berubah dari batang menjadi garis dengan kotak persen per bulan, kolom Rata-rata, dan tombol benchmark. Hanya frontend (`target-trend-chart.tsx`, `target-trend.ts`); server, tabel, dan CSV tetap.
+- Kolom Rata-rata mencakup semua bulan selesai dalam rentang; kolom rata-rata di tabel tetap paling banyak tiga bulan selesai terakhir. Karena itu angka tiga bulan tidak lagi ditulis di subjudul grafik.
+- Bukti: 91 test frontend, 15 test `TargetHistoryTest`, `vp check`, TypeScript, dan build lulus; 29 script browser terisolasi lulus (`transactions-financing-roles.js` lulus pada ulangan setelah timeout). Tampilan 390px dan 1440px, tema terang dan gelap, 9 dan 24 bulan, serta unduhan PNG diperiksa dengan data sintetis. Pest penuh 848 lulus (3 dilewati).
+- Setelah audit: teks grafik minimal 11px di ponsel dan mengikuti Ukuran font, fokus pindah ke judul setelah "Kembali ke dealer", kolom Rata-rata menyebut jumlah bulan, dan PNG memuat legenda. Diuji ulang dengan test frontend serta script browser `target-reminder`, `accessibility`, dan `narrow-viewport-reflow`.
+- Setelah review: bulan mendatang hanya menampilkan target (tanpa titik realisasi, persen "–"), dan persen grafik dibulatkan ke bawah. Tabel dan CSV masih menulis 0 untuk bulan mendatang.
+- Belum: dicek dengan data sungguhan, entri log rilis, dan rilis production.
 
 ## Pembaruan 22 Desember 2026 — rilis v1.19.0 dan patch data DO
 
