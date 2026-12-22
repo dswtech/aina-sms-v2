@@ -12,6 +12,7 @@ async function targetReminder(page) {
     let role = 'supervisor';
     let userId = 'qa-spv-1';
     let rangeError = null;
+    let currentMonth = '2026-11';
     page.on('pageerror', (error) => errors.push(error.message));
     const assert = (value, message) => {
         if (!value) throw new Error(message);
@@ -81,7 +82,7 @@ async function targetReminder(page) {
             report: {
                 from: '2026-06',
                 to: '2026-11',
-                currentMonth: '2026-11',
+                currentMonth,
                 months,
                 averageMonths: ['2026-08', '2026-09', '2026-10'],
                 dealer:
@@ -189,11 +190,23 @@ async function targetReminder(page) {
             'supervisor chart starts on the first team',
         );
         const chart = page.getByRole('img', { name: /^Tren target/ });
-        assert((await chart.locator('[data-month]').count()) === 6, 'one bar per month');
+        assert((await chart.locator('[data-month]').count()) === 6, 'one point per month');
         assert(
             (await chart.locator('[data-target]').count()) === 4,
-            'months without a target draw no target line',
+            'months without a target draw no target point',
         );
+        assert(
+            /Rata-rata\s*30%\s*3 bulan/.test(await chart.locator('[data-average]').textContent()),
+            'the average column says how many finished months it covers',
+        );
+        // Benchmark is off until asked for, and can be hidden again.
+        const benchmarkLine = chart.locator('[data-benchmark]');
+        assert((await benchmarkLine.count()) === 0, 'benchmark starts hidden');
+        await page.getByRole('button', { name: 'Tampilkan benchmark' }).click();
+        // Attached, not visible: a flat line has no height.
+        await benchmarkLine.waitFor({ state: 'attached' });
+        await page.getByRole('button', { name: 'Sembunyikan benchmark' }).click();
+        await benchmarkLine.waitFor({ state: 'detached' });
         const focus = page.getByRole('button', {
             name: 'Tampilkan tren Tim Panjang Sekali QA 1 di grafik',
         });
@@ -205,6 +218,15 @@ async function targetReminder(page) {
         );
         const focusBox = await focus.boundingBox();
         assert(focusBox.width >= 44 && focusBox.height >= 44, 'chart button is 44px');
+        await page.getByRole('button', { name: 'Tampilkan benchmark' }).click();
+        await page.evaluate(() => {
+            window.pngTexts = [];
+            const draw = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+                window.pngTexts.push(text);
+                return draw.call(this, text, ...rest);
+            };
+        });
         for (const format of ['CSV', 'PNG']) {
             await page
                 .getByRole('button', { name: 'Unduh Tren target Tim Panjang Sekali QA 1' })
@@ -219,6 +241,10 @@ async function targetReminder(page) {
                 `${format} download is named after the row`,
             );
         }
+
+        const pngTexts = await page.evaluate(() => window.pngTexts);
+        for (const label of ['Realisasi DO', 'Target', 'Benchmark', 'Bulan berjalan'])
+            assert(pngTexts.includes(label), `PNG legend names ${label}`);
 
         // Dashboard: in the flow even on desktop, so it covers no numbers.
         await open('/dashboard');
@@ -238,6 +264,12 @@ async function targetReminder(page) {
         await page.setViewportSize({ width: 390, height: 844 });
         await open();
         await reminder.waitFor();
+        const phoneChart = page.getByRole('img', { name: /^Tren target/ });
+        const chartWidth = async () => (await phoneChart.boundingBox()).width;
+        assert((await chartWidth()) >= 720, 'phone chart scrolls at full label size');
+        await page.evaluate(() => (document.documentElement.style.fontSize = '19px'));
+        assert((await chartWidth()) >= 850, 'chart labels follow the font size setting');
+        await page.evaluate(() => (document.documentElement.style.fontSize = ''));
         const phoneCard = await reminder.boundingBox();
         const heading = await page
             .getByRole('heading', { level: 1 })
@@ -253,13 +285,10 @@ async function targetReminder(page) {
             'phone reminder is in the flow',
         );
         await noOverflow('phone');
-        assert(
-            (await page.getByRole('img', { name: /^Tren target/ }).boundingBox()).width >= 576,
-            'phone chart scrolls instead of shrinking its labels',
-        );
         for (const control of [
             page.getByRole('button', { name: 'Tutup pengingat target' }),
             page.getByRole('link', { name: 'Isi target' }),
+            page.getByRole('button', { name: 'Tampilkan benchmark' }),
         ]) {
             const box = await control.boundingBox();
             assert(box.width >= 44 && box.height >= 44, 'touch target is 44px');
@@ -309,6 +338,28 @@ async function targetReminder(page) {
             (await page.locator('#target-trend-title').innerText()) === 'Total dealer',
             'branch manager chart starts on the dealer',
         );
+        assert(
+            (await page.getByRole('button', { name: 'Tampilkan benchmark' }).count()) === 0,
+            'a row without a benchmark gets no benchmark button',
+        );
+        await focus.click();
+        await page.getByRole('button', { name: 'Kembali ke dealer' }).press('Enter');
+        assert(
+            await page
+                .locator('#target-trend-title')
+                .evaluate((node) => node === document.activeElement),
+            'focus lands on the chart title when the reset button goes away',
+        );
+        // A range may run past the current month: those months have a target but no sales yet.
+        currentMonth = '2026-09';
+        await open();
+        const future = page.locator('[data-month="2026-10"]');
+        assert(
+            /^Okt 26: belum berjalan · target 120Okt 26–$/.test(await future.textContent()) &&
+                (await future.locator('[data-target]').count()) === 1,
+            'a future month shows its target, not zero sales',
+        );
+        currentMonth = '2026-11';
         rangeError = 'Rentang maksimal 24 bulan.';
         await open();
         await page
