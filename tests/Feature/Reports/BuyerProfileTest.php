@@ -101,3 +101,9 @@ it('scopes to the actor, denies sales, and sends no customer data', function () 
         ->and(json_encode($all))->not->toContain('Rahasia')->not->toContain('1990-05-05');
     $this->actingAs($this->sales)->get('/analytics/buyer-profile')->assertForbidden();
 });
+
+it('keeps a chosen model on a period without any DO', function () {
+    $report = buyerReport($this, 'from=2026-01&to=2026-01&model=Agya');
+
+    expect($report['total'])->toBe(0)->and($report['models'])->toBe(['Agya']);
+});

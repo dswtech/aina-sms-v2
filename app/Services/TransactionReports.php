@@ -176,7 +176,7 @@ final class TransactionReports
 
         return [
             'from' => $from, 'to' => $to, 'model' => $model, 'total' => $rows->count(),
-            'models' => $all->map(fn (StageHistory $h): string => $h->dealTransaction->vehicle_model)
+            'models' => $all->toBase()->map(fn (StageHistory $h): string => $h->dealTransaction->vehicle_model)
                 ->when($model !== null, fn ($names) => $names->push($model))->unique()->sort()->values()->all(),
             'age' => $tally(['lt20' => '<20', '20-24' => '20–24', '25-29' => '25–29', '30-34' => '30–34', '35-39' => '35–39',
                 '40-44' => '40–44', '45-49' => '45–49', '50-55' => '50–55', 'gt55' => '>55', 'unknown' => 'Tidak diketahui'],

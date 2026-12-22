@@ -184,7 +184,7 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
         );
         context.fillStyle = secondary;
         context.font = font(22);
-        context.fillText('transaksi', centerX, centerY + 46);
+        context.fillText(isBuyer ? 'DO' : 'transaksi', centerX, centerY + 46);
         chart.rows.forEach((row, index) => {
             const { y, lines } = legend[index];
             context.fillStyle = chartRowColor(chart.kind, row.id);

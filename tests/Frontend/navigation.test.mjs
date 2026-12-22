@@ -17,6 +17,7 @@ test('analytics contains source/model and financing children for authorized role
                 'Sumber & Model',
                 'Pembiayaan',
                 'Mapping Area',
+                'Profil Pembeli',
                 'Capaian Sales',
                 'Poin Sales',
                 ...(role === 'admin' ? [] : ['Riwayat Target']),
@@ -41,17 +42,18 @@ test('exactly one analytics child is active despite report filters', () => {
         '/analytics/mapping-area',
         '/analytics/mapping-area?from=2026-10&to=2026-11',
         '/analytics/stage-achievement?from=2026-10&to=2026-11',
+        '/analytics/buyer-profile?from=2026-10&to=2026-11&model=Rush',
     ]) {
         assert.equal(isNavigationItemActive(group, url), true);
+        const active = [
+            '/analytics/financing',
+            '/analytics/mapping-area',
+            '/analytics/buyer-profile',
+            '/analytics/stage-achievement',
+        ].findIndex((path) => url.startsWith(path));
         assert.deepEqual(
             group.children.map((item) => isNavigationItemActive(item, url)),
-            url.includes('/analytics/financing')
-                ? [false, true, false, false, false]
-                : url.includes('/analytics/mapping-area')
-                  ? [false, false, true, false, false]
-                  : url.includes('/analytics/stage-achievement')
-                    ? [false, false, false, true, false]
-                    : [true, false, false, false, false],
+            group.children.map((_, index) => index === active + 1),
         );
     }
     assert.equal(isNavigationItemActive(group, '/customers'), false);
@@ -88,7 +90,7 @@ test('mobile more menu keeps nested analytics reachable even with a primary anal
             getMobileNavigation(role).more.find(
                 (item) => item.key === 'analytics',
             ).children.length,
-            role === 'admin' ? 5 : 6,
+            role === 'admin' ? 6 : 7,
         );
     }
 });
