@@ -45,6 +45,14 @@ class ReportController extends Controller
         return Inertia::render('analytics/mapping-area', ['report' => $reports->mappingArea($actor, $from, $to)]);
     }
 
+    public function buyerProfile(Request $request, TransactionReports $reports): Response
+    {
+        [$actor, $from, $to] = $this->range($request);
+        $model = $request->validate(['model' => ['nullable', 'string', 'max:255']])['model'] ?? null;
+
+        return Inertia::render('analytics/buyer-profile', ['report' => $reports->buyerProfile($actor, $from, $to, $model)]);
+    }
+
     public function stageAchievement(Request $request, StageAchievements $achievements): Response
     {
         [$actor, $from, $to] = $this->range($request);
