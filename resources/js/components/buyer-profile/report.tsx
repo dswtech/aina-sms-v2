@@ -92,11 +92,11 @@ function Donut({
         <div
             className={
                 ordered
-                    ? 'lg:flex lg:items-center lg:justify-center lg:gap-16'
+                    ? 'xl:flex xl:items-center xl:justify-center xl:gap-12'
                     : ''
             }
         >
-            <div className="flex justify-center py-5 lg:shrink-0">
+            <div className="flex justify-center py-5 xl:shrink-0">
                 <svg
                     viewBox="0 0 200 200"
                     role="img"
@@ -153,7 +153,7 @@ function Donut({
                     </text>
                 </svg>
             </div>
-            <dl className={`flex-1 space-y-2 ${ordered ? 'lg:max-w-md' : ''}`}>
+            <dl className={`flex-1 space-y-2 ${ordered ? 'xl:max-w-md' : ''}`}>
                 {rows.map((row, index) => (
                     <div
                         key={row.id}
@@ -204,7 +204,7 @@ function ChartCard({
     return (
         <section
             aria-label={title}
-            className="min-w-0 rounded-xl border bg-card p-5 sm:p-6"
+            className="flex min-w-0 flex-col rounded-xl border bg-card p-5 sm:p-6"
         >
             <div className="flex items-center justify-between gap-3">
                 <h2 className="font-semibold">{title}</h2>
@@ -385,7 +385,8 @@ export function BuyerProfileReport({
                         </div>
                     </div>
 
-                    <div className="space-y-6">
+                    {/* Paired by how many categories each chart has. */}
+                    <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                         <ChartCard
                             title="Umur pembeli"
                             rows={data.age}
@@ -400,29 +401,29 @@ export function BuyerProfileReport({
                                     : 'Tanggal lahir belum diisi. Lengkapi di detail transaksi.'
                             }
                         />
-                        <div className="grid gap-6 lg:grid-cols-3">
-                            <ChartCard
-                                title="Gender"
-                                rows={data.gender}
-                                total={data.total}
-                                shape={shape}
-                                chart={charts.gender}
-                            />
-                            <ChartCard
-                                title="Cara bayar"
-                                rows={data.payment}
-                                total={data.total}
-                                shape={shape}
-                                chart={charts.payment}
-                            />
-                            <ChartCard
-                                title="Kepemilikan"
-                                rows={data.ownership}
-                                total={data.total}
-                                shape={shape}
-                                chart={charts.ownership}
-                            />
-                        </div>
+                        <ChartCard
+                            title="Kepemilikan"
+                            rows={data.ownership}
+                            total={data.total}
+                            shape={shape}
+                            chart={charts.ownership}
+                        />
+                    </div>
+                    <div className="grid gap-6 lg:grid-cols-2">
+                        <ChartCard
+                            title="Gender"
+                            rows={data.gender}
+                            total={data.total}
+                            shape={shape}
+                            chart={charts.gender}
+                        />
+                        <ChartCard
+                            title="Cara bayar"
+                            rows={data.payment}
+                            total={data.total}
+                            shape={shape}
+                            chart={charts.payment}
+                        />
                     </div>
                 </>
             )}
