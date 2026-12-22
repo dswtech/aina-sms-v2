@@ -3,7 +3,7 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.86 |
+| Versi | v1.87 |
 | Diperbarui | 22 Desember 2026 |
 | Status | Aktif |
 
@@ -15,6 +15,8 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 - `Customer::assertProfileFor` menolak DO bila tanggal lahir, gender, atau pekerjaan kosong; form tahap DO meminta yang kurang (cerminan: `requiredProfileFields`). Fixture tes yang mencatat DO perlu ketiganya; `CustomerFactory` sudah mengisinya.
 - Profil Pembeli ([ANL-11](PRD.md)) mendapat grafik Pekerjaan. Kategori kosong hilang; tiap grafik dihitung dari DO yang datanya terisi dan menulis "Berdasarkan X dari Y DO." selama ada yang kosong.
 - Bukti: Pest 850 lulus (3 dilewati), tes frontend, PHPStan, Pint, dan tsc bersih; `PostgresImportConcurrencyTest` lulus di cluster sementara; semua 29 skrip browser terisolasi lulus (dijalankan dalam empat bagian; `do-workflow.js` sekali gagal menunggu halaman login, lalu lulus empat kali berturut-turut).
+- Sesudah tinjauan: umur pembeli minimal 17 tahun (`Customer::isTooYoung`, cermin `latestBirthDate`), diperiksa saat tanggal lahir diisi dan saat DO; impor CSV tidak berubah. Manual 1.6.0 menulis versi aplikasi v1.20.0: samakan bila nomor rilisnya lain. Pest 852 lulus dan 29 skrip browser lulus.
+- `transactions-financing-roles.js` dulu gagal acak bila nama pelanggan fixture tidak mengandung huruf "a"; `seed-isolated.php` kini memakai nama tetap.
 - Belum: patch data DO lama, dikerjakan terpisah oleh pemilik; kolom yang perlu diisi ada di desain.
 
 ## Pembaruan 22 Desember 2026 — rilis v1.19.0 dan patch data DO
