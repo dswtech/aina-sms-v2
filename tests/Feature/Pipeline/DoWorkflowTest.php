@@ -22,7 +22,7 @@ it('requires a fresh checklist and audits DO cancellation', function () {
     $deal = DealTransaction::create([
         'region_code' => '32.17', 'district_code' => '32.17.08',
         'dealer_id' => $dealer->id, 'sales_id' => $sales->id,
-        'customer_id' => $customer->id, 'vehicle_model' => 'DO test', 'vehicle_ownership' => 'first_buyer',
+        'customer_id' => $customer->id, 'vehicle_model' => 'DO test', 'vehicle_color' => 'Hitam', 'vehicle_ownership' => 'first_buyer', 'financing_type' => 'cash',
         'current_stage' => PipelineStage::Spk,
     ]);
     $stage = route('transactions.stage', $deal);
@@ -80,7 +80,7 @@ it('limits DO to authorized Sales and Supervisors', function () {
         'region_code' => '32.17', 'district_code' => '32.17.08',
         'dealer_id' => $dealer->id, 'team_id' => $team->id, 'sales_id' => $sales->id,
         'customer_id' => Customer::factory()->create(['dealer_id' => $dealer->id])->id,
-        'vehicle_model' => 'DO scope test',
+        'vehicle_model' => 'DO scope test', 'vehicle_color' => 'Hitam', 'financing_type' => 'cash',
     ]);
     $path = route('transactions.stage', $deal);
     $payload = ['to_stage' => 'do', 'stage_event_id' => 0, 'vehicle_ownership' => 'first_buyer', 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true];
@@ -97,6 +97,39 @@ it('limits DO to authorized Sales and Supervisors', function () {
     expect($deal->fresh()->current_stage)->toBe(PipelineStage::Do);
 });
 
+it('requires vehicle_model, vehicle_color, financing_type, and credit leasing/insurance before DO', function () {
+    $dealer = Dealer::factory()->create();
+    $sales = User::factory()->sales()->create(['dealer_id' => $dealer->id]);
+    $deal = DealTransaction::create([
+        'region_code' => '32.17', 'district_code' => '32.17.08',
+        'dealer_id' => $dealer->id, 'sales_id' => $sales->id,
+        'customer_id' => Customer::factory()->create(['dealer_id' => $dealer->id])->id,
+        'vehicle_model' => 'DO validation test', 'vehicle_ownership' => 'first_buyer',
+        'current_stage' => PipelineStage::Spk,
+    ]);
+    $checklist = ['po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true];
+
+    $deal->update(['vehicle_color' => null]);
+    expect(fn () => $deal->fresh()->transitionTo(PipelineStage::Do, $sales, null, $checklist))
+        ->toThrow(InvalidArgumentException::class, 'Warna kendaraan wajib diisi untuk tahap DO.');
+
+    $deal->update(['vehicle_color' => 'Hitam', 'financing_type' => null]);
+    expect(fn () => $deal->fresh()->transitionTo(PipelineStage::Do, $sales, null, $checklist))
+        ->toThrow(InvalidArgumentException::class, 'Pembiayaan wajib ditentukan sebelum tahap DO.');
+
+    $deal->update(['financing_type' => 'credit', 'leasing_id' => null, 'financing_other_name' => null, 'insurance_type' => null]);
+    expect(fn () => $deal->fresh()->transitionTo(PipelineStage::Do, $sales, null, $checklist))
+        ->toThrow(InvalidArgumentException::class, 'Leasing wajib dipilih untuk pembiayaan kredit sebelum tahap DO.');
+
+    $deal->update(['financing_other_name' => 'Leasing Lain', 'insurance_type' => null]);
+    expect(fn () => $deal->fresh()->transitionTo(PipelineStage::Do, $sales, null, $checklist))
+        ->toThrow(InvalidArgumentException::class, 'Asuransi wajib dipilih untuk pembiayaan kredit sebelum tahap DO.');
+
+    $deal->update(['insurance_type' => 'all_risk']);
+    $history = $deal->fresh()->transitionTo(PipelineStage::Do, $sales, null, $checklist);
+    expect($history->to_stage)->toBe(PipelineStage::Do);
+});
+
 /** @return array{deal: DealTransaction, sales: User, admin: User} */
 function spkDealForDo(): array
 {
@@ -107,7 +140,7 @@ function spkDealForDo(): array
         'region_code' => '32.17', 'district_code' => '32.17.08',
         'dealer_id' => $dealer->id, 'sales_id' => $sales->id,
         'customer_id' => Customer::factory()->create(['dealer_id' => $dealer->id])->id,
-        'vehicle_model' => 'DO month test', 'vehicle_ownership' => 'first_buyer',
+        'vehicle_model' => 'DO month test', 'vehicle_color' => 'Hitam', 'vehicle_ownership' => 'first_buyer', 'financing_type' => 'cash',
         'current_stage' => PipelineStage::Spk,
     ]);
 

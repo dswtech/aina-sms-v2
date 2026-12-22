@@ -280,6 +280,27 @@ class DealTransaction extends Model
             throw new InvalidArgumentException('Kendaraan wajib diisi untuk tahap SPK.');
         }
 
+        if ($toStage === PipelineStage::Do && blank($options['vehicle_model'] ?? $this->vehicle_model)) {
+            throw new InvalidArgumentException('Unit type wajib diisi untuk tahap DO.');
+        }
+
+        if ($toStage === PipelineStage::Do && blank($options['vehicle_color'] ?? $this->vehicle_color)) {
+            throw new InvalidArgumentException('Warna kendaraan wajib diisi untuk tahap DO.');
+        }
+
+        if ($toStage === PipelineStage::Do && blank($this->financing_type)) {
+            throw new InvalidArgumentException('Pembiayaan wajib ditentukan sebelum tahap DO.');
+        }
+
+        if ($toStage === PipelineStage::Do && $this->financing_type === 'credit') {
+            if (blank($this->leasing_id) && blank($this->financing_other_name)) {
+                throw new InvalidArgumentException('Leasing wajib dipilih untuk pembiayaan kredit sebelum tahap DO.');
+            }
+            if (blank($this->insurance_type)) {
+                throw new InvalidArgumentException('Asuransi wajib dipilih untuk pembiayaan kredit sebelum tahap DO.');
+            }
+        }
+
         if ($toStage === PipelineStage::Do && blank($options['vehicle_ownership'] ?? $this->vehicle_ownership)) {
             throw new InvalidArgumentException('Ownership wajib diisi untuk tahap DO.');
         }
