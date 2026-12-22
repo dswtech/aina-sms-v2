@@ -1,6 +1,6 @@
 # Desain: Analisis › Profil Pembeli
 
-Status: disetujui pemilik, 22 Desember 2026.
+Status: disetujui pemilik, 22 Desember 2026. Sebagian digantikan [desain data pembeli wajib DO](2026-12-22-data-pembeli-wajib-do-design.md).
 
 ## Tujuan
 
