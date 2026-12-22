@@ -33,6 +33,8 @@ export type ChartExportData = ChartExportMeta & {
     total: number;
     /** Buyer charts only: how the PNG is drawn. Bars when absent. */
     shape?: 'bar' | 'donut';
+    /** Printed under the PNG when the figures should not be taken at face value. */
+    warning?: string;
     rows: {
         id: string;
         label: string;
@@ -289,6 +291,17 @@ export type BuyerProfileData = {
     ownership: BuyerRow[];
 };
 
+/** Ages describe the buyers only when at least half of them have a birth date. */
+export function ageCoverageWarning(
+    age: BuyerRow[],
+    total: number,
+): string | undefined {
+    const unknown = age.find((row) => row.id === 'unknown')?.count ?? 0;
+    return unknown * 2 > total
+        ? `${unknown} dari ${total} pembeli belum punya tanggal lahir, jadi angka umur belum mewakili.`
+        : undefined;
+}
+
 export function makeBuyerChartExports(
     meta: ChartExportMeta,
     report: BuyerProfileData,
@@ -309,7 +322,10 @@ export function makeBuyerChartExports(
         shape,
     });
     return {
-        age: chart('buyer-age', 'Umur pembeli', report.age),
+        age: {
+            ...chart('buyer-age', 'Umur pembeli', report.age),
+            warning: ageCoverageWarning(report.age, report.total),
+        },
         gender: chart('buyer-gender', 'Gender pembeli', report.gender),
         payment: chart('buyer-payment', 'Cara bayar pembeli', report.payment),
         ownership: chart(

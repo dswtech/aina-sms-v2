@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { formatShare } from '@/lib/area-map';
-import { makeBuyerChartExports } from '@/lib/chart-export';
+import { ageCoverageWarning, makeBuyerChartExports } from '@/lib/chart-export';
 import type { BuyerProfileData, ChartExportData } from '@/lib/chart-export';
 import { formatMonthRange, monthRangeError } from '@/lib/month-range';
 
@@ -28,8 +28,18 @@ function rowColor(rows: Row[], index: number, ordered: boolean) {
     return ['var(--primary)', 'var(--foreground)', tint(45)][index];
 }
 
-function Bars({ rows, total }: { rows: Row[]; total: number }) {
-    const maximum = Math.max(...rows.map((row) => row.count));
+function Bars({
+    rows,
+    total,
+    ordered,
+}: {
+    rows: Row[];
+    total: number;
+    ordered: boolean;
+}) {
+    // A large unknown group would flatten the ages, so it is left out of their scale.
+    const scaled = ordered ? rows.filter((row) => row.id !== 'unknown') : rows;
+    const maximum = Math.max(...scaled.map((row) => row.count));
     return (
         <ul className="mt-5 space-y-1.5">
             {rows.map((row) => (
@@ -52,8 +62,11 @@ function Bars({ rows, total }: { rows: Row[]; total: number }) {
                                         : 'var(--primary)',
                             },
                         ]}
-                        maximum={maximum}
+                        maximum={
+                            ordered && row.id === 'unknown' ? Infinity : maximum
+                        }
                         total={total}
+                        compact={ordered}
                     />
                 </li>
             ))}
@@ -71,6 +84,8 @@ function Donut({
     ordered: boolean;
 }) {
     const circumference = 2 * Math.PI * 80;
+    // Slices are separated only when there is more than one of them.
+    const gap = rows.filter((row) => row.count > 0).length > 1 ? 2 : 0;
     return (
         <>
             <div className="flex justify-center py-5">
@@ -103,7 +118,7 @@ function Donut({
                                     fill="none"
                                     stroke={rowColor(rows, index, ordered)}
                                     strokeWidth="30"
-                                    strokeDasharray={`${length} ${circumference - length}`}
+                                    strokeDasharray={`${Math.max(1, length - gap)} ${circumference}`}
                                     strokeDashoffset={-preceding}
                                     transform="rotate(-90 100 100)"
                                 />
@@ -167,6 +182,7 @@ function ChartCard({
     chart,
     ordered = false,
     emptyNote,
+    warning,
 }: {
     title: string;
     rows: Row[];
@@ -175,6 +191,7 @@ function ChartCard({
     chart: ChartExportData;
     ordered?: boolean;
     emptyNote?: string;
+    warning?: string;
 }) {
     return (
         <section
@@ -185,6 +202,11 @@ function ChartCard({
                 <h2 className="font-semibold">{title}</h2>
                 <ChartExportMenu chart={chart} />
             </div>
+            {warning && !emptyNote && (
+                <p className="mt-3 rounded-md border bg-muted px-3 py-2 text-sm leading-5">
+                    {warning} Lengkapi di detail transaksi.
+                </p>
+            )}
             {emptyNote ? (
                 <p className="py-12 text-center text-sm text-muted-foreground">
                     {emptyNote}
@@ -192,7 +214,7 @@ function ChartCard({
             ) : shape === 'donut' ? (
                 <Donut rows={rows} total={total} ordered={ordered} />
             ) : (
-                <Bars rows={rows} total={total} />
+                <Bars rows={rows} total={total} ordered={ordered} />
             )}
         </section>
     );
@@ -236,6 +258,7 @@ export function BuyerProfileReport({
         <div className="space-y-6">
             <FilterPanel
                 iconOnly
+                collapseOnMobile
                 title="Filter profil pembeli"
                 summary={`${periodLabel} · ${data.model ?? 'Semua model'}`}
             >
@@ -305,8 +328,9 @@ export function BuyerProfileReport({
                             {
                                 label: 'Umur terbanyak',
                                 value: knownTotal ? top.label : '—',
+                                // A count, not a share: the chart's shares are of all DO.
                                 hint: knownTotal
-                                    ? `${formatShare(top.count, knownTotal)} dari yang umurnya diketahui`
+                                    ? `${number.format(top.count)} dari ${number.format(knownTotal)} yang umurnya diketahui`
                                     : 'Belum ada tanggal lahir',
                             },
                             {
@@ -360,6 +384,7 @@ export function BuyerProfileReport({
                             shape={shape}
                             chart={charts.age}
                             ordered
+                            warning={ageCoverageWarning(data.age, data.total)}
                             emptyNote={
                                 knownTotal
                                     ? undefined

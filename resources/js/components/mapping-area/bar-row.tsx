@@ -5,15 +5,20 @@ export function BarRow({
     parts,
     maximum,
     total,
+    compact = false,
 }: {
     label: string;
     parts: { count: number; color: string }[];
     maximum: number;
     total: number;
+    /** Short labels: gives the bar more room on phones. */
+    compact?: boolean;
 }) {
     const count = parts.reduce((sum, part) => sum + part.count, 0);
     return (
-        <span className="grid min-h-7 grid-cols-[minmax(0,8rem)_minmax(0,1fr)_2rem_3.25rem] items-center gap-3 text-sm">
+        <span
+            className={`grid min-h-7 items-center gap-3 text-sm ${compact ? 'grid-cols-[4.5rem_minmax(0,1fr)_2rem_3.25rem] sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)_2rem_3.25rem]' : 'grid-cols-[minmax(0,8rem)_minmax(0,1fr)_2rem_3.25rem]'}`}
+        >
             <span>{label}</span>
             <span aria-hidden="true" className="flex h-3.5 gap-0.5">
                 {parts

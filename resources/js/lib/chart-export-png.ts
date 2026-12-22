@@ -112,7 +112,7 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
               : 'Kredit Lain mencakup leasing di luar pantauan utama. Leasing yang belum dipilih dihitung terpisah. Persentase dihitung dari total transaksi Kredit.';
     context.font = font(18);
     const footer = wrapChartLabel(
-        note,
+        chart.warning ? `${chart.warning} ${note}` : note,
         (text) => context.measureText(text).width,
         contentWidth,
     );
@@ -173,7 +173,15 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
                 row.id,
                 chart.shape,
             );
-            context.arc(centerX, centerY, 152, angle, nextAngle);
+            // A 2px gap keeps neighbouring shades of one colour apart.
+            const gap = isBuyer && row.count < chart.total ? 2 / 152 : 0;
+            context.arc(
+                centerX,
+                centerY,
+                152,
+                angle,
+                Math.max(angle + 0.005, nextAngle - gap),
+            );
             context.stroke();
             angle = nextAngle;
         }

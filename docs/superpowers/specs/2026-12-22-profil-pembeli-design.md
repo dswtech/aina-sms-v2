@@ -4,7 +4,7 @@ Status: disetujui pemilik, 22 Desember 2026.
 
 ## Tujuan
 
-Supervisor butuh statistik pembeli (terutama umur) untuk materi genba, dan bisa memakainya lagi di genba berikutnya. Sumbernya hanya data yang dicatat di AINA. Genba dijadwalkan 29 Desember 2026.
+Supervisor butuh statistik pembeli (terutama umur) untuk materi genba, dan bisa memakainya lagi di genba berikutnya. Sumbernya hanya data yang dicatat di AINA. Materi genba hanya acuan isi, bukan sasaran desain (koreksi pemilik, 22 Desember 2026).
 
 ## Lingkup
 
@@ -58,7 +58,10 @@ Total DO        Umur terbanyak       Umur terisi
 - Donat umur memakai gradasi satu warna berurutan menurut usia; "Tidak diketahui" abu-abu.
 - PNG mengikuti jenis grafik yang sedang dipilih (`chartPng` sudah bisa menggambar donat). CSV sama untuk keduanya.
 - "Tidak diketahui" dipisah garis dan berwarna redup.
-- "Umur terbanyak" dihitung dari yang umurnya diketahui, persennya juga; keterangan kartu menyebutkannya.
+- "Umur terbanyak" dihitung dari yang umurnya diketahui dan ditulis sebagai jumlah ("6 dari 17"), bukan persen, supaya tidak bentrok dengan persen grafik.
+- Bila tanggal lahir kosong pada lebih dari separuh pembeli, kartu Umur dan PNG-nya memberi peringatan.
+- Skala batang umur di layar tidak memperhitungkan "Tidak diketahui", dan baris itu tampil tanpa batang.
+- Di ponsel filter tertutup sejak awal.
 - Ponsel: satu kolom, Umur paling atas.
 - Kosong: "Belum ada DO pada periode ini. Pilih rentang bulan atau model lain."
 - Tidak ada data umur: kartu Umur menjelaskan bahwa tanggal lahir belum diisi dan bisa dilengkapi di transaksi.

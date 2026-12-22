@@ -307,3 +307,14 @@ test('buyer age bars stay readable; only the donut uses age shades', () => {
     assert.equal(chartRowColor(bar.kind, 'unknown', bar.shape), '#94a3b8');
     assert.equal(chartRowColor(donut.kind, 'lt20', donut.shape), '#bfdbfe');
 });
+
+test('age chart warns when most birth dates are missing', () => {
+    const low = makeBuyerChartExports(buyerMeta, buyerReport(5, { '30-34': 2, unknown: 3 }), 'bar');
+    assert.equal(
+        low.age.warning,
+        '3 dari 5 pembeli belum punya tanggal lahir, jadi angka umur belum mewakili.',
+    );
+    assert.equal(low.gender.warning, undefined);
+    const half = makeBuyerChartExports(buyerMeta, buyerReport(4, { '30-34': 2, unknown: 2 }), 'bar');
+    assert.equal(half.age.warning, undefined);
+});
