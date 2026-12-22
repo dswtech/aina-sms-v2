@@ -238,6 +238,14 @@ class Customer extends Model
         });
     }
 
+    private const TOO_YOUNG = 'Umur pembeli minimal 17 tahun. Periksa tanggal lahir.';
+
+    /** A younger buyer is almost always a mistyped date. `latestBirthDate` in customer-profile.ts mirrors this. */
+    private static function isTooYoung(string $birthDate): bool
+    {
+        return $birthDate > now('Asia/Jakarta')->subYearsNoOverflow(17)->toDateString();
+    }
+
     /**
      * Profile rules shared by lead creation (flat keys) and stage changes (keys under `customer`).
      *
@@ -248,7 +256,11 @@ class Customer extends Model
         $rules = [
             'gender' => ['nullable', Rule::in(['L', 'P'])],
             'address' => ['nullable', 'string', 'max:1000'],
-            'birth_date' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            'birth_date' => ['nullable', 'bail', 'date_format:Y-m-d', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (self::isTooYoung($value)) {
+                    $fail(self::TOO_YOUNG);
+                }
+            }],
             'occupation' => ['nullable', Rule::enum(Occupation::class)],
         ];
         if ($prefix !== '') {
@@ -279,17 +291,30 @@ class Customer extends Model
 
     /**
      * Fails with per-field Indonesian errors when the profile lacks what the target stage requires.
-     * Gender and address are due from Prospect, area and occupation from SPK (DO only follows SPK).
+     * Gender and address are due from Prospect, area and occupation from SPK. DO checks gender and occupation
+     * again, because older SPK deals predate the rule, and adds the birth date.
      */
     public function assertProfileFor(PipelineStage $stage): void
     {
         $errors = [];
-        if (in_array($stage, [PipelineStage::Prospect, PipelineStage::HotProspect, PipelineStage::Spk], true)) {
+        if (in_array($stage, [PipelineStage::Prospect, PipelineStage::HotProspect, PipelineStage::Spk, PipelineStage::Do], true)) {
             blank($this->gender) && $errors['customer.gender'] = 'Gender wajib diisi.';
+        }
+        if (in_array($stage, [PipelineStage::Prospect, PipelineStage::HotProspect, PipelineStage::Spk], true)) {
             blank($this->address) && $errors['customer.address'] = 'Alamat wajib diisi untuk tahap '.$stage->label().'.';
         }
+        if (in_array($stage, [PipelineStage::Spk, PipelineStage::Do], true)) {
+            blank($this->occupation) && $errors['customer.occupation'] = 'Pekerjaan wajib diisi untuk tahap '.$stage->label().'.';
+        }
+        if ($stage === PipelineStage::Do) {
+            if ($this->birth_date === null) {
+                $errors['customer.birth_date'] = 'Tanggal lahir wajib diisi untuk tahap DO.';
+            } elseif (self::isTooYoung($this->birth_date->toDateString())) {
+                // Stored before the age rule, or through the CSV import.
+                $errors['customer.birth_date'] = self::TOO_YOUNG;
+            }
+        }
         if ($stage === PipelineStage::Spk) {
-            blank($this->occupation) && $errors['customer.occupation'] = 'Pekerjaan wajib diisi untuk tahap SPK.';
             ! $this->hasArea() && $errors['customer.area.district_code'] = 'Kecamatan wajib diisi untuk tahap SPK.';
         }
         if ($errors !== []) {

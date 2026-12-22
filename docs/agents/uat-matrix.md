@@ -171,6 +171,7 @@ Kolom UAT sengaja terpisah dari status teknis. Semua hasil masih **Belum dijalan
 | [ANL-08](PRD.md#710-analisis-penjualan-anl) | V, B, A | [B01](#b01) | [E27](#e27), [E26](#e26): rekonsiliasi laporan, scope dan PostgreSQL; bukti awal tetap historis. | Parsial | [E31](#e31) menambah rekonsiliasi CSV tiga role dan PDF browser. Penerimaan cetak operasional masih terbuka. | Belum dijalankan |
 | [ANL-09](PRD.md#710-analisis-penjualan-anl) | V, B | [X04](#x04) | Belum assertion Area; PRD secara eksplisit menunda. MSCP ditutup (porsi per leasing mencukupi). | Ditunda | Area menunggu lokasi terstruktur; bukan penghambat MVP. | Belum dijalankan |
 | [ANL-10](PRD.md#710-analisis-penjualan-anl) | S, V, B | [S05](#s05), [B01](#b01) | [E38](#e38): kecamatan wajib sejak SPK, Kota Lain dengan/tanpa nama kota; DO dipetakan ke FOA, PMA di luar FOA dan di luar PMA dari snapshot; patch master FOA/PMA menghitung ulang snapshot. | Parsial | Kecamatan harus sesuai kabupaten/kota dan laporan tanpa kategori "belum diisi" belum diassert langsung. | Belum dijalankan |
+| [ANL-11](PRD.md#710-analisis-penjualan-anl) | S, V, B | Belum ada | [BuyerProfileTest](../../tests/Feature/Reports/BuyerProfileTest.php): umur saat DO, pekerjaan, gender, cara bayar, kepemilikan, filter model, cakupan role, dan data kosong hanya keluar dari grafiknya sendiri; [exports-real.js](../../tests/Browser/exports-real.js): unduhan dan grafik kosong. | Parsial | Skenario UAT manusia belum disusun. | Belum dijalankan |
 
 ### Poin Sales
 

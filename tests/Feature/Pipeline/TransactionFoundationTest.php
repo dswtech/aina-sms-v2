@@ -40,7 +40,7 @@ it('rejects DO without complete area at the domain boundary', function () {
 
 it('accepts Kota Lain without a city name and records it in the DO snapshot', function () {
     $this->actingAs($this->sales)->postJson(route('customers.store'), [
-        'name' => 'Pelanggan Kota Lain', 'gender' => 'L', 'phone' => '081234567899',
+        'name' => 'Pelanggan Kota Lain', 'gender' => 'L', 'birth_date' => '1990-01-01', 'occupation' => 'employee', 'phone' => '081234567899',
         'vehicle_model' => 'Avanza', 'source' => 'walk_in', 'area' => ['region_code' => 'other', 'other_city' => '  '],
     ])->assertSessionHasNoErrors();
     $deal = DealTransaction::query()->latest('id')->firstOrFail();

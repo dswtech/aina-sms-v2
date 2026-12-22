@@ -9,12 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { formatShare } from '@/lib/area-map';
-import { ageCoverageWarning, makeBuyerChartExports } from '@/lib/chart-export';
+import { makeBuyerChartExports } from '@/lib/chart-export';
 import type { BuyerProfileData, ChartExportData } from '@/lib/chart-export';
 import { formatMonthRange, monthRangeError } from '@/lib/month-range';
 
 type Shape = 'bar' | 'donut';
-type Row = BuyerProfileData['age'][number];
+type Row = ChartExportData['rows'][number];
 
 const number = new Intl.NumberFormat('id-ID');
 
@@ -22,10 +22,16 @@ const tint = (strength: number) =>
     `color-mix(in oklab, var(--primary) ${strength}%, var(--card))`;
 
 /** `ordered` rows (age) deepen with position; the others only need to be told apart. */
-function rowColor(rows: Row[], index: number, ordered: boolean) {
-    if (rows[index].id === 'unknown') return 'var(--muted-foreground)';
+function rowColor(index: number, ordered: boolean) {
     if (ordered) return tint(28 + index * 9);
-    return ['var(--primary)', 'var(--foreground)', tint(45)][index];
+    return [
+        'var(--primary)',
+        'var(--foreground)',
+        tint(45),
+        'var(--muted-foreground)',
+        tint(70),
+        tint(25),
+    ][index];
 }
 
 function Bars({
@@ -37,37 +43,17 @@ function Bars({
     total: number;
     ordered: boolean;
 }) {
-    // A large unknown group would flatten the ages, so it is left out of their scale.
-    const scaled = ordered ? rows.filter((row) => row.id !== 'unknown') : rows;
-    const maximum = Math.max(...scaled.map((row) => row.count));
+    const maximum = Math.max(...rows.map((row) => row.count));
     return (
         <ul className={`mt-5 ${ordered ? 'space-y-1.5' : 'space-y-3'}`}>
             {rows.map((row) => (
-                <li
-                    key={row.id}
-                    className={
-                        row.id === 'unknown'
-                            ? 'border-t pt-3 text-muted-foreground'
-                            : undefined
-                    }
-                >
+                <li key={row.id}>
                     <BarRow
                         label={row.label}
-                        parts={[
-                            {
-                                count: row.count,
-                                color:
-                                    row.id === 'unknown'
-                                        ? 'var(--muted-foreground)'
-                                        : 'var(--primary)',
-                            },
-                        ]}
-                        maximum={
-                            ordered && row.id === 'unknown' ? Infinity : maximum
-                        }
+                        parts={[{ count: row.count, color: 'var(--primary)' }]}
+                        maximum={maximum}
                         total={total}
-                        // Its row has no bar, so the long label gets the room.
-                        compact={ordered && row.id !== 'unknown'}
+                        compact={ordered}
                         stacked={!ordered}
                     />
                 </li>
@@ -124,7 +110,7 @@ function Donut({
                                     cy="100"
                                     r="80"
                                     fill="none"
-                                    stroke={rowColor(rows, index, ordered)}
+                                    stroke={rowColor(index, ordered)}
                                     strokeWidth="30"
                                     strokeDasharray={`${Math.max(1, length - gap)} ${circumference}`}
                                     strokeDashoffset={-preceding}
@@ -162,7 +148,7 @@ function Donut({
                         <span
                             className="size-2.5 shrink-0 rounded-sm"
                             style={{
-                                background: rowColor(rows, index, ordered),
+                                background: rowColor(index, ordered),
                             }}
                             aria-hidden="true"
                         />
@@ -184,22 +170,12 @@ function Donut({
 
 function ChartCard({
     title,
-    rows,
-    total,
-    shape,
     chart,
     ordered = false,
-    emptyNote,
-    warning,
 }: {
     title: string;
-    rows: Row[];
-    total: number;
-    shape: Shape;
     chart: ChartExportData;
     ordered?: boolean;
-    emptyNote?: string;
-    warning?: string;
 }) {
     return (
         <section
@@ -210,22 +186,49 @@ function ChartCard({
                 <h2 className="font-semibold">{title}</h2>
                 <ChartExportMenu chart={chart} />
             </div>
-            {warning && !emptyNote && (
-                <p className="mt-3 rounded-md border bg-muted px-3 py-2 text-sm leading-5">
-                    {warning} Lengkapi di detail transaksi.
-                </p>
-            )}
-            {emptyNote ? (
+            {chart.total === 0 ? (
                 <p className="py-12 text-center text-sm text-muted-foreground">
-                    {emptyNote}
+                    Belum ada data untuk grafik ini.
                 </p>
-            ) : shape === 'donut' ? (
-                <Donut rows={rows} total={total} ordered={ordered} />
             ) : (
-                <Bars rows={rows} total={total} ordered={ordered} />
+                <>
+                    {chart.warning && (
+                        <p className="text-sm text-muted-foreground">
+                            {chart.warning}
+                        </p>
+                    )}
+                    {chart.shape === 'donut' ? (
+                        <Donut
+                            rows={chart.rows}
+                            total={chart.total}
+                            ordered={ordered}
+                        />
+                    ) : (
+                        <Bars
+                            rows={chart.rows}
+                            total={chart.total}
+                            ordered={ordered}
+                        />
+                    )}
+                </>
             )}
         </section>
     );
+}
+
+/** Ties keep the first category in the list. */
+function mostCommon(label: string, { rows, total }: ChartExportData) {
+    const top = rows.reduce((best, row) =>
+        row.count > best.count ? row : best,
+    );
+
+    return total
+        ? {
+              label,
+              value: top.label,
+              hint: `${number.format(top.count)} dari ${number.format(total)} pembeli`,
+          }
+        : { label, value: '—', hint: 'Belum ada data' };
 }
 
 export function BuyerProfileReport({
@@ -254,12 +257,6 @@ export function BuyerProfileReport({
         },
         data,
         shape,
-    );
-    const known = data.age.filter((row) => row.id !== 'unknown');
-    const knownTotal = known.reduce((sum, row) => sum + row.count, 0);
-    // Ties keep the youngest group: rows arrive youngest first.
-    const top = known.reduce((best, row) =>
-        row.count > best.count ? row : best,
     );
 
     return (
@@ -334,19 +331,11 @@ export function BuyerProfileReport({
                                     value: number.format(data.total),
                                     hint: periodLabel,
                                 },
-                                {
-                                    label: 'Umur terbanyak',
-                                    value: knownTotal ? top.label : '—',
-                                    // A count, not a share: the chart's shares are of all DO.
-                                    hint: knownTotal
-                                        ? `${number.format(top.count)} dari ${number.format(knownTotal)} yang umurnya diketahui`
-                                        : 'Belum ada tanggal lahir',
-                                },
-                                {
-                                    label: 'Umur terisi',
-                                    value: `${number.format(knownTotal)} dari ${number.format(data.total)}`,
-                                    hint: 'Pembeli yang tanggal lahirnya tercatat',
-                                },
+                                mostCommon('Umur terbanyak', charts.age),
+                                mostCommon(
+                                    'Pekerjaan terbanyak',
+                                    charts.occupation,
+                                ),
                             ].map((metric) => (
                                 <div key={metric.label} className="min-w-0">
                                     <dt className="text-sm text-muted-foreground">
@@ -385,45 +374,25 @@ export function BuyerProfileReport({
                         </div>
                     </div>
 
-                    {/* Paired by how many categories each chart has. */}
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                        <ChartCard
-                            title="Umur pembeli"
-                            rows={data.age}
-                            total={data.total}
-                            shape={shape}
-                            chart={charts.age}
-                            ordered
-                            warning={ageCoverageWarning(data.age, data.total)}
-                            emptyNote={
-                                knownTotal
-                                    ? undefined
-                                    : 'Tanggal lahir belum diisi. Lengkapi di detail transaksi.'
-                            }
-                        />
-                        <ChartCard
-                            title="Kepemilikan"
-                            rows={data.ownership}
-                            total={data.total}
-                            shape={shape}
-                            chart={charts.ownership}
-                        />
-                    </div>
+                    {/* Grouped by how many categories each chart has. */}
                     <div className="grid gap-6 lg:grid-cols-2">
                         <ChartCard
-                            title="Gender"
-                            rows={data.gender}
-                            total={data.total}
-                            shape={shape}
-                            chart={charts.gender}
+                            title="Umur pembeli"
+                            chart={charts.age}
+                            ordered
                         />
                         <ChartCard
-                            title="Cara bayar"
-                            rows={data.payment}
-                            total={data.total}
-                            shape={shape}
-                            chart={charts.payment}
+                            title="Pekerjaan"
+                            chart={charts.occupation}
                         />
+                    </div>
+                    <div className="grid gap-6 lg:grid-cols-3">
+                        <ChartCard
+                            title="Kepemilikan"
+                            chart={charts.ownership}
+                        />
+                        <ChartCard title="Gender" chart={charts.gender} />
+                        <ChartCard title="Cara bayar" chart={charts.payment} />
                     </div>
                 </>
             )}

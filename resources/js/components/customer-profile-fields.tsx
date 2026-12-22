@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import {
     GENDERS,
     OCCUPATIONS,
+    latestBirthDate,
     type ProfileDraft,
     type ProfileField,
 } from '@/lib/customer-profile';
@@ -88,7 +89,7 @@ export function CustomerProfileFields({
             {fields.includes('birth_date') && (
                 <Field
                     id={`${idPrefix}birth-date`}
-                    label="Tanggal lahir"
+                    label={mark('birth_date', 'Tanggal lahir')}
                     error={error('birth_date')}
                 >
                     <DatePicker
@@ -98,8 +99,8 @@ export function CustomerProfileFields({
                         calendarProps={{
                             captionLayout: 'dropdown',
                             startMonth: new Date(1930, 0),
-                            endMonth: new Date(),
-                            disabled: { after: new Date() },
+                            endMonth: latestBirthDate(),
+                            disabled: { after: latestBirthDate() },
                         }}
                     />
                 </Field>

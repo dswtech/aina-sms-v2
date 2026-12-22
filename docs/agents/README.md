@@ -13,6 +13,10 @@ Dokumen dalam folder ini disusun untuk agent dan engineer yang tidak ikut dalam 
 
 | File | Jenis | Fungsi |
 |---|---|---|
+| [../superpowers/specs/2026-12-22-data-pembeli-wajib-do-design.md](../superpowers/specs/2026-12-22-data-pembeli-wajib-do-design.md) | Desain | Tanggal lahir, gender, dan pekerjaan wajib saat DO; Profil Pembeli mendapat grafik pekerjaan tanpa kategori kosong; disetujui 22 Desember 2026. |
+| [../superpowers/plans/2026-12-22-data-pembeli-wajib-do.md](../superpowers/plans/2026-12-22-data-pembeli-wajib-do.md) | Rencana | Dua task: syarat DO dan form tahap; grafik pekerjaan dan dasar persentase per grafik. |
+| [../superpowers/specs/2026-12-22-profil-pembeli-design.md](../superpowers/specs/2026-12-22-profil-pembeli-design.md) | Desain | Halaman Analisis › Profil Pembeli; sebagian digantikan desain data pembeli wajib DO. |
+| [../superpowers/plans/2026-12-22-profil-pembeli.md](../superpowers/plans/2026-12-22-profil-pembeli.md) | Rencana | Halaman Profil Pembeli: agregat, ekspor grafik, dan tampilan. |
 | [../superpowers/specs/2026-12-08-closing-month-filter-range-design.md](../superpowers/specs/2026-12-08-closing-month-filter-range-design.md) | Desain singkat | Rentang bulan dropdown Estimasi closing di `/transactions`: 3 bulan ke belakang, bulan berjalan, dan 6 bulan ke depan (`-3..+6`). |
 | [../superpowers/plans/2026-12-08-closing-month-filter-range.md](../superpowers/plans/2026-12-08-closing-month-filter-range.md) | Rencana | Dua task: helper murni `closingMonthOptions` + unit test, integrasi halaman Transaksi + feature test bulan lampau + dokumen. |
 | [../superpowers/specs/2026-11-30-poin-sales-design.md](../superpowers/specs/2026-11-30-poin-sales-design.md) | Desain | Poin penjualan dan grading bulanan Sales: poin per model difoto saat DO, Fleet, kategori dan rule set berbulan mulai, halaman Poin Sales; disetujui 30 November 2026. |

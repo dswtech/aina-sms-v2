@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     draftFromProfile,
+    latestBirthDate,
     missingProfileFields,
     profilePayload,
     requiredProfileFields,
@@ -19,7 +20,7 @@ test('required profile fields follow the stage', () => {
         'occupation',
         'area',
     ]);
-    assert.deepEqual(requiredProfileFields('do'), []);
+    assert.deepEqual(requiredProfileFields('do'), ['gender', 'birth_date', 'occupation']);
 });
 
 test('only fields the saved profile lacks are asked for', () => {
@@ -85,4 +86,14 @@ test('vehicle extras join colour and ownership, skipping empty parts', () => {
     );
     assert.equal(vehicleExtras({ vehicle_color: null, vehicle_ownership: 'first_buyer' }), 'First Buyer');
     assert.equal(vehicleExtras({ vehicle_color: null, vehicle_ownership: null }), '');
+});
+
+test('DO asks only for what the saved profile lacks', () => {
+    assert.deepEqual(missingProfileFields('do', { gender: 'L', occupation: 'farmer' }), ['birth_date']);
+});
+
+test('the birth date calendar ends 17 years back', () => {
+    assert.deepEqual(latestBirthDate(new Date(2026, 11, 22)), new Date(2009, 11, 22));
+    // Like the server, 29 February falls back to the 28th.
+    assert.deepEqual(latestBirthDate(new Date(2028, 1, 29)), new Date(2011, 1, 28));
 });

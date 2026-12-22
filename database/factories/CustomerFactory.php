@@ -28,6 +28,7 @@ class CustomerFactory extends Factory
             'last_contact_at' => null,
             'notes' => fake()->sentence(),
             'gender' => fake()->randomElement(['L', 'P']),
+            'birth_date' => '1990-01-01',
             'occupation' => 'employee',
             'region_code' => '32.17',
             'district_code' => '32.17.08',

@@ -52,6 +52,7 @@ type Props = {
 const REQUIRED_AT = {
     gender: 'Prospect',
     address: 'Prospect',
+    birth_date: 'DO',
     occupation: 'SPK',
     area: 'SPK',
     vehicle: 'SPK',
@@ -119,6 +120,7 @@ export function DetailProperties({
     const canEditCustomer = detail.can_edit_customer;
     const [error, setError] = useState<string | null>(null);
     const [saved, setSaved] = useState(false);
+    const savedTimer = useRef<number | undefined>(undefined);
     // Draft is dropped whenever the server notes change (adjust-state-during-render pattern).
     const [draft, setDraft] = useState<string | null>(null);
     const [seenNotes, setSeenNotes] = useState(detail.notes);
@@ -168,7 +170,12 @@ export function DetailProperties({
             errorBag: ERROR_BAG,
             onSuccess: () => {
                 setSaved(true);
-                window.setTimeout(() => setSaved(false), 1600);
+                // An earlier save's timer must not hide this one.
+                window.clearTimeout(savedTimer.current);
+                savedTimer.current = window.setTimeout(
+                    () => setSaved(false),
+                    1600,
+                );
                 onSaved();
             },
             onError: (errors) =>
@@ -369,7 +376,10 @@ export function DetailProperties({
                     <Row icon={Cake} label="Tanggal lahir">
                         <PropertyPicker
                             label="Tanggal lahir"
-                            display={detail.customer.birth_date ?? '-'}
+                            display={
+                                detail.customer.birth_date ??
+                                hint('birth_date', false)
+                            }
                             disabled={!canEditCustomer}
                             getStep={textStep('Tanggal lahir', 'date')}
                             onCommit={(chosen) =>

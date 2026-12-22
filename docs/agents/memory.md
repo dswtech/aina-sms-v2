@@ -3,11 +3,21 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.86 |
+| Versi | v1.88 |
 | Diperbarui | 22 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 22 Desember 2026 — data pembeli wajib saat DO dan grafik Pekerjaan
+
+- Versi pertama halaman Profil Pembeli sudah di `main` (PR #222, `6905d62`). Lanjutannya di branch `feat/require-buyer-data-at-do`, [desain](../superpowers/specs/2026-12-22-data-pembeli-wajib-do-design.md) dan [rencana](../superpowers/plans/2026-12-22-data-pembeli-wajib-do.md). PR #223, belum dirilis, tanpa migration.
+- `Customer::assertProfileFor` menolak DO bila tanggal lahir, gender, atau pekerjaan kosong; form tahap DO meminta yang kurang (cerminan: `requiredProfileFields`). Fixture tes yang mencatat DO perlu ketiganya; `CustomerFactory` sudah mengisinya.
+- Profil Pembeli ([ANL-11](PRD.md)) mendapat grafik Pekerjaan. Kategori kosong hilang; tiap grafik dihitung dari DO yang datanya terisi dan menulis "Berdasarkan X dari Y DO." selama ada yang kosong.
+- Bukti: Pest 850 lulus (3 dilewati), tes frontend, PHPStan, Pint, dan tsc bersih; `PostgresImportConcurrencyTest` lulus di cluster sementara; semua 29 skrip browser terisolasi lulus (dijalankan dalam empat bagian; `do-workflow.js` sekali gagal menunggu halaman login, lalu lulus empat kali berturut-turut).
+- Sesudah tinjauan: umur pembeli minimal 17 tahun (`Customer::isTooYoung`, cermin `latestBirthDate`), diperiksa saat tanggal lahir diisi dan saat DO; impor CSV tidak berubah. Manual 1.6.0 menulis versi aplikasi v1.20.0: samakan bila nomor rilisnya lain. Pest 852 lulus dan 29 skrip browser lulus.
+- Skrip browser dulu gagal acak karena nama fixture acak ("Yunita" cocok dengan `/unit/`, inisial "DO" cocok dengan tahap, pencarian "a" tidak menemukan apa pun); `seed-isolated.php` kini memakai nama tetap. Tanda "Tersimpan" di detail transaksi tidak lagi dihapus timer dari simpan sebelumnya.
+- Belum: patch data DO lama, dikerjakan terpisah oleh pemilik; kolom yang perlu diisi ada di desain.
 
 ## Pembaruan 22 Desember 2026 — grafik garis Riwayat Target
 

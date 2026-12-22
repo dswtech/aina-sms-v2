@@ -34,6 +34,15 @@ async function doWorkflow(page) {
         // Ownership is asked only while the transaction has none (a redo after cancel keeps it).
         const ownership = page.locator('#stage-ownership');
         if (await ownership.count()) await ownership.selectOption('first_buyer');
+        // The birth date is asked only while the customer has none.
+        const birthDate = page.locator('#stage-birth-date');
+        if (await birthDate.count()) {
+            await birthDate.click();
+            const picker = page.locator('[data-slot="popover-content"]');
+            await picker.locator('select.rdp-years_dropdown').selectOption('1990');
+            await picker.locator('select.rdp-months_dropdown').selectOption('4');
+            await picker.locator('button[data-day="1990-05-01"]').click();
+        }
         await page.getByRole('checkbox', { name: 'PO', exact: true }).check();
         await page.getByRole('checkbox', { name: 'DP', exact: true }).check();
         if (await save.isEnabled())

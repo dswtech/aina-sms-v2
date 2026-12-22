@@ -11,6 +11,7 @@ use App\Models\TeamMembership;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
@@ -204,4 +205,36 @@ it('uses the active DO event after a cancel and re-record', function () {
 
     $this->travelTo(CarbonImmutable::parse('2026-11-15 10:00', 'Asia/Jakarta'));
     expect($admin->can('cancelDo', $deal->fresh()))->toBeTrue();
+});
+
+it('requires birth date, gender, and occupation before DO and saves them with it', function () {
+    $dealer = Dealer::factory()->create();
+    $sales = User::factory()->sales()->create(['dealer_id' => $dealer->id]);
+    $customer = Customer::factory()->create(['dealer_id' => $dealer->id, 'birth_date' => null, 'gender' => null, 'occupation' => null]);
+    $deal = DealTransaction::create(['region_code' => '32.17', 'district_code' => '32.17.08', 'dealer_id' => $dealer->id,
+        'sales_id' => $sales->id, 'customer_id' => $customer->id, 'vehicle_model' => 'DO profile test', 'vehicle_color' => 'Hitam',
+        'vehicle_ownership' => 'first_buyer', 'financing_type' => 'cash', 'current_stage' => PipelineStage::Spk]);
+    $send = fn (array $profile) => $this->actingAs($sales)->patchJson(route('transactions.stage', $deal), ['to_stage' => 'do',
+        'stage_event_id' => 0, 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true, 'customer' => $profile]);
+
+    $send([])->assertUnprocessable()->assertJsonValidationErrors(['customer.gender' => 'Gender wajib diisi.',
+        'customer.birth_date' => 'Tanggal lahir wajib diisi untuk tahap DO.', 'customer.occupation' => 'Pekerjaan wajib diisi untuk tahap DO.']);
+    // A rejected DO keeps nothing of what came with it.
+    $send(['gender' => 'P', 'occupation' => 'teacher'])->assertJsonValidationErrors('customer.birth_date')
+        ->assertJsonMissingValidationErrors(['customer.gender', 'customer.occupation']);
+    expect($customer->fresh()->gender)->toBeNull()->and($deal->fresh()->current_stage)->toBe(PipelineStage::Spk);
+
+    $send(['gender' => 'P', 'occupation' => 'teacher', 'birth_date' => '1990-05-17'])->assertRedirect();
+    expect($deal->fresh()->current_stage)->toBe(PipelineStage::Do)
+        ->and($customer->fresh()->birth_date->toDateString())->toBe('1990-05-17')
+        ->and($customer->fresh()->occupation)->toBe('teacher');
+});
+
+it('rejects DO while the stored birth date makes the buyer younger than 17', function () {
+    ['deal' => $deal, 'sales' => $sales] = spkDealForDo();
+    // Stored before the rule, or through the CSV import.
+    $deal->customer->forceFill(['birth_date' => now()->subDay()])->save();
+
+    expect(fn () => recordDo($deal, $sales))->toThrow(ValidationException::class, 'Umur pembeli minimal 17 tahun. Periksa tanggal lahir.');
+    expect($deal->fresh()->current_stage)->toBe(PipelineStage::Spk);
 });
