@@ -293,6 +293,8 @@ export type BuyerProfileData = {
     ownership: BuyerRow[];
 };
 
+const count = new Intl.NumberFormat('id-ID');
+
 export function makeBuyerChartExports(
     meta: ChartExportMeta,
     report: BuyerProfileData,
@@ -320,7 +322,7 @@ export function makeBuyerChartExports(
             shape,
             warning:
                 filled < report.total
-                    ? `Berdasarkan ${filled} dari ${report.total} DO.`
+                    ? `Berdasarkan ${count.format(filled)} dari ${count.format(report.total)} DO.`
                     : undefined,
         };
     };

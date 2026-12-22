@@ -318,3 +318,8 @@ test('buyer age bars stay readable; only the donut uses age shades', () => {
 test('occupation slices get distinct colours', () => {
     assert.equal(new Set(occupationIds.map((id) => chartRowColor('buyer-occupation', id, 'donut'))).size, 6);
 });
+
+test('the buyer base note groups thousands like the page', () => {
+    const { age } = makeBuyerChartExports(buyerMeta, buyerReport(1500, { '30-34': 1200 }), 'bar');
+    assert.equal(age.warning, 'Berdasarkan 1.200 dari 1.500 DO.');
+});

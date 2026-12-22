@@ -14,7 +14,7 @@ import type { BuyerProfileData, ChartExportData } from '@/lib/chart-export';
 import { formatMonthRange, monthRangeError } from '@/lib/month-range';
 
 type Shape = 'bar' | 'donut';
-type Row = BuyerProfileData['age'][number];
+type Row = ChartExportData['rows'][number];
 
 const number = new Intl.NumberFormat('id-ID');
 
@@ -170,14 +170,10 @@ function Donut({
 
 function ChartCard({
     title,
-    rows,
-    shape,
     chart,
     ordered = false,
 }: {
     title: string;
-    rows: Row[];
-    shape: Shape;
     chart: ChartExportData;
     ordered?: boolean;
 }) {
@@ -201,15 +197,15 @@ function ChartCard({
                             {chart.warning}
                         </p>
                     )}
-                    {shape === 'donut' ? (
+                    {chart.shape === 'donut' ? (
                         <Donut
-                            rows={rows}
+                            rows={chart.rows}
                             total={chart.total}
                             ordered={ordered}
                         />
                     ) : (
                         <Bars
-                            rows={rows}
+                            rows={chart.rows}
                             total={chart.total}
                             ordered={ordered}
                         />
@@ -221,16 +217,16 @@ function ChartCard({
 }
 
 /** Ties keep the first category in the list. */
-function mostCommon(label: string, rows: Row[], filled: number) {
+function mostCommon(label: string, { rows, total }: ChartExportData) {
     const top = rows.reduce((best, row) =>
         row.count > best.count ? row : best,
     );
 
-    return filled
+    return total
         ? {
               label,
               value: top.label,
-              hint: `${number.format(top.count)} dari ${number.format(filled)} pembeli`,
+              hint: `${number.format(top.count)} dari ${number.format(total)} pembeli`,
           }
         : { label, value: '—', hint: 'Belum ada data' };
 }
@@ -335,15 +331,10 @@ export function BuyerProfileReport({
                                     value: number.format(data.total),
                                     hint: periodLabel,
                                 },
-                                mostCommon(
-                                    'Umur terbanyak',
-                                    data.age,
-                                    charts.age.total,
-                                ),
+                                mostCommon('Umur terbanyak', charts.age),
                                 mostCommon(
                                     'Pekerjaan terbanyak',
-                                    data.occupation,
-                                    charts.occupation.total,
+                                    charts.occupation,
                                 ),
                             ].map((metric) => (
                                 <div key={metric.label} className="min-w-0">
@@ -387,37 +378,21 @@ export function BuyerProfileReport({
                     <div className="grid gap-6 lg:grid-cols-2">
                         <ChartCard
                             title="Umur pembeli"
-                            rows={data.age}
-                            shape={shape}
                             chart={charts.age}
                             ordered
                         />
                         <ChartCard
                             title="Pekerjaan"
-                            rows={data.occupation}
-                            shape={shape}
                             chart={charts.occupation}
                         />
                     </div>
                     <div className="grid gap-6 lg:grid-cols-3">
                         <ChartCard
                             title="Kepemilikan"
-                            rows={data.ownership}
-                            shape={shape}
                             chart={charts.ownership}
                         />
-                        <ChartCard
-                            title="Gender"
-                            rows={data.gender}
-                            shape={shape}
-                            chart={charts.gender}
-                        />
-                        <ChartCard
-                            title="Cara bayar"
-                            rows={data.payment}
-                            shape={shape}
-                            chart={charts.payment}
-                        />
+                        <ChartCard title="Gender" chart={charts.gender} />
+                        <ChartCard title="Cara bayar" chart={charts.payment} />
                     </div>
                 </>
             )}
