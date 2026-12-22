@@ -100,3 +100,17 @@ it('keeps the same phone number valid when it is sent back unchanged', function 
 
     expect($customer->fresh()->phone)->toBe('+6281234567890');
 });
+
+it('accepts a buyer on their 17th Jakarta birthday and rejects anyone younger', function () {
+    // Already 23 December in Jakarta, still the 22nd in UTC.
+    $this->travelTo('2026-12-22 18:00:00');
+    $sales = User::factory()->sales()->create();
+    $customer = Customer::factory()->create(['dealer_id' => $sales->dealer_id, 'birth_date' => null]);
+    $customer->assignTo($sales);
+    $send = fn (string $born) => $this->actingAs($sales)->patch('/customers/'.$customer->public_id.'/profile', ['customer' => ['birth_date' => $born]]);
+
+    $send('2009-12-24')->assertSessionHasErrors(['customer.birth_date' => 'Umur pembeli minimal 17 tahun. Periksa tanggal lahir.']);
+    expect($customer->fresh()->birth_date)->toBeNull();
+    $send('2009-12-23')->assertSessionHasNoErrors();
+    expect($customer->fresh()->birth_date->toDateString())->toBe('2009-12-23');
+});

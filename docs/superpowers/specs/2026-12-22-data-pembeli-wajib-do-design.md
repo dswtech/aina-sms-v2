@@ -23,6 +23,7 @@ Tidak masuk: patch data lama (dikerjakan terpisah oleh pemilik), migration, pili
 - Yang masih kosong diminta di form tahap DO dan tersimpan bersama perubahan tahap. Bila ada yang kurang, tahap dan data pelanggan tidak berubah.
 - Pesan: "Tanggal lahir wajib diisi untuk tahap DO.", "Pekerjaan wajib diisi untuk tahap DO.", dan "Gender wajib diisi." (pesan yang sudah ada).
 - Tanggal lahir tetap opsional sebelum DO, termasuk di impor CSV. Panel detail menandainya "wajib di DO" selagi kosong.
+- Umur pembeli minimal 17 tahun (kalender Jakarta), diperiksa saat tanggal lahir diisi dan sekali lagi saat DO. Impor CSV tidak berubah; tanggal salah dari impor tertahan saat DO. Ditambahkan sesudah tinjauan, disetujui pemilik 22 Desember 2026.
 - Alamat dan kecamatan tidak ditambahkan ke syarat DO.
 
 ## Profil Pembeli

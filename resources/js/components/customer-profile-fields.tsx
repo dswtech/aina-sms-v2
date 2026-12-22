@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import {
     GENDERS,
     OCCUPATIONS,
+    latestBirthDate,
     type ProfileDraft,
     type ProfileField,
 } from '@/lib/customer-profile';
@@ -98,8 +99,8 @@ export function CustomerProfileFields({
                         calendarProps={{
                             captionLayout: 'dropdown',
                             startMonth: new Date(1930, 0),
-                            endMonth: new Date(),
-                            disabled: { after: new Date() },
+                            endMonth: latestBirthDate(),
+                            disabled: { after: latestBirthDate() },
                         }}
                     />
                 </Field>

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toDate, toIso } from '@/components/date-picker';
 import { Calendar } from '@/components/ui/calendar';
+import { latestBirthDate } from '@/lib/customer-profile';
 
 export type PickerOption = { value: string; label: string };
 export type PickerStep =
@@ -251,14 +252,14 @@ export function PropertyPicker({
                         }}
                     >
                         {isDate ? (
-                            // A birth date cannot be in the future; the server also requires a past day.
+                            // The only date here is a birth date.
                             <Calendar
                                 aria-label={step.title}
                                 mode="single"
                                 captionLayout="dropdown"
                                 startMonth={new Date(1930, 0)}
-                                endMonth={new Date()}
-                                disabled={{ after: new Date() }}
+                                endMonth={latestBirthDate()}
+                                disabled={{ after: latestBirthDate() }}
                                 selected={toDate(text)}
                                 defaultMonth={toDate(text)}
                                 onSelect={(date) => setText(toIso(date))}

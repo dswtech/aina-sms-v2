@@ -1,4 +1,8 @@
 // Pure helpers for the customer profile. No `@/` imports: node --test runs this file directly.
+import { subYears } from 'date-fns';
+
+/** Buyers are at least 17. Mirrors Customer::isTooYoung. */
+export const latestBirthDate = (today = new Date()) => subYears(today, 17);
 
 export const GENDERS = [
     { value: 'L', label: 'Laki-laki' },

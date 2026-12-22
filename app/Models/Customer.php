@@ -238,6 +238,14 @@ class Customer extends Model
         });
     }
 
+    private const TOO_YOUNG = 'Umur pembeli minimal 17 tahun. Periksa tanggal lahir.';
+
+    /** A younger buyer is almost always a mistyped date. `latestBirthDate` in customer-profile.ts mirrors this. */
+    private static function isTooYoung(string $birthDate): bool
+    {
+        return $birthDate > now('Asia/Jakarta')->subYearsNoOverflow(17)->toDateString();
+    }
+
     /**
      * Profile rules shared by lead creation (flat keys) and stage changes (keys under `customer`).
      *
@@ -248,7 +256,11 @@ class Customer extends Model
         $rules = [
             'gender' => ['nullable', Rule::in(['L', 'P'])],
             'address' => ['nullable', 'string', 'max:1000'],
-            'birth_date' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            'birth_date' => ['nullable', 'bail', 'date_format:Y-m-d', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (self::isTooYoung($value)) {
+                    $fail(self::TOO_YOUNG);
+                }
+            }],
             'occupation' => ['nullable', Rule::enum(Occupation::class)],
         ];
         if ($prefix !== '') {
@@ -295,7 +307,12 @@ class Customer extends Model
             blank($this->occupation) && $errors['customer.occupation'] = 'Pekerjaan wajib diisi untuk tahap '.$stage->label().'.';
         }
         if ($stage === PipelineStage::Do) {
-            blank($this->birth_date) && $errors['customer.birth_date'] = 'Tanggal lahir wajib diisi untuk tahap DO.';
+            if ($this->birth_date === null) {
+                $errors['customer.birth_date'] = 'Tanggal lahir wajib diisi untuk tahap DO.';
+            } elseif (self::isTooYoung($this->birth_date->toDateString())) {
+                // Stored before the age rule, or through the CSV import.
+                $errors['customer.birth_date'] = self::TOO_YOUNG;
+            }
         }
         if ($stage === PipelineStage::Spk) {
             ! $this->hasArea() && $errors['customer.area.district_code'] = 'Kecamatan wajib diisi untuk tahap SPK.';

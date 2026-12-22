@@ -11,6 +11,7 @@ use App\Models\TeamMembership;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
@@ -227,4 +228,13 @@ it('requires birth date, gender, and occupation before DO and saves them with it
     expect($deal->fresh()->current_stage)->toBe(PipelineStage::Do)
         ->and($customer->fresh()->birth_date->toDateString())->toBe('1990-05-17')
         ->and($customer->fresh()->occupation)->toBe('teacher');
+});
+
+it('rejects DO while the stored birth date makes the buyer younger than 17', function () {
+    ['deal' => $deal, 'sales' => $sales] = spkDealForDo();
+    // Stored before the rule, or through the CSV import.
+    $deal->customer->forceFill(['birth_date' => now()->subDay()])->save();
+
+    expect(fn () => recordDo($deal, $sales))->toThrow(ValidationException::class, 'Umur pembeli minimal 17 tahun. Periksa tanggal lahir.');
+    expect($deal->fresh()->current_stage)->toBe(PipelineStage::Spk);
 });
