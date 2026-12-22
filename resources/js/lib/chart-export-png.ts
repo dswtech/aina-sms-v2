@@ -102,7 +102,7 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
           ? 340
           : nextY;
     const note = isBuyer
-        ? 'Persentase dihitung dari seluruh DO sah pada rentang dan model yang dipilih, termasuk yang tidak diketahui.'
+        ? 'Persentase dihitung dari DO sah pada rentang dan model yang dipilih, yang datanya terisi.'
         : isAnalytics
           ? 'Porsi dihitung dari seluruh transaksi pada grafik; tahap dan conversion dihitung dari jumlah transaksi tiap baris.'
           : isArea

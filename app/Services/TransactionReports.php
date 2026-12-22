@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Occupation;
 use App\Enums\PipelineStage;
 use App\Models\DealTransaction;
 use App\Models\StageHistory;
@@ -158,7 +159,7 @@ final class TransactionReports
 
     /**
      * One row per valid DO. Payment comes from the DO snapshot; the other attributes have no
-     * snapshot and are read as they are now.
+     * snapshot and are read as they are now. A DO without a value is left out of that list only.
      *
      * @return array<string, mixed>
      */
@@ -179,13 +180,15 @@ final class TransactionReports
             'models' => $all->toBase()->map(fn (StageHistory $h): string => $h->dealTransaction->vehicle_model)
                 ->when($model !== null, fn ($names) => $names->push($model))->unique()->sort()->values()->all(),
             'age' => $tally(['lt20' => '<20', '20-24' => '20–24', '25-29' => '25–29', '30-34' => '30–34', '35-39' => '35–39',
-                '40-44' => '40–44', '45-49' => '45–49', '50-55' => '50–55', 'gt55' => '>55', 'unknown' => 'Tidak diketahui'],
+                '40-44' => '40–44', '45-49' => '45–49', '50-55' => '50–55', 'gt55' => '>55'],
                 fn (StageHistory $h): string => $this->ageBracket($h)),
-            'gender' => $tally(['L' => 'Laki-laki', 'P' => 'Perempuan', 'unknown' => 'Tidak diketahui'],
-                fn (StageHistory $h): string => in_array($h->dealTransaction->customer?->gender, ['L', 'P'], true) ? $h->dealTransaction->customer->gender : 'unknown'),
-            'payment' => $tally(['cash' => 'Cash', 'credit' => 'Kredit', 'unknown' => 'Belum ditentukan'],
+            'occupation' => $tally(array_combine(array_column(Occupation::cases(), 'value'), array_map(fn (Occupation $o): string => $o->label(), Occupation::cases())),
+                fn (StageHistory $h): string => $h->dealTransaction->customer->occupation ?? 'unknown'),
+            'gender' => $tally(['L' => 'Laki-laki', 'P' => 'Perempuan'],
+                fn (StageHistory $h): string => $h->dealTransaction->customer->gender ?? 'unknown'),
+            'payment' => $tally(['cash' => 'Cash', 'credit' => 'Kredit'],
                 fn (StageHistory $h): string => $h->financing_snapshot['type'] ?? 'unknown'),
-            'ownership' => $tally(['first_buyer' => 'First Buyer', 'additional' => 'Additional', 'trade_in' => 'Trade In', 'unknown' => 'Belum diisi'],
+            'ownership' => $tally(['first_buyer' => 'First Buyer', 'additional' => 'Additional', 'trade_in' => 'Trade In'],
                 fn (StageHistory $h): string => $h->dealTransaction->vehicle_ownership->value ?? 'unknown'),
         ];
     }

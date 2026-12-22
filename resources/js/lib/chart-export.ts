@@ -16,6 +16,7 @@ export type ChartExportKind =
     | 'analytics-stage'
     | 'analytics-conversion'
     | 'buyer-age'
+    | 'buyer-occupation'
     | 'buyer-gender'
     | 'buyer-payment'
     | 'buyer-ownership';
@@ -286,46 +287,50 @@ export type BuyerProfileData = {
     models: string[];
     total: number;
     age: BuyerRow[];
+    occupation: BuyerRow[];
     gender: BuyerRow[];
     payment: BuyerRow[];
     ownership: BuyerRow[];
 };
 
-/** Ages describe the buyers only when at least half of them have a birth date. */
-export function ageCoverageWarning(
-    age: BuyerRow[],
-    total: number,
-): string | undefined {
-    const unknown = age.find((row) => row.id === 'unknown')?.count ?? 0;
-    return unknown * 2 > total
-        ? `${unknown} dari ${total} pembeli belum punya tanggal lahir, jadi angka umur belum mewakili.`
-        : undefined;
-}
-
 export function makeBuyerChartExports(
     meta: ChartExportMeta,
     report: BuyerProfileData,
     shape: 'bar' | 'donut',
-): Record<'age' | 'gender' | 'payment' | 'ownership', ChartExportData> {
+): Record<
+    'age' | 'occupation' | 'gender' | 'payment' | 'ownership',
+    ChartExportData
+> {
     const chart = (
         kind: ChartExportKind,
         title: string,
         rows: ChartRowInput[],
-    ) => ({
-        ...makeChart(
-            meta,
-            report.total,
-            kind,
-            report.model ? `${title} · ${report.model}` : title,
-            rows,
-        ),
-        shape,
-    });
+    ) => {
+        // Rows cover only the DO that have this value, and so do the percentages.
+        const filled = rows.reduce((sum, row) => sum + row.count, 0);
+
+        return {
+            ...makeChart(
+                meta,
+                filled,
+                kind,
+                report.model ? `${title} · ${report.model}` : title,
+                rows,
+            ),
+            shape,
+            warning:
+                filled < report.total
+                    ? `Berdasarkan ${filled} dari ${report.total} DO.`
+                    : undefined,
+        };
+    };
     return {
-        age: {
-            ...chart('buyer-age', 'Umur pembeli', report.age),
-            warning: ageCoverageWarning(report.age, report.total),
-        },
+        age: chart('buyer-age', 'Umur pembeli', report.age),
+        occupation: chart(
+            'buyer-occupation',
+            'Pekerjaan pembeli',
+            report.occupation,
+        ),
         gender: chart('buyer-gender', 'Gender pembeli', report.gender),
         payment: chart('buyer-payment', 'Cara bayar pembeli', report.payment),
         ownership: chart(
@@ -356,6 +361,11 @@ const buyerIdColor: Record<string, number> = {
     first_buyer: 0,
     additional: 1,
     trade_in: 3,
+    farmer: 0,
+    employee: 1,
+    'civil-servant': 2,
+    teacher: 3,
+    entrepreneur: 4,
 };
 
 const palette = [
@@ -377,7 +387,7 @@ export function chartRowColor(
     shape?: ChartExportData['shape'],
 ): string {
     if (kind.startsWith('buyer')) {
-        if (id === 'unknown') return '#94a3b8';
+        if (id === 'others') return '#94a3b8';
         // The pale young shades vanish on the bar track, so only donuts use them.
         if (kind === 'buyer-age')
             return shape === 'donut' ? ageShades[id] : palette[0];
