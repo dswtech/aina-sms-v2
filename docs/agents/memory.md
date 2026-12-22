@@ -3,11 +3,20 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.85 |
+| Versi | v1.86 |
 | Diperbarui | 22 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 22 Desember 2026 — grafik garis Riwayat Target
+
+- Branch `feat/target-trend-line`: grafik Riwayat Target ([DSH-08](PRD.md)) berubah dari batang menjadi garis dengan kotak persen per bulan, kolom Rata-rata, dan tombol benchmark. Hanya frontend (`target-trend-chart.tsx`, `target-trend.ts`); server, tabel, dan CSV tetap.
+- Kolom Rata-rata mencakup semua bulan selesai dalam rentang; kolom rata-rata di tabel tetap paling banyak tiga bulan selesai terakhir. Karena itu angka tiga bulan tidak lagi ditulis di subjudul grafik.
+- Bukti: 91 test frontend, 15 test `TargetHistoryTest`, `vp check`, TypeScript, dan build lulus; 29 script browser terisolasi lulus (`transactions-financing-roles.js` lulus pada ulangan setelah timeout). Tampilan 390px dan 1440px, tema terang dan gelap, 9 dan 24 bulan, serta unduhan PNG diperiksa dengan data sintetis. Pest penuh 848 lulus (3 dilewati).
+- Setelah audit: teks grafik minimal 11px di ponsel dan mengikuti Ukuran font, fokus pindah ke judul setelah "Kembali ke dealer", kolom Rata-rata menyebut jumlah bulan, dan PNG memuat legenda. Diuji ulang dengan test frontend serta script browser `target-reminder`, `accessibility`, dan `narrow-viewport-reflow`.
+- Setelah review: bulan mendatang hanya menampilkan target (tanpa titik realisasi, persen "–"), dan persen grafik dibulatkan ke bawah. Tabel dan CSV masih menulis 0 untuk bulan mendatang.
+- Belum: dicek dengan data sungguhan, entri log rilis, dan rilis production.
 
 ## Pembaruan 22 Desember 2026 — rilis v1.19.0 dan patch data DO
 
