@@ -69,7 +69,7 @@ User::factory()->admin()->create(['dealer_id' => $sales->dealer_id, 'username' =
 foreach (['Ship', 'Cancel'] as $scenario) {
     $deal = DealTransaction::create([
         'dealer_id' => $sales->dealer_id, 'team_id' => $team->id, 'sales_id' => $sales->id,
-        'customer_id' => $reportCustomer->id, 'vehicle_model' => "G11 DO {$scenario}", 'source' => 'walk_in',
+        'customer_id' => $reportCustomer->id, 'vehicle_model' => "G11 DO {$scenario}", 'vehicle_color' => 'Hitam', 'financing_type' => 'cash', 'source' => 'walk_in',
         'current_stage' => PipelineStage::Spk,
         'region_code' => '32.17', 'district_code' => '32.17.08',
     ]);

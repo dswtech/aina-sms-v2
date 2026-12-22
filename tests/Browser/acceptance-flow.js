@@ -234,6 +234,7 @@ async function acceptanceFlow(page) {
         await page.locator('#social').fill(social);
         await page.locator('#model').click();
         await page.getByRole('option', { name: model, exact: true }).click();
+        await page.locator('#color').fill('Hitam');
         await page.locator('#source').selectOption('digital_ad');
         await page.locator('#channel').selectOption('instagram');
         await page.locator('#region').selectOption('32.17');
