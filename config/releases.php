@@ -4,6 +4,17 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.19.0',
+        'date' => '2026-12-22',
+        'notify' => true,
+        'summary' => 'Versi baru: DO kini wajib dilengkapi warna dan pembiayaan, dan filter Estimasi closing bisa menampilkan bulan yang sudah lewat.',
+        'items' => [
+            'Sebelum mencatat DO, warna kendaraan dan pembiayaan (Cash atau Kredit) wajib terisi. Untuk Kredit, leasing dan jenis asuransi juga wajib.',
+            'Warna dan pembiayaan diisi di detail transaksi. Bila belum lengkap, aplikasi menolak DO dan menyebutkan apa yang kurang.',
+            'Filter Estimasi closing di daftar Transaksi kini mencakup 3 bulan ke belakang, bulan ini, dan 6 bulan ke depan, supaya estimasi yang terlewat mudah ditemukan dan diperbarui.',
+        ],
+    ],
+    [
         'version' => '1.18.2',
         'date' => '2026-12-08',
         'notify' => false,
