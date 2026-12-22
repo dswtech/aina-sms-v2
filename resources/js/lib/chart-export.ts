@@ -14,7 +14,11 @@ export type ChartExportKind =
     | 'area-pma-regions'
     | 'analytics-share'
     | 'analytics-stage'
-    | 'analytics-conversion';
+    | 'analytics-conversion'
+    | 'buyer-age'
+    | 'buyer-gender'
+    | 'buyer-payment'
+    | 'buyer-ownership';
 type ChartMode = FinancingMode | 'acquisition' | 'achievement';
 export type ChartExportMeta = {
     from: string;
@@ -27,6 +31,8 @@ export type ChartExportData = ChartExportMeta & {
     kind: ChartExportKind;
     title: string;
     total: number;
+    /** Buyer charts only: how the PNG is drawn. Bars when absent. */
+    shape?: 'bar' | 'donut';
     rows: {
         id: string;
         label: string;
@@ -270,6 +276,72 @@ export function makeAreaChartExports(
     };
 }
 
+type BuyerRow = { id: string; label: string; count: number };
+export type BuyerProfileData = {
+    from: string;
+    to: string;
+    model: string | null;
+    models: string[];
+    total: number;
+    age: BuyerRow[];
+    gender: BuyerRow[];
+    payment: BuyerRow[];
+    ownership: BuyerRow[];
+};
+
+export function makeBuyerChartExports(
+    meta: ChartExportMeta,
+    report: BuyerProfileData,
+    shape: 'bar' | 'donut',
+): Record<'age' | 'gender' | 'payment' | 'ownership', ChartExportData> {
+    const chart = (
+        kind: ChartExportKind,
+        title: string,
+        rows: ChartRowInput[],
+    ) => ({
+        ...makeChart(
+            meta,
+            report.total,
+            kind,
+            report.model ? `${title} · ${report.model}` : title,
+            rows,
+        ),
+        shape,
+    });
+    return {
+        age: chart('buyer-age', 'Umur pembeli', report.age),
+        gender: chart('buyer-gender', 'Gender pembeli', report.gender),
+        payment: chart('buyer-payment', 'Cara bayar pembeli', report.payment),
+        ownership: chart(
+            'buyer-ownership',
+            'Kepemilikan pembeli',
+            report.ownership,
+        ),
+    };
+}
+
+/** Youngest to oldest, light to dark; the canvas cannot read theme tokens. */
+const ageShades: Record<string, string> = {
+    lt20: '#bfdbfe',
+    '20-24': '#93c5fd',
+    '25-29': '#60a5fa',
+    '30-34': '#3b82f6',
+    '35-39': '#2563eb',
+    '40-44': '#1d4ed8',
+    '45-49': '#1e40af',
+    '50-55': '#1e3a8a',
+    gt55: '#0b2f6b',
+};
+const buyerIdColor: Record<string, number> = {
+    L: 0,
+    P: 4,
+    cash: 0,
+    credit: 1,
+    first_buyer: 0,
+    additional: 1,
+    trade_in: 3,
+};
+
 const palette = [
     '#1769e0',
     '#0f766e',
@@ -284,6 +356,10 @@ const palette = [
 ];
 
 export function chartRowColor(kind: ChartExportKind, id: string): string {
+    if (kind.startsWith('buyer'))
+        return id === 'unknown'
+            ? '#94a3b8'
+            : (ageShades[id] ?? palette[buyerIdColor[id] ?? 0]);
     if (kind === 'financing')
         return (
             (
@@ -318,6 +394,7 @@ export function chartBarFraction(
     if (
         chart.kind === 'area-share' ||
         chart.kind === 'area-trend' ||
+        chart.kind.startsWith('buyer') ||
         chart.kind.startsWith('analytics')
     )
         return row.percentage / 100;
