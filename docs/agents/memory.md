@@ -3,15 +3,21 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.88 |
+| Versi | v1.89 |
 | Diperbarui | 22 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
 
+## Pembaruan 22 Desember 2026 — rilis v1.20.0
+
+- Rilis [v1.20.0](https://github.com/dswtech/aina-sms-v2/releases/tag/v1.20.0) dari `0523968` (#222, #223, #224, entri rilis #225), `notify` true, tanpa migration. Backup production `aina-20261222-215904.dump` dibuat sebelum rilis.
+- Sesudah deploy: `current` menunjuk rilis `0523968`, `aina-queue` dan `aina-scheduler` aktif, `/up`, `/login`, dan `/manual/index.html` 200, tidak ada job gagal, dan 15 pengguna aktif semuanya menerima notifikasi rilis. Tampilan belum dicek dengan login di production.
+- Sisa untuk patch pemilik: dari 31 transaksi berstatus DO, 16 belum punya tanggal lahir dan 7 belum punya Ownership; gender dan pekerjaan sudah terisi semua.
+
 ## Pembaruan 22 Desember 2026 — data pembeli wajib saat DO dan grafik Pekerjaan
 
-- Versi pertama halaman Profil Pembeli sudah di `main` (PR #222, `6905d62`). Lanjutannya di branch `feat/require-buyer-data-at-do`, [desain](../superpowers/specs/2026-12-22-data-pembeli-wajib-do-design.md) dan [rencana](../superpowers/plans/2026-12-22-data-pembeli-wajib-do.md). PR #223, belum dirilis, tanpa migration.
+- Versi pertama halaman Profil Pembeli sudah di `main` (PR #222, `6905d62`). Lanjutannya di branch `feat/require-buyer-data-at-do`, [desain](../superpowers/specs/2026-12-22-data-pembeli-wajib-do-design.md) dan [rencana](../superpowers/plans/2026-12-22-data-pembeli-wajib-do.md). PR #223, dirilis di v1.20.0, tanpa migration.
 - `Customer::assertProfileFor` menolak DO bila tanggal lahir, gender, atau pekerjaan kosong; form tahap DO meminta yang kurang (cerminan: `requiredProfileFields`). Fixture tes yang mencatat DO perlu ketiganya; `CustomerFactory` sudah mengisinya.
 - Profil Pembeli ([ANL-11](PRD.md)) mendapat grafik Pekerjaan. Kategori kosong hilang; tiap grafik dihitung dari DO yang datanya terisi dan menulis "Berdasarkan X dari Y DO." selama ada yang kosong.
 - Bukti: Pest 850 lulus (3 dilewati), tes frontend, PHPStan, Pint, dan tsc bersih; `PostgresImportConcurrencyTest` lulus di cluster sementara; semua 29 skrip browser terisolasi lulus (dijalankan dalam empat bagian; `do-workflow.js` sekali gagal menunggu halaman login, lalu lulus empat kali berturut-turut).
@@ -26,7 +32,7 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 - Bukti: 91 test frontend, 15 test `TargetHistoryTest`, `vp check`, TypeScript, dan build lulus; 29 script browser terisolasi lulus (`transactions-financing-roles.js` lulus pada ulangan setelah timeout). Tampilan 390px dan 1440px, tema terang dan gelap, 9 dan 24 bulan, serta unduhan PNG diperiksa dengan data sintetis. Pest penuh 848 lulus (3 dilewati).
 - Setelah audit: teks grafik minimal 11px di ponsel dan mengikuti Ukuran font, fokus pindah ke judul setelah "Kembali ke dealer", kolom Rata-rata menyebut jumlah bulan, dan PNG memuat legenda. Diuji ulang dengan test frontend serta script browser `target-reminder`, `accessibility`, dan `narrow-viewport-reflow`.
 - Setelah review: bulan mendatang hanya menampilkan target (tanpa titik realisasi, persen "–"), dan persen grafik dibulatkan ke bawah. Tabel dan CSV masih menulis 0 untuk bulan mendatang.
-- Belum: dicek dengan data sungguhan, entri log rilis, dan rilis production.
+- Dirilis di v1.20.0 (PR #224). Belum: dicek dengan data sungguhan.
 
 ## Pembaruan 22 Desember 2026 — rilis v1.19.0 dan patch data DO
 
