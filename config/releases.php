@@ -4,6 +4,19 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.20.0',
+        'date' => '2026-12-22',
+        'notify' => true,
+        'summary' => 'Versi baru: DO kini wajib dilengkapi tanggal lahir, gender, dan pekerjaan pembeli, dan Supervisor, Branch Manager, serta Admin mendapat halaman Profil Pembeli di menu Analisis.',
+        'items' => [
+            'Sebelum mencatat DO, tanggal lahir, gender, dan pekerjaan pembeli wajib terisi, bersama Ownership dan pembiayaan yang sudah wajib sebelumnya. Data pembeli yang masih kosong bisa langsung diisi di form DO.',
+            'Umur pembeli minimal 17 tahun. Bila tanggal lahirnya kurang dari itu, aplikasi meminta Anda memeriksanya.',
+            'Untuk Supervisor, Branch Manager, dan Admin, halaman baru Analisis > Profil Pembeli menampilkan umur, pekerjaan, gender, cara bayar, dan kepemilikan pembeli dari transaksi yang sudah DO. Bisa disaring menurut periode dan model, dan grafiknya bisa diunduh.',
+            'Untuk Supervisor dan Branch Manager, grafik Riwayat Target kini berupa garis dengan persentase pencapaian tiap bulan dan rata-ratanya.',
+            'Tanda "Tersimpan" di detail transaksi tidak lagi cepat hilang saat Anda mengubah beberapa isian berurutan.',
+        ],
+    ],
+    [
         'version' => '1.19.0',
         'date' => '2026-12-22',
         'notify' => true,
