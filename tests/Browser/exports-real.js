@@ -1,5 +1,5 @@
 // Real downloads (Playwright download events, no mocks) from the isolated Laravel fixture (g11.* users, password "password"):
-// chart PNG/CSV menus on /analytics/financing and /analytics/mapping-area, /transactions "Ekspor CSV", /analytics/export.csv,
+// chart PNG/CSV menus on /analytics/financing, /analytics/mapping-area and /analytics/buyer-profile, /transactions "Ekspor CSV", /analytics/export.csv,
 // plus empty ranges. Checks PNG width, file names, BOM, delimiter, forbidden columns, formula safety and whole-result row counts.
 // eslint-disable-next-line no-unused-vars -- playwright-cli invokes this function.
 async function exportsReal(page) {
@@ -123,6 +123,18 @@ async function exportsReal(page) {
                 ['DO per kecamatan FOA', 'do-kecamatan-foa'],
                 ['Tren porsi FOA dan PMA', 'tren-porsi'],
                 ['DO per kab/kota', 'do-kab-kota'],
+            ],
+            mode: 'realisasi-do',
+        },
+        {
+            path: '/analytics/buyer-profile',
+            data: (p) => p.report,
+            menus: [
+                ['Umur pembeli', 'umur-pembeli'],
+                ['Pekerjaan pembeli', 'pekerjaan-pembeli'],
+                ['Kepemilikan pembeli', 'kepemilikan-pembeli'],
+                ['Gender pembeli', 'gender-pembeli'],
+                ['Cara bayar pembeli', 'cara-bayar-pembeli'],
             ],
             mode: 'realisasi-do',
         },
@@ -275,6 +287,26 @@ async function exportsReal(page) {
         assert(body.length > 0 && body.every((r) => r[4] === '0' && r[6] === '0'), 'empty Mapping Area CSV is not all zero rows');
         assert(!/NaN|undefined/.test(decode(file.buf)), 'empty Mapping Area CSV contains NaN/undefined');
         checks.push('empty Mapping Area CSV');
+    }
+
+    {
+        // A DO without buyer data empties only the charts that need it, in both chart types.
+        const p = await open('/analytics/buyer-profile?from=2001-02&to=2001-02');
+        assert(p.report.total === 1, `Expected one old DO, got ${p.report.total}`);
+        for (const shape of ['Batang', 'Donat']) {
+            await page.getByRole('button', { name: shape, exact: true }).click();
+            for (const title of ['Umur pembeli', 'Pekerjaan', 'Gender'])
+                await page.getByRole('region', { name: title, exact: true }).getByText('Belum ada data untuk grafik ini.').waitFor();
+            for (const [title, label] of [['Kepemilikan', 'First Buyer'], ['Cara bayar', 'Cash']])
+                await page.getByRole('region', { name: title, exact: true }).getByText(label, { exact: true }).waitFor();
+            await noNaN(`blank buyer data ${shape}`);
+        }
+        const png = await grab(async () => {
+            await page.getByRole('button', { name: 'Unduh Umur pembeli', exact: true }).click();
+            await page.getByRole('menuitem', { name: 'Unduh PNG', exact: true }).click();
+        });
+        assert(pngSize(png.buf).width === 2400, 'Empty donut PNG is not drawn');
+        checks.push('blank buyer data');
     }
 
     // ---- negative: BM has no transaction export ----

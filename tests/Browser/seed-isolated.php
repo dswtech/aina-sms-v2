@@ -51,7 +51,8 @@ $reportDeal = DealTransaction::create([
 $reportDeal->forceFill(['created_at' => '2001-01-12 00:00:00', 'progress_at' => '2001-01-12 00:00:00'])->save();
 
 // An assigned customer, so Supervisors may edit the profile from the detail modal.
-$workspaceCustomer = Customer::factory()->create(['dealer_id' => $sales->dealer_id, 'occupation' => null, 'region_code' => null, 'district_code' => null, 'other_city' => null]);
+// Fixed name: transactions-financing-roles.js finds it by searching for "a".
+$workspaceCustomer = Customer::factory()->create(['dealer_id' => $sales->dealer_id, 'name' => 'G11 Workspace Customer', 'occupation' => null, 'region_code' => null, 'district_code' => null, 'other_city' => null]);
 $workspaceCustomer->assignTo($sales);
 DealTransaction::create([
     'dealer_id' => $sales->dealer_id, 'team_id' => $team->id, 'sales_id' => $sales->id,
@@ -94,5 +95,16 @@ foreach (['Fin Do' => 'credit', 'Fin Cash' => 'cash'] as $label => $type) {
     ]);
     $deal->transitionTo(PipelineStage::Do, $fixtureAdmin, null, ['vehicle_ownership' => 'first_buyer', 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true]);
 }
+// An old DO without buyer data, alone in its month: its charts have nothing to show.
+$blankCustomer = Customer::factory()->create(['dealer_id' => $sales->dealer_id]);
+$blankDeal = DealTransaction::create([
+    'dealer_id' => $sales->dealer_id, 'team_id' => $team->id, 'sales_id' => $sales->id,
+    'customer_id' => $blankCustomer->id, 'vehicle_model' => 'G11 Blank Buyer', 'vehicle_color' => 'Hitam', 'source' => 'walk_in',
+    'current_stage' => PipelineStage::Spk, 'region_code' => '32.17', 'district_code' => '32.17.08', 'financing_type' => 'cash',
+]);
+$blankDeal->transitionTo(PipelineStage::Do, $fixtureAdmin, null, ['vehicle_ownership' => 'first_buyer', 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true])
+    ->forceFill(['created_at' => '2001-02-10 03:00:00'])->save();
+$blankDeal->forceFill(['created_at' => '2001-02-10 03:00:00', 'progress_at' => '2001-02-10 03:00:00'])->save();
+$blankCustomer->update(['birth_date' => null, 'gender' => null, 'occupation' => null]);
 // The next DO (do-workflow.js) must ask for it.
 $reportCustomer->update(['birth_date' => null]);
