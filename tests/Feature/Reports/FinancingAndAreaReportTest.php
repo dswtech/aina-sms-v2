@@ -26,7 +26,7 @@ function rDeal($t, array $attrs = []): DealTransaction
     $customer->assignTo($t->sales);
 
     return DealTransaction::create(['dealer_id' => $t->dealer->id, 'customer_id' => $customer->id, 'sales_id' => $t->sales->id,
-        'vehicle_model' => 'Avanza', 'current_stage' => PipelineStage::Lead, ...$attrs]);
+        'vehicle_model' => 'Avanza', 'vehicle_color' => 'Hitam', 'current_stage' => PipelineStage::Lead, ...$attrs]);
 }
 
 function rMove($t, DealTransaction $deal, PipelineStage $stage, string $when, array $options = []): void
@@ -75,7 +75,7 @@ it('reads DO financing from the snapshot, drops cancelled DO', function () {
     // The November DOs must still be cancellable, so "now" stays in November.
     $this->travelTo(now('Asia/Jakarta')->setDate(2026, 11, 20));
     $acc = ($this->leasing)('acc');
-    $deal = rDeal($this, [...BANDUNG_ANDIR, 'current_stage' => PipelineStage::Spk, 'financing_type' => 'credit', 'leasing_id' => $acc]);
+    $deal = rDeal($this, [...BANDUNG_ANDIR, 'current_stage' => PipelineStage::Spk, 'financing_type' => 'credit', 'leasing_id' => $acc, 'insurance_type' => 'all_risk']);
     rMove($this, $deal, PipelineStage::Do, '2026-11-10 03:00:00', DO_OK);
     $row = fn () => collect($this->actingAs($this->admin)->get('/analytics/financing?from=2026-11&to=2026-11&mode=do')->viewData('page')['props']['report']);
 
@@ -94,7 +94,7 @@ it('reads DO financing from the snapshot, drops cancelled DO', function () {
 
 function areaDo($t, array $area, string $when = '2026-11-10 03:00:00'): DealTransaction
 {
-    $deal = rDeal($t, [...$area, 'current_stage' => PipelineStage::Spk]);
+    $deal = rDeal($t, [...$area, 'current_stage' => PipelineStage::Spk, 'financing_type' => 'cash']);
     rMove($t, $deal, PipelineStage::Do, $when, DO_OK);
 
     return $deal;
@@ -195,8 +195,8 @@ it('limits reports to the attribution scope and validates the range', function (
     $team = Team::factory()->create(['dealer_id' => $this->dealer->id]);
     $spv = User::factory()->supervisor()->create(['dealer_id' => $this->dealer->id]);
     $team->memberships()->create(['user_id' => $spv->id, 'role' => 'supervisor', 'started_at' => now()]);
-    $mine = rDeal($this, [...BANDUNG_ANDIR, 'team_id' => $team->id, 'current_stage' => PipelineStage::Spk]);
-    $theirs = rDeal($this, [...BANDUNG_ANDIR, 'current_stage' => PipelineStage::Spk]);
+    $mine = rDeal($this, [...BANDUNG_ANDIR, 'team_id' => $team->id, 'current_stage' => PipelineStage::Spk, 'financing_type' => 'cash']);
+    $theirs = rDeal($this, [...BANDUNG_ANDIR, 'current_stage' => PipelineStage::Spk, 'financing_type' => 'cash']);
     foreach ([$mine, $theirs] as $deal) {
         rMove($this, $deal, PipelineStage::Do, '2026-11-10 03:00:00', DO_OK);
     }

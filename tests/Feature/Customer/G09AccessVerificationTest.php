@@ -146,7 +146,7 @@ it('never deletes comments or revisions through HTTP for any dealer role', funct
 })->with(['sales', 'supervisor', 'admin', 'branch_manager']);
 
 it('retains inactive-team history for admin while rejecting new transactions and ordinary DO edits', function () {
-    $this->deal->update(['current_stage' => PipelineStage::Spk]);
+    $this->deal->update(['current_stage' => PipelineStage::Spk, 'vehicle_color' => 'Hitam', 'financing_type' => 'cash']);
     $this->deal->transitionTo(PipelineStage::Do, $this->sales, options: [
         'vehicle_ownership' => 'first_buyer', 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true,
     ]);

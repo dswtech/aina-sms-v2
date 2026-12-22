@@ -23,7 +23,7 @@ function foundationDeal($test, array $attributes = []): DealTransaction
 {
     return DealTransaction::create([
         'dealer_id' => $test->dealer->id, 'customer_id' => $test->customer->id,
-        'sales_id' => $test->sales->id, 'vehicle_model' => 'Avanza',
+        'sales_id' => $test->sales->id, 'vehicle_model' => 'Avanza', 'vehicle_color' => 'Hitam', 'financing_type' => 'cash',
         'current_stage' => PipelineStage::Spk, ...$attributes,
     ]);
 }
@@ -45,7 +45,7 @@ it('accepts Kota Lain without a city name and records it in the DO snapshot', fu
     ])->assertSessionHasNoErrors();
     $deal = DealTransaction::query()->latest('id')->firstOrFail();
     expect($deal->only(['region_code', 'district_code', 'other_city']))->toBe(['region_code' => 'other', 'district_code' => null, 'other_city' => null]);
-    $deal->forceFill(['current_stage' => PipelineStage::Spk])->save();
+    $deal->forceFill(['current_stage' => PipelineStage::Spk, 'vehicle_color' => 'Hitam', 'financing_type' => 'cash'])->save();
     $event = $deal->transitionTo(PipelineStage::Do, $this->sales, options: [
         'vehicle_ownership' => 'first_buyer', 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true,
     ]);
