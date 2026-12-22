@@ -250,7 +250,7 @@ it('starts finished deals with comments as closed when the column is added', fun
 it('closes the conversation when the deal reaches DO and reopens it when that DO is cancelled', function () {
     $do = ['po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true, 'vehicle_ownership' => 'first_buyer'];
     $reach = function (DealTransaction $deal) use ($do): void {
-        $deal->forceFill(['current_stage' => 'spk'])->save();
+        $deal->forceFill(['current_stage' => 'spk', 'vehicle_color' => 'Hitam', 'financing_type' => 'cash'])->save();
         $deal->transitionTo(PipelineStage::Do, $this->sales, null, $do);
     };
     $cancel = fn (DealTransaction $deal) => $this->actingAs($this->admin)->post(route('transactions.cancel-do', $deal), [

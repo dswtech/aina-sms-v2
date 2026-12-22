@@ -3,11 +3,18 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.83 |
-| Diperbarui | 8 Desember 2026 |
+| Versi | v1.84 |
+| Diperbarui | 22 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 22 Desember 2026 — field wajib sebelum DO
+
+- PR #219 (`fix/require-do-fields`): `DealTransaction::transitionTo()` menolak DO bila unit, warna, atau jenis pembiayaan kosong; kredit juga wajib leasing (atau nama lain) dan asuransi. [PRD PIP-08 dan bagian 8](PRD.md) disamakan.
+- Form tahap DO tidak memuat field warna/pembiayaan; pengguna mengisinya di panel detail transaksi.
+- Bukti: Pest 842 lulus (3 dilewati), Pint bersih, suite browser terisolasi penuh lulus.
+- Belum: data DO production Nov–Des 2026 yang belum lengkap tidak diubah; menunggu keputusan pemilik.
 
 ## Pembaruan 8 Desember 2026 — rentang bulan filter estimasi closing
 

@@ -16,7 +16,7 @@ function doRowFor(string $model): array
     $customer = Customer::factory()->create(['dealer_id' => $dealer->id]);
     $customer->assignTo($sales);
     $deal = DealTransaction::create(['dealer_id' => $dealer->id, 'customer_id' => $customer->id, 'sales_id' => $sales->id,
-        'vehicle_model' => $model, 'current_stage' => PipelineStage::Spk]);
+        'vehicle_model' => $model, 'vehicle_color' => 'Hitam', 'financing_type' => 'cash', 'current_stage' => PipelineStage::Spk]);
     $history = $deal->transitionTo(PipelineStage::Do, $sales, null, ['po_confirmed' => true, 'dp_confirmed' => true,
         'unit_confirmed' => true, 'vehicle_ownership' => 'first_buyer']);
 

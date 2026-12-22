@@ -23,7 +23,7 @@ function patchDo($t, array $area): StageHistory
     $customer = Customer::factory()->create(['dealer_id' => $t->dealer->id]);
     $customer->assignTo($t->sales);
     $deal = DealTransaction::create(['dealer_id' => $t->dealer->id, 'customer_id' => $customer->id, 'sales_id' => $t->sales->id,
-        'vehicle_model' => 'Avanza', 'current_stage' => PipelineStage::Spk, ...$area]);
+        'vehicle_model' => 'Avanza', 'vehicle_color' => 'Hitam', 'financing_type' => 'cash', 'current_stage' => PipelineStage::Spk, ...$area]);
 
     return $deal->transitionTo(PipelineStage::Do, $t->admin, 'Uji', [
         'vehicle_ownership' => 'first_buyer', 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true,

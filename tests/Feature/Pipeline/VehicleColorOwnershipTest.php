@@ -69,7 +69,7 @@ it('saves the colour given with the vehicle when moving to SPK', function () {
 });
 
 it('requires ownership to record DO and saves the one given in the dialog', function () {
-    $deal = ($this->deal)(PipelineStage::Spk);
+    $deal = ($this->deal)(PipelineStage::Spk, ['vehicle_color' => 'Hitam', 'financing_type' => 'cash']);
     $payload = ['to_stage' => 'do', 'stage_event_id' => 0, 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true];
     $this->actingAs($this->sales)->patchJson(route('transactions.stage', $deal), $payload)
         ->assertUnprocessable()->assertJsonValidationErrors('to_stage');
