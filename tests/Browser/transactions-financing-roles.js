@@ -194,9 +194,9 @@ async function transactionsFinancingRoles(page) {
         await page.getByLabel('Nomor telepon').fill('081200000001');
         await page.getByLabel('Akun media sosial (opsional)').fill('@qa.draft');
         await page.getByLabel('Keterangan').fill('Draft tetap');
-        // Unit is intentionally empty so the server rejects the submit.
+        // Gender is intentionally empty so the server rejects the submit.
         await page.getByRole('button', { name: 'Simpan transaksi' }).click().catch(async (e) => { throw new Error(`${state}: submit unreachable at ${JSON.stringify(await page.getByRole('button', { name: 'Simpan transaksi' }).boundingBox())} scrollH=${await page.evaluate(() => document.documentElement.scrollHeight + '/' + innerHeight + '/' + (document.scrollingElement?.scrollTop))}`); });
-        await page.getByText(/vehicle model|unit/i).first().waitFor();
+        await page.getByRole('alert').filter({ hasText: /gender/i }).waitFor();
         const values = await Promise.all([
             page.getByLabel('Nama', { exact: true }).inputValue(),
             page.getByLabel('Nomor telepon').inputValue(),

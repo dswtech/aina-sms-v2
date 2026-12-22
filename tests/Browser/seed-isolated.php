@@ -32,6 +32,7 @@ if (Artisan::call('migrate', ['--force' => true]) !== 0) {
     throw new RuntimeException(Artisan::output());
 }
 
+// Fixed names: a random one can match text the scripts look for ("Yunita" matched /unit/, initials "DO" matched the stage).
 $sales = User::factory()->sales()->create(['name' => 'G11 Synthetic Sales', 'username' => 'g11.sales']);
 $team = Team::factory()->create(['dealer_id' => $sales->dealer_id]);
 // The lead form only offers models from the Admin master.
@@ -40,10 +41,10 @@ foreach (['G11 Recovery Model', 'G11 Test Model', 'ACC Flow Unit', 'ACC Flow Rep
     DB::table('vehicle_models')->insert(['dealer_id' => $sales->dealer_id, 'vehicle_type_id' => $vehicleType, 'name' => $vehicleName]);
 }
 TeamMembership::factory()->create(['team_id' => $team->id, 'user_id' => $sales->id, 'role' => 'sales', 'ended_at' => null]);
-$supervisor = User::factory()->supervisor()->create(['dealer_id' => $sales->dealer_id, 'username' => 'g11.spv']);
+$supervisor = User::factory()->supervisor()->create(['dealer_id' => $sales->dealer_id, 'name' => 'G11 Synthetic Supervisor', 'username' => 'g11.spv']);
 TeamMembership::factory()->create(['team_id' => $team->id, 'user_id' => $supervisor->id, 'role' => 'supervisor', 'ended_at' => null]);
 
-$reportCustomer = Customer::factory()->create(['dealer_id' => $sales->dealer_id]);
+$reportCustomer = Customer::factory()->create(['name' => 'G11 Report Customer', 'dealer_id' => $sales->dealer_id]);
 $reportDeal = DealTransaction::create([
     'dealer_id' => $sales->dealer_id, 'team_id' => $team->id, 'sales_id' => $sales->id,
     'customer_id' => $reportCustomer->id, 'vehicle_model' => 'G11 Report Model', 'source' => 'walk_in',
@@ -66,7 +67,7 @@ for ($i = 1; $i <= 16; $i++) {
     ]);
 }
 
-User::factory()->admin()->create(['dealer_id' => $sales->dealer_id, 'username' => 'g11.admin']);
+User::factory()->admin()->create(['dealer_id' => $sales->dealer_id, 'name' => 'G11 Synthetic Admin', 'username' => 'g11.admin']);
 foreach (['Ship', 'Cancel'] as $scenario) {
     $deal = DealTransaction::create([
         'dealer_id' => $sales->dealer_id, 'team_id' => $team->id, 'sales_id' => $sales->id,
@@ -80,7 +81,7 @@ foreach (['Ship', 'Cancel'] as $scenario) {
 }
 
 // Transactions/financing/area fixtures. Names avoid the "G11 DO ..." prefix mutated by do-workflow.js.
-User::factory()->branchManager()->create(['dealer_id' => $sales->dealer_id, 'username' => 'g11.bm']);
+User::factory()->branchManager()->create(['dealer_id' => $sales->dealer_id, 'name' => 'G11 Synthetic Manager', 'username' => 'g11.bm']);
 $db = fn (string $table) => DB::table($table);
 $db('dealer_foa_districts')->insertOrIgnore(['dealer_id' => $sales->dealer_id, 'district_code' => '32.17.08']);
 $leasingId = $db('leasing_companies')->where('dealer_id', $sales->dealer_id)->orderBy('id')->value('id');
@@ -96,7 +97,7 @@ foreach (['Fin Do' => 'credit', 'Fin Cash' => 'cash'] as $label => $type) {
     $deal->transitionTo(PipelineStage::Do, $fixtureAdmin, null, ['vehicle_ownership' => 'first_buyer', 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true]);
 }
 // An old DO without buyer data, alone in its month: its charts have nothing to show.
-$blankCustomer = Customer::factory()->create(['dealer_id' => $sales->dealer_id]);
+$blankCustomer = Customer::factory()->create(['name' => 'G11 Blank Buyer', 'dealer_id' => $sales->dealer_id]);
 $blankDeal = DealTransaction::create([
     'dealer_id' => $sales->dealer_id, 'team_id' => $team->id, 'sales_id' => $sales->id,
     'customer_id' => $blankCustomer->id, 'vehicle_model' => 'G11 Blank Buyer', 'vehicle_color' => 'Hitam', 'source' => 'walk_in',
