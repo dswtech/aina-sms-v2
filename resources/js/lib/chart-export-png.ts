@@ -61,8 +61,11 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
     if (!context) throw new Error('Canvas tidak tersedia.');
     const isArea = chart.kind.startsWith('area');
     const isAnalytics = chart.kind.startsWith('analytics');
+    const isBuyer = chart.kind.startsWith('buyer');
     const isList =
-        chart.kind !== 'financing' && chart.kind !== 'analytics-share';
+        chart.kind !== 'financing' &&
+        chart.kind !== 'analytics-share' &&
+        chart.shape !== 'donut';
     const map =
         chart.kind === 'area-foa-districts'
             ? areaMapLayout(
@@ -98,16 +101,18 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
         : chart.kind === 'leasing' && chart.total === 0
           ? 340
           : nextY;
-    const note = isAnalytics
-        ? 'Porsi dihitung dari seluruh transaksi pada grafik; tahap dan conversion dihitung dari jumlah transaksi tiap baris.'
-        : isArea
-          ? `Persentase dihitung dari seluruh DO sah; baris bulanan dari DO bulan itu. FOA = kecamatan FOA dealer; PMA = kab/kota PMA, termasuk FOA. Status mengikuti snapshot saat DO.${map ? ' Batas kecamatan pada peta disederhanakan.' : ''}`
-          : chart.kind === 'financing'
-            ? 'Persentase dihitung dari seluruh transaksi pada rentang dan dasar laporan yang dipilih.'
-            : 'Kredit Lain mencakup leasing di luar pantauan utama. Leasing yang belum dipilih dihitung terpisah. Persentase dihitung dari total transaksi Kredit.';
+    const note = isBuyer
+        ? 'Persentase dihitung dari seluruh DO sah pada rentang dan model yang dipilih, termasuk yang tidak diketahui.'
+        : isAnalytics
+          ? 'Porsi dihitung dari seluruh transaksi pada grafik; tahap dan conversion dihitung dari jumlah transaksi tiap baris.'
+          : isArea
+            ? `Persentase dihitung dari seluruh DO sah; baris bulanan dari DO bulan itu. FOA = kecamatan FOA dealer; PMA = kab/kota PMA, termasuk FOA. Status mengikuti snapshot saat DO.${map ? ' Batas kecamatan pada peta disederhanakan.' : ''}`
+            : chart.kind === 'financing'
+              ? 'Persentase dihitung dari seluruh transaksi pada rentang dan dasar laporan yang dipilih.'
+              : 'Kredit Lain mencakup leasing di luar pantauan utama. Leasing yang belum dipilih dihitung terpisah. Persentase dihitung dari total transaksi Kredit.';
     context.font = font(18);
     const footer = wrapChartLabel(
-        note,
+        chart.warning ? `${chart.warning} ${note}` : note,
         (text) => context.measureText(text).width,
         contentWidth,
     );
@@ -139,7 +144,7 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
     context.font = font(20);
     context.fillText(
         // Stage and conversion rows each use their own row total, so the grand total is not their base.
-        `${numbers.format(chart.total)} transaksi${chart.kind === 'leasing' ? ' Kredit' : isArea ? ' DO' : ''}${isAnalytics && chart.kind !== 'analytics-share' ? '' : ' · jumlah acuan persentase'}`,
+        `${numbers.format(chart.total)} transaksi${chart.kind === 'leasing' ? ' Kredit' : isArea || isBuyer ? ' DO' : ''}${isAnalytics && chart.kind !== 'analytics-share' ? '' : ' · jumlah acuan persentase'}`,
         padding,
         166,
     );
@@ -163,8 +168,20 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
             if (!row.count || !chart.total) continue;
             const nextAngle = angle + (row.count / chart.total) * Math.PI * 2;
             context.beginPath();
-            context.strokeStyle = chartRowColor(chart.kind, row.id);
-            context.arc(centerX, centerY, 152, angle, nextAngle);
+            context.strokeStyle = chartRowColor(
+                chart.kind,
+                row.id,
+                chart.shape,
+            );
+            // A 2px gap keeps neighbouring shades of one colour apart.
+            const gap = isBuyer && row.count < chart.total ? 2 / 152 : 0;
+            context.arc(
+                centerX,
+                centerY,
+                152,
+                angle,
+                Math.max(angle + 0.005, nextAngle - gap),
+            );
             context.stroke();
             angle = nextAngle;
         }
@@ -179,10 +196,10 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
         );
         context.fillStyle = secondary;
         context.font = font(22);
-        context.fillText('transaksi', centerX, centerY + 46);
+        context.fillText(isBuyer ? 'DO' : 'transaksi', centerX, centerY + 46);
         chart.rows.forEach((row, index) => {
             const { y, lines } = legend[index];
-            context.fillStyle = chartRowColor(chart.kind, row.id);
+            context.fillStyle = chartRowColor(chart.kind, row.id, chart.shape);
             context.fillRect(556, y - 16, 12, 12);
             context.textAlign = 'left';
             context.fillStyle = ink;
@@ -233,7 +250,7 @@ export async function chartPng(chart: ChartExportData): Promise<Blob> {
             context.fillStyle =
                 row.muted || row.id === 'unselected'
                     ? secondary
-                    : chartRowColor(chart.kind, row.id);
+                    : chartRowColor(chart.kind, row.id, chart.shape);
             context.fillRect(
                 padding,
                 row.barY,

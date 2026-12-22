@@ -8,6 +8,7 @@ use App\Models\StageHistory;
 use App\Models\User;
 use App\Support\ReportingPeriod;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -153,6 +154,58 @@ final class TransactionReports
         return ['from' => $from, 'to' => $to, 'total' => $foa + $pmaOutsideFoa + $outsidePma, 'foa' => $foa,
             'pmaOutsideFoa' => $pmaOutsideFoa, 'outsidePma' => $outsidePma, 'unverified' => $unverified,
             'districts' => array_values($districts), 'regions' => array_values($regions), 'months' => array_values($months)];
+    }
+
+    /**
+     * One row per valid DO. Payment comes from the DO snapshot; the other attributes have no
+     * snapshot and are read as they are now.
+     *
+     * @return array<string, mixed>
+     */
+    public function buyerProfile(User $actor, string $from, string $to, ?string $model): array
+    {
+        [$start, $end] = $this->window($from, $to);
+        $all = $this->realizedDo($actor, $start, $end)->with('dealTransaction.customer')->get();
+        $rows = $model === null ? $all : $all->filter(fn (StageHistory $h): bool => $h->dealTransaction->vehicle_model === $model);
+        $tally = function (array $labels, Closure $id) use ($rows): array {
+            $counts = $rows->countBy($id);
+
+            return array_map(fn (string $key, string $label): array => ['id' => $key, 'label' => $label, 'count' => $counts->get($key, 0)],
+                array_map(strval(...), array_keys($labels)), array_values($labels));
+        };
+
+        return [
+            'from' => $from, 'to' => $to, 'model' => $model, 'total' => $rows->count(),
+            'models' => $all->toBase()->map(fn (StageHistory $h): string => $h->dealTransaction->vehicle_model)
+                ->when($model !== null, fn ($names) => $names->push($model))->unique()->sort()->values()->all(),
+            'age' => $tally(['lt20' => '<20', '20-24' => '20–24', '25-29' => '25–29', '30-34' => '30–34', '35-39' => '35–39',
+                '40-44' => '40–44', '45-49' => '45–49', '50-55' => '50–55', 'gt55' => '>55', 'unknown' => 'Tidak diketahui'],
+                fn (StageHistory $h): string => $this->ageBracket($h)),
+            'gender' => $tally(['L' => 'Laki-laki', 'P' => 'Perempuan', 'unknown' => 'Tidak diketahui'],
+                fn (StageHistory $h): string => in_array($h->dealTransaction->customer?->gender, ['L', 'P'], true) ? $h->dealTransaction->customer->gender : 'unknown'),
+            'payment' => $tally(['cash' => 'Cash', 'credit' => 'Kredit', 'unknown' => 'Belum ditentukan'],
+                fn (StageHistory $h): string => $h->financing_snapshot['type'] ?? 'unknown'),
+            'ownership' => $tally(['first_buyer' => 'First Buyer', 'additional' => 'Additional', 'trade_in' => 'Trade In', 'unknown' => 'Belum diisi'],
+                fn (StageHistory $h): string => $h->dealTransaction->vehicle_ownership->value ?? 'unknown'),
+        ];
+    }
+
+    /** Full years on the Jakarta calendar day of the DO; a birth date after that day is a typo. */
+    private function ageBracket(StageHistory $history): string
+    {
+        $born = $history->dealTransaction->customer?->birth_date?->toDateString();
+        $done = $history->created_at->setTimezone('Asia/Jakarta')->toDateString();
+        if ($born === null || $born > $done) {
+            return 'unknown';
+        }
+        $age = (int) CarbonImmutable::parse($born)->diffInYears(CarbonImmutable::parse($done));
+
+        return match (true) {
+            $age < 20 => 'lt20',
+            $age > 55 => 'gt55',
+            $age >= 50 => '50-55',
+            default => ($low = intdiv($age, 5) * 5).'-'.($low + 4),
+        };
     }
 
     /** @return Builder<StageHistory> */

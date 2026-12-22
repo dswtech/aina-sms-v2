@@ -92,6 +92,7 @@ const shared = {
             { title: 'Sumber & Model', href: '/analytics' },
             { title: 'Pembiayaan', href: '/analytics/financing' },
             { title: 'Mapping Area', href: '/analytics/mapping-area' },
+            { title: 'Profil Pembeli', href: '/analytics/buyer-profile' },
             { title: 'Capaian Sales', href: '/analytics/stage-achievement' },
             { title: 'Poin Sales', href: '/sales-points' },
         ],

@@ -9,6 +9,7 @@ import {
     chartRowColor,
     chartBarFraction,
     makeAnalyticsChartExports,
+    makeBuyerChartExports,
 } from '../../resources/js/lib/chart-export.ts';
 
 const areaMeta = {
@@ -252,4 +253,68 @@ test('analytics charts flatten stages per row and keep their own bases', () => {
     assert.match(chartCsv(charts.stage), /"Akuisisi";"Walk In · DO";"2";"10";"20"/);
     const events = makeAnalyticsChartExports({ ...meta, mode: 'achievement' }, 'model', 'Kejadian', rows);
     assert.deepEqual(events.stage.rows.map((r) => r.id), ['spk', 'do', 'spk', 'do']);
+});
+
+const buyerRows = (ids, counts = {}) =>
+    ids.map((id) => ({ id, label: id, count: counts[id] ?? 0 }));
+const ageIds = ['lt20', '20-24', '25-29', '30-34', '35-39', '40-44', '45-49', '50-55', 'gt55', 'unknown'];
+const buyerReport = (total, age = {}, model = null) => ({
+    from: '2026-09',
+    to: '2026-10',
+    model,
+    models: model ? [model] : [],
+    total,
+    age: buyerRows(ageIds, age),
+    gender: buyerRows(['L', 'P', 'unknown']),
+    payment: buyerRows(['cash', 'credit', 'unknown']),
+    ownership: buyerRows(['first_buyer', 'additional', 'trade_in', 'unknown']),
+});
+const buyerMeta = { ...areaMeta, mode: 'do' };
+
+test('buyer exports use all DO as the base', () => {
+    const { age } = makeBuyerChartExports(buyerMeta, buyerReport(4, { '30-34': 1, unknown: 3 }), 'donut');
+    assert.equal(age.rows.find((r) => r.id === '30-34').percentage, 25);
+    assert.equal(age.rows.find((r) => r.id === 'unknown').percentage, 75);
+    assert.equal(age.shape, 'donut');
+});
+
+test('buyer title and filename carry the model', () => {
+    const { age } = makeBuyerChartExports(buyerMeta, buyerReport(4, {}, 'Avanza'), 'bar');
+    assert.equal(age.title, 'Umur pembeli · Avanza');
+    assert.match(chartFilename(age, 'png'), /^umur-pembeli-avanza-realisasi-do-/);
+});
+
+test('buyer charts survive an empty period', () => {
+    const charts = makeBuyerChartExports(buyerMeta, buyerReport(0), 'bar');
+    for (const chart of Object.values(charts))
+        for (const row of chart.rows) {
+            assert.equal(row.percentage, 0);
+            assert.equal(chartBarFraction(chart, row), 0);
+        }
+});
+
+test('buyer age slices get distinct colours', () => {
+    const colors = ageIds.slice(0, -1).map((id) => chartRowColor('buyer-age', id, 'donut'));
+    assert.equal(new Set(colors).size, 9);
+    assert.equal(chartRowColor('buyer-age', 'unknown'), '#94a3b8');
+});
+
+test('buyer age bars stay readable; only the donut uses age shades', () => {
+    const report = buyerReport(4, { lt20: 4 });
+    const bar = makeBuyerChartExports(buyerMeta, report, 'bar').age;
+    const donut = makeBuyerChartExports(buyerMeta, report, 'donut').age;
+    assert.equal(chartRowColor(bar.kind, 'lt20', bar.shape), '#1769e0');
+    assert.equal(chartRowColor(bar.kind, 'unknown', bar.shape), '#94a3b8');
+    assert.equal(chartRowColor(donut.kind, 'lt20', donut.shape), '#bfdbfe');
+});
+
+test('age chart warns when most birth dates are missing', () => {
+    const low = makeBuyerChartExports(buyerMeta, buyerReport(5, { '30-34': 2, unknown: 3 }), 'bar');
+    assert.equal(
+        low.age.warning,
+        '3 dari 5 pembeli belum punya tanggal lahir, jadi angka umur belum mewakili.',
+    );
+    assert.equal(low.gender.warning, undefined);
+    const half = makeBuyerChartExports(buyerMeta, buyerReport(4, { '30-34': 2, unknown: 2 }), 'bar');
+    assert.equal(half.age.warning, undefined);
 });

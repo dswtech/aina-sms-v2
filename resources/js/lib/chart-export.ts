@@ -14,7 +14,11 @@ export type ChartExportKind =
     | 'area-pma-regions'
     | 'analytics-share'
     | 'analytics-stage'
-    | 'analytics-conversion';
+    | 'analytics-conversion'
+    | 'buyer-age'
+    | 'buyer-gender'
+    | 'buyer-payment'
+    | 'buyer-ownership';
 type ChartMode = FinancingMode | 'acquisition' | 'achievement';
 export type ChartExportMeta = {
     from: string;
@@ -27,6 +31,10 @@ export type ChartExportData = ChartExportMeta & {
     kind: ChartExportKind;
     title: string;
     total: number;
+    /** Buyer charts only: how the PNG is drawn. Bars when absent. */
+    shape?: 'bar' | 'donut';
+    /** Printed under the PNG when the figures should not be taken at face value. */
+    warning?: string;
     rows: {
         id: string;
         label: string;
@@ -270,6 +278,86 @@ export function makeAreaChartExports(
     };
 }
 
+type BuyerRow = { id: string; label: string; count: number };
+export type BuyerProfileData = {
+    from: string;
+    to: string;
+    model: string | null;
+    models: string[];
+    total: number;
+    age: BuyerRow[];
+    gender: BuyerRow[];
+    payment: BuyerRow[];
+    ownership: BuyerRow[];
+};
+
+/** Ages describe the buyers only when at least half of them have a birth date. */
+export function ageCoverageWarning(
+    age: BuyerRow[],
+    total: number,
+): string | undefined {
+    const unknown = age.find((row) => row.id === 'unknown')?.count ?? 0;
+    return unknown * 2 > total
+        ? `${unknown} dari ${total} pembeli belum punya tanggal lahir, jadi angka umur belum mewakili.`
+        : undefined;
+}
+
+export function makeBuyerChartExports(
+    meta: ChartExportMeta,
+    report: BuyerProfileData,
+    shape: 'bar' | 'donut',
+): Record<'age' | 'gender' | 'payment' | 'ownership', ChartExportData> {
+    const chart = (
+        kind: ChartExportKind,
+        title: string,
+        rows: ChartRowInput[],
+    ) => ({
+        ...makeChart(
+            meta,
+            report.total,
+            kind,
+            report.model ? `${title} · ${report.model}` : title,
+            rows,
+        ),
+        shape,
+    });
+    return {
+        age: {
+            ...chart('buyer-age', 'Umur pembeli', report.age),
+            warning: ageCoverageWarning(report.age, report.total),
+        },
+        gender: chart('buyer-gender', 'Gender pembeli', report.gender),
+        payment: chart('buyer-payment', 'Cara bayar pembeli', report.payment),
+        ownership: chart(
+            'buyer-ownership',
+            'Kepemilikan pembeli',
+            report.ownership,
+        ),
+    };
+}
+
+/** Youngest to oldest, light to dark; the canvas cannot read theme tokens. */
+const ageShades: Record<string, string> = {
+    lt20: '#bfdbfe',
+    '20-24': '#93c5fd',
+    '25-29': '#60a5fa',
+    '30-34': '#3b82f6',
+    '35-39': '#2563eb',
+    '40-44': '#1d4ed8',
+    '45-49': '#1e40af',
+    '50-55': '#1e3a8a',
+    gt55: '#0b2f6b',
+};
+const buyerIdColor: Record<string, number> = {
+    L: 0,
+    P: 4,
+    cash: 0,
+    credit: 1,
+    first_buyer: 0,
+    additional: 1,
+    trade_in: 3,
+};
+
 const palette = [
     '#1769e0',
     '#0f766e',
@@ -283,7 +371,18 @@ const palette = [
     '#9a3412',
 ];
 
-export function chartRowColor(kind: ChartExportKind, id: string): string {
+export function chartRowColor(
+    kind: ChartExportKind,
+    id: string,
+    shape?: ChartExportData['shape'],
+): string {
+    if (kind.startsWith('buyer')) {
+        if (id === 'unknown') return '#94a3b8';
+        // The pale young shades vanish on the bar track, so only donuts use them.
+        if (kind === 'buyer-age')
+            return shape === 'donut' ? ageShades[id] : palette[0];
+        return palette[buyerIdColor[id] ?? 0];
+    }
     if (kind === 'financing')
         return (
             (
@@ -318,6 +417,7 @@ export function chartBarFraction(
     if (
         chart.kind === 'area-share' ||
         chart.kind === 'area-trend' ||
+        chart.kind.startsWith('buyer') ||
         chart.kind.startsWith('analytics')
     )
         return row.percentage / 100;

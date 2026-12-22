@@ -304,6 +304,7 @@ Undangan kedaluwarsa atau sudah digunakan harus ditolak. Tidak ada registrasi ma
 | ANL-08 | **Analisis dapat diekspor sebagai CSV dan PDF agregat.** Ekspor tidak memuat kontak pelanggan atau isi coaching. | S |
 | ANL-09 | **Analisis Area dan pembiayaan memakai data terstruktur sesuai kontrak tambahan bagian 8.** Cutover laporan mengikuti gerbang integrasi backend dan UI; MSCP ditutup: porsi per leasing pada laporan pembiayaan sudah memenuhi kebutuhan (keputusan pemilik, 9 November 2026). | W |
 | ANL-10 | **Mapping Area mengharuskan area transaksi lengkap sebelum DO.** Kecamatan harus sesuai kabupaten/kotanya; pilihan khusus Kota Lain tidak meminta kecamatan, dan nama kotanya opsional. Laporan DO memisahkan FOA (kecamatan FOA dealer, ukuran penilaian dealer) dan PMA (Primary Market Area, kab/kota yang masih digarap dealer, termasuk FOA), tanpa kategori kecamatan belum diisi. Rincian master, validasi dan snapshot mengikuti kontrak tambahan bagian 8; preview sintetis tidak menjadi sumber data laporan nyata. | M |
+| ANL-11 | **Analisis menampilkan Profil Pembeli dari DO sah: umur saat DO, gender, cara bayar, dan kepemilikan, dengan filter periode dan model.** Hanya agregat; data kosong ditampilkan sebagai tidak diketahui. | S |
 
 ### 7.11 Poin Sales (`PNT`)
 
