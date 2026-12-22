@@ -87,9 +87,10 @@ $fixtureAdmin = User::query()->where('username', 'g11.admin')->firstOrFail();
 foreach (['Fin Do' => 'credit', 'Fin Cash' => 'cash'] as $label => $type) {
     $deal = DealTransaction::create([
         'dealer_id' => $sales->dealer_id, 'team_id' => $team->id, 'sales_id' => $sales->id,
-        'customer_id' => $reportCustomer->id, 'vehicle_model' => "G11 {$label}", 'source' => 'walk_in',
+        'customer_id' => $reportCustomer->id, 'vehicle_model' => "G11 {$label}", 'vehicle_color' => 'Hitam', 'source' => 'walk_in',
         'current_stage' => PipelineStage::Spk, 'region_code' => '32.17', 'district_code' => '32.17.08',
         'financing_type' => $type, 'leasing_id' => $type === 'credit' ? $leasingId : null,
+        'insurance_type' => $type === 'credit' ? 'all_risk' : null,
     ]);
     $deal->transitionTo(PipelineStage::Do, $fixtureAdmin, null, ['vehicle_ownership' => 'first_buyer', 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true]);
 }
