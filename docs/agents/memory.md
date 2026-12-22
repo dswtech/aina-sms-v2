@@ -11,7 +11,7 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 
 ## Pembaruan 22 Desember 2026 — data pembeli wajib saat DO dan grafik Pekerjaan
 
-- Branch `feat/buyer-profile`, [desain](../superpowers/specs/2026-12-22-data-pembeli-wajib-do-design.md) dan [rencana](../superpowers/plans/2026-12-22-data-pembeli-wajib-do.md). Belum ada PR, belum dirilis, tanpa migration.
+- Versi pertama halaman Profil Pembeli sudah di `main` (PR #222, `6905d62`). Lanjutannya di branch `feat/require-buyer-data-at-do`, [desain](../superpowers/specs/2026-12-22-data-pembeli-wajib-do-design.md) dan [rencana](../superpowers/plans/2026-12-22-data-pembeli-wajib-do.md). Belum ada PR, belum dirilis, tanpa migration.
 - `Customer::assertProfileFor` menolak DO bila tanggal lahir, gender, atau pekerjaan kosong; form tahap DO meminta yang kurang (cerminan: `requiredProfileFields`). Fixture tes yang mencatat DO perlu ketiganya; `CustomerFactory` sudah mengisinya.
 - Profil Pembeli ([ANL-11](PRD.md)) mendapat grafik Pekerjaan. Kategori kosong hilang; tiap grafik dihitung dari DO yang datanya terisi dan menulis "Berdasarkan X dari Y DO." selama ada yang kosong.
 - Bukti: Pest 850 lulus (3 dilewati), tes frontend, PHPStan, Pint, dan tsc bersih; `PostgresImportConcurrencyTest` lulus di cluster sementara; semua 29 skrip browser terisolasi lulus (dijalankan dalam empat bagian; `do-workflow.js` sekali gagal menunggu halaman login, lalu lulus empat kali berturut-turut).

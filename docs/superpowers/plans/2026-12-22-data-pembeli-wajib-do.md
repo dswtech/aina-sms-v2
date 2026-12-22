@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Branch `feat/buyer-profile`; jangan commit ke `main`. Conventional Commits, tanpa `Co-Authored-By: Claude`. Stage per path (checkout dipakai bersama).
+- Branch `feat/require-buyer-data-at-do` dari `origin/main` (semula `feat/buyer-profile`, sudah di-merge lewat #222); jangan commit ke `main`. Conventional Commits, tanpa `Co-Authored-By: Claude`. Stage per path (checkout dipakai bersama).
 - UI bahasa Indonesia. Tidak ada warna UI, font, atau pustaka baru.
 - Tanggal lahir tetap opsional sebelum DO dan di impor CSV. Data lama tidak dipatch di sini.
 - Halaman hanya menerima angka agregat, tanpa data pelanggan.
