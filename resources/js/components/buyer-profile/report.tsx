@@ -41,7 +41,7 @@ function Bars({
     const scaled = ordered ? rows.filter((row) => row.id !== 'unknown') : rows;
     const maximum = Math.max(...scaled.map((row) => row.count));
     return (
-        <ul className="mt-5 space-y-1.5">
+        <ul className={`mt-5 ${ordered ? 'space-y-1.5' : 'space-y-3'}`}>
             {rows.map((row) => (
                 <li
                     key={row.id}
@@ -66,7 +66,9 @@ function Bars({
                             ordered && row.id === 'unknown' ? Infinity : maximum
                         }
                         total={total}
-                        compact={ordered}
+                        // Its row has no bar, so the long label gets the room.
+                        compact={ordered && row.id !== 'unknown'}
+                        stacked={!ordered}
                     />
                 </li>
             ))}
@@ -87,8 +89,14 @@ function Donut({
     // Slices are separated only when there is more than one of them.
     const gap = rows.filter((row) => row.count > 0).length > 1 ? 2 : 0;
     return (
-        <>
-            <div className="flex justify-center py-5">
+        <div
+            className={
+                ordered
+                    ? 'lg:flex lg:items-center lg:justify-center lg:gap-16'
+                    : ''
+            }
+        >
+            <div className="flex justify-center py-5 lg:shrink-0">
                 <svg
                     viewBox="0 0 200 200"
                     role="img"
@@ -145,7 +153,7 @@ function Donut({
                     </text>
                 </svg>
             </div>
-            <dl className="space-y-2">
+            <dl className={`flex-1 space-y-2 ${ordered ? 'lg:max-w-md' : ''}`}>
                 {rows.map((row, index) => (
                     <div
                         key={row.id}
@@ -170,7 +178,7 @@ function Donut({
                     </div>
                 ))}
             </dl>
-        </>
+        </div>
     );
 }
 
@@ -318,65 +326,66 @@ export function BuyerProfileReport({
                 </section>
             ) : (
                 <>
-                    <dl className="grid gap-x-10 gap-y-5 border-y py-5 sm:grid-cols-3">
-                        {[
-                            {
-                                label: 'Total DO',
-                                value: number.format(data.total),
-                                hint: periodLabel,
-                            },
-                            {
-                                label: 'Umur terbanyak',
-                                value: knownTotal ? top.label : '—',
-                                // A count, not a share: the chart's shares are of all DO.
-                                hint: knownTotal
-                                    ? `${number.format(top.count)} dari ${number.format(knownTotal)} yang umurnya diketahui`
-                                    : 'Belum ada tanggal lahir',
-                            },
-                            {
-                                label: 'Umur terisi',
-                                value: `${number.format(knownTotal)} dari ${number.format(data.total)}`,
-                                hint: 'Pembeli yang tanggal lahirnya tercatat',
-                            },
-                        ].map((metric) => (
-                            <div key={metric.label} className="min-w-0">
-                                <dt className="text-sm text-muted-foreground">
-                                    {metric.label}
-                                </dt>
-                                <dd>
-                                    <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
-                                        {metric.value}
-                                    </p>
-                                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                                        {metric.hint}
-                                    </p>
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
-
-                    <div
-                        role="group"
-                        aria-label="Jenis grafik"
-                        className="flex justify-end gap-1"
-                    >
-                        {(['bar', 'donut'] as const).map((value) => (
-                            <Button
-                                key={value}
-                                type="button"
-                                variant={
-                                    shape === value ? 'secondary' : 'ghost'
-                                }
-                                className={`min-h-11 min-w-20 border shadow-none ${shape === value ? 'border-input' : 'border-transparent'}`}
-                                aria-pressed={shape === value}
-                                onClick={() => setShape(value)}
-                            >
-                                {value === 'bar' ? 'Batang' : 'Donat'}
-                            </Button>
-                        ))}
+                    <div className="flex flex-col gap-5 border-y py-5 lg:flex-row lg:items-center">
+                        <dl className="grid flex-1 gap-x-10 gap-y-5 sm:grid-cols-3">
+                            {[
+                                {
+                                    label: 'Total DO',
+                                    value: number.format(data.total),
+                                    hint: periodLabel,
+                                },
+                                {
+                                    label: 'Umur terbanyak',
+                                    value: knownTotal ? top.label : '—',
+                                    // A count, not a share: the chart's shares are of all DO.
+                                    hint: knownTotal
+                                        ? `${number.format(top.count)} dari ${number.format(knownTotal)} yang umurnya diketahui`
+                                        : 'Belum ada tanggal lahir',
+                                },
+                                {
+                                    label: 'Umur terisi',
+                                    value: `${number.format(knownTotal)} dari ${number.format(data.total)}`,
+                                    hint: 'Pembeli yang tanggal lahirnya tercatat',
+                                },
+                            ].map((metric) => (
+                                <div key={metric.label} className="min-w-0">
+                                    <dt className="text-sm text-muted-foreground">
+                                        {metric.label}
+                                    </dt>
+                                    <dd>
+                                        <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+                                            {metric.value}
+                                        </p>
+                                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                            {metric.hint}
+                                        </p>
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <div
+                            role="group"
+                            aria-label="Jenis grafik"
+                            className="flex gap-1"
+                        >
+                            {(['bar', 'donut'] as const).map((value) => (
+                                <Button
+                                    key={value}
+                                    type="button"
+                                    variant={
+                                        shape === value ? 'secondary' : 'ghost'
+                                    }
+                                    className={`min-h-11 min-w-20 border shadow-none ${shape === value ? 'border-input' : 'border-transparent'}`}
+                                    aria-pressed={shape === value}
+                                    onClick={() => setShape(value)}
+                                >
+                                    {value === 'bar' ? 'Batang' : 'Donat'}
+                                </Button>
+                            ))}
+                        </div>
                     </div>
 
-                    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+                    <div className="space-y-6">
                         <ChartCard
                             title="Umur pembeli"
                             rows={data.age}
@@ -391,7 +400,7 @@ export function BuyerProfileReport({
                                     : 'Tanggal lahir belum diisi. Lengkapi di detail transaksi.'
                             }
                         />
-                        <div className="space-y-6">
+                        <div className="grid gap-6 lg:grid-cols-3">
                             <ChartCard
                                 title="Gender"
                                 rows={data.gender}
