@@ -101,7 +101,8 @@ async function doWorkflow(page) {
             .filter({ visible: true })
             .click();
         const dialog = page.getByRole('dialog');
-        await dialog.getByText('G11 DO Ship').first().waitFor();
+        // The title shows before the detail arrives; its buttons, and a safe change of login, need the loaded detail.
+        await dialog.getByRole('region', { name: 'Pergerakan tahap' }).waitFor();
         return dialog;
     };
     const detail = await openDetail();
