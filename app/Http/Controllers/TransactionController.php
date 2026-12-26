@@ -442,7 +442,7 @@ class TransactionController extends Controller
 
         // shortcut: stages are capped at 100 per transaction, far above a realistic count; page if that ever changes.
         return [
-            'stages' => $timeline->paginate($transaction, $actor, kinds: ['stage'], newestFirst: true, perPage: 100),
+            'stages' => $timeline->paginate($transaction, $actor, kinds: ['stage', 'correction'], newestFirst: true, perPage: 100),
             'comments' => $timeline->paginate($transaction, $actor, kinds: ['comment'], newestFirst: true),
         ];
     }
@@ -462,7 +462,7 @@ class TransactionController extends Controller
             kinds: match ($validated['kind']) {
                 'comments' => ['comment'],
                 'activities' => ['activity'],
-                default => ['stage', 'activity', 'comment'],
+                default => ['stage', 'activity', 'comment', 'correction'],
             }, newestFirst: true,
         ));
     }

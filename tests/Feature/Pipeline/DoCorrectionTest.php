@@ -223,3 +223,29 @@ it('audits who, why, and what changed', function () {
             'Pembiayaan: Cash → Kredit · ACC · 36 bulan · All Risk',
         ]);
 });
+
+it('shows the correction in the stage history and the full timeline', function () {
+    $deal = correctableDo();
+    correctDo($deal, ['vehicle_model' => 'Fortuner'])->assertRedirect();
+    DB::table('vehicle_models')->where('name', 'Fortuner')->update(['name' => 'Nama Baru']);
+
+    $stages = $this->actingAs($this->sales)->getJson(route('transactions.show', $deal))->assertOk()->json('stages.data');
+    $correction = collect($stages)->firstWhere('kind', 'correction');
+    expect($correction)->toMatchArray(['label' => 'Koreksi DO', 'actor_name' => $this->admin->name,
+        'body' => "Salah input\nKendaraan: Agya → Fortuner"])
+        ->and($correction)->not->toHaveKeys(['before', 'after', 'metadata']);
+
+    $all = $this->getJson(route('transactions.feed', ['transaction' => $deal, 'kind' => 'all']))->assertOk()->json('data');
+    expect(collect($all)->where('kind', 'correction'))->toHaveCount(1);
+});
+
+it('keeps corrections of another deal of the same customer out', function () {
+    $corrected = correctableDo();
+    $other = correctableDo();
+    $other->update(['customer_id' => $corrected->customer_id]);
+    $this->travel(1)->minutes();
+    correctDo($corrected, ['vehicle_color' => 'Putih'])->assertRedirect();
+
+    $kinds = fn (DealTransaction $deal) => collect($this->getJson(route('transactions.show', $deal))->assertOk()->json('stages.data'))->pluck('kind')->all();
+    expect($kinds($corrected))->toBe(['correction', 'stage'])->and($kinds($other))->toBe(['stage']);
+});

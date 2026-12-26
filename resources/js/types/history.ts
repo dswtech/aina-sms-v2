@@ -30,7 +30,7 @@ export type TimelineComment = {
 };
 export type TimelineEvent = {
     key: string;
-    kind: 'stage' | 'activity' | 'comment';
+    kind: 'stage' | 'activity' | 'comment' | 'correction';
     occurred_at: string;
     actor_name: string | null;
     body: string | null;
