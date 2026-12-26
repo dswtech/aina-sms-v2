@@ -4,6 +4,18 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.21.0',
+        'date' => '2026-12-26',
+        'notify' => true,
+        'summary' => 'Versi baru: Admin kini bisa memperbaiki data DO yang salah input tanpa membatalkan DO, dan setiap koreksi tercatat di riwayat transaksi.',
+        'items' => [
+            'Untuk Admin, tombol baru Koreksi DO di detail transaksi memperbaiki kendaraan, warna, Ownership, area, dan pembiayaan tanpa membatalkan DO. Berlaku untuk DO bulan ini dan bulan sebelumnya, dan alasannya wajib diisi.',
+            'Bila kendaraan, area, atau pembiayaan dikoreksi, poin Sales dan laporan ikut diperbarui. Tanggal DO dan jumlah unit tidak berubah.',
+            'Setiap koreksi tampil di Pergerakan tahap pada detail transaksi, lengkap dengan siapa yang mengoreksi, alasannya, serta data lama dan barunya.',
+            'Karena DO bulan lalu masih bisa dikoreksi, poin dan laporan bulan lalu bisa berubah sampai bulan ini berakhir.',
+        ],
+    ],
+    [
         'version' => '1.20.0',
         'date' => '2026-12-22',
         'notify' => true,
