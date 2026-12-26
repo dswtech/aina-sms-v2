@@ -8,6 +8,7 @@ import {
     History,
     MessageCircle,
     MessageSquare,
+    Pencil,
     Phone,
     Trash2,
     User,
@@ -37,6 +38,7 @@ import type { TimelineComment, TransactionDetailData } from '@/types/history';
 import { CommentComposer } from './comment-composer';
 import { ActivityForm, CustomerPanel, FollowUpPanel } from './customer-panels';
 import { DetailProperties } from './detail-properties';
+import { CorrectDoForm } from './correct-do-form';
 import { StageForm } from './stage-form';
 import type { StageAction } from './stage-form';
 import { StageTimeline } from './stage-timeline';
@@ -312,6 +314,18 @@ function DetailView({
                             Ubah tahap
                         </Button>
                     )}
+                    {detail.can_correct_do && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="min-h-9"
+                            onClick={() => openStage('correct')}
+                        >
+                            <Pencil aria-hidden className="size-4" />
+                            Koreksi DO
+                        </Button>
+                    )}
                     {detail.can_cancel_do && (
                         <Button
                             type="button"
@@ -426,22 +440,38 @@ function DetailView({
                         >
                             {activeMode === 'stage' && formAction === 'delete'
                                 ? 'Hapus transaksi'
-                                : modeTitles[activeMode]}
+                                : activeMode === 'stage' &&
+                                    formAction === 'correct'
+                                  ? 'Koreksi DO'
+                                  : modeTitles[activeMode]}
                         </h2>
                         {activeMode === 'stage' && (
                             <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-                                <StageForm
-                                    key={`${detail.public_id}-${formAction}`}
-                                    detail={detail}
-                                    action={formAction}
-                                    stages={stages}
-                                    lostReasons={lostReasons}
-                                    vehicleOptions={vehicleOptions}
-                                    regions={regions}
-                                    districts={districts}
-                                    onDone={afterStage}
-                                    onCancel={() => pickMode('comments')}
-                                />
+                                {formAction === 'correct' ? (
+                                    <CorrectDoForm
+                                        key={detail.public_id}
+                                        detail={detail}
+                                        vehicleOptions={vehicleOptions}
+                                        regions={regions}
+                                        districts={districts}
+                                        leasings={leasings}
+                                        onDone={afterStage}
+                                        onCancel={() => pickMode('comments')}
+                                    />
+                                ) : (
+                                    <StageForm
+                                        key={`${detail.public_id}-${formAction}`}
+                                        detail={detail}
+                                        action={formAction}
+                                        stages={stages}
+                                        lostReasons={lostReasons}
+                                        vehicleOptions={vehicleOptions}
+                                        regions={regions}
+                                        districts={districts}
+                                        onDone={afterStage}
+                                        onCancel={() => pickMode('comments')}
+                                    />
+                                )}
                             </div>
                         )}
                         {activeMode === 'customer' && (

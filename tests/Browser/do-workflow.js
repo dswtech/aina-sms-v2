@@ -93,6 +93,53 @@ async function doWorkflow(page) {
     )
         throw new Error('Same-month DO cannot be cancelled');
 
+    // Admin corrects the recorded DO in place: no change of stage, one reason for the whole form.
+    const openDetail = async () => {
+        await visit('Ship');
+        await page
+            .getByRole('button', { name: 'Detail', exact: true })
+            .filter({ visible: true })
+            .click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByText('G11 DO Ship').first().waitFor();
+        return dialog;
+    };
+    const detail = await openDetail();
+    await detail.getByRole('button', { name: 'Koreksi DO', exact: true }).click();
+    const correct = detail.getByRole('form', { name: 'Koreksi DO' });
+    const color = correct.getByLabel('Warna', { exact: true });
+    if (!(await color.inputValue()))
+        throw new Error('The correction form does not start from the saved data');
+    const saveCorrection = correct.getByRole('button', { name: 'Simpan koreksi', exact: true });
+    if (await saveCorrection.isEnabled())
+        throw new Error('A DO can be corrected without a reason');
+    const reason = correct.getByLabel('Alasan *');
+    await reason.fill('Koreksi warna sintetis.');
+    await saveCorrection.click();
+    await correct.getByText('Belum ada data yang diubah.').waitFor();
+    if ((await reason.inputValue()) !== 'Koreksi warna sintetis.')
+        throw new Error('A rejected correction lost its reason');
+    const correctionOverflow = await detail.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+    );
+    if (correctionOverflow > 1)
+        throw new Error(`Correction form overflows by ${correctionOverflow}px`);
+    await color.fill('Putih QA');
+    await saveCorrection.click();
+    await correct.waitFor({ state: 'hidden' });
+    await detail.getByRole('button', { name: 'Detail', exact: true }).click();
+    await detail.getByText('· Putih QA').first().waitFor();
+    const moves = detail.getByRole('region', { name: 'Pergerakan tahap' });
+    await moves.getByText('Koreksi DO', { exact: true }).waitFor();
+    await moves.getByText('→ Putih QA').waitFor();
+    await detail.getByText('DO', { exact: true }).first().waitFor();
+
+    await login('g11.spv');
+    const supervisorView = await openDetail();
+    if (await supervisorView.getByRole('button', { name: 'Koreksi DO' }).count())
+        throw new Error('A Supervisor is offered the DO correction');
+    await login('g11.admin');
+
     // Deleting a duplicate, whatever its stage: SPK by Admin on a phone, DO by the Supervisor on desktop.
     const remove = async (scenario) => {
         await visit(scenario);
@@ -142,6 +189,7 @@ async function doWorkflow(page) {
         doChecklist: true,
         noDelivery: true,
         cancellation: true,
+        correction: true,
         deletion: true,
     };
 }
