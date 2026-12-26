@@ -15,6 +15,7 @@ use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
 use App\Services\CreateLeadTransaction;
+use App\Services\DoCorrection;
 use App\Services\TransactionMasters;
 use App\Services\TransactionMetadata;
 use App\Services\TransactionTimeline;
@@ -417,6 +418,7 @@ class TransactionController extends Controller
             // Whoever may cancel a DO may also correct it, so this event id serves both forms.
             'can_correct_do' => $canCorrectDo,
             'do_event_id' => $canCorrectDo ? $transaction->currentDoEvent()?->id : null,
+            'do_version' => $canCorrectDo ? DoCorrection::version($transaction) : null,
             'can_delete' => $actor->can('delete', $transaction),
             'can_comment' => $actor->can('create', [DealComment::class, $transaction]),
             'days_in_stage' => $transaction->current_stage->isClosed() ? null : $this->daysInStage($transaction),

@@ -486,6 +486,9 @@ class CustomerController extends Controller
                 'do_event_id' => ['required', 'integer'],
             ]);
             $event = $this->assertCurrentDoEvent($locked, (int) $validated['do_event_id']);
+            if ($request->input('do_version') !== DoCorrection::version($locked)) {
+                throw ValidationException::withMessages(['do_version' => 'Data DO berubah sejak form dibuka. Tutup lalu buka lagi transaksi ini.']);
+            }
             $correction->apply($locked, $event, $actor, $request->only(DoCorrection::FIELDS), $validated['reason']);
         });
 

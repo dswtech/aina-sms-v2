@@ -137,6 +137,7 @@ export type TransactionDetailData = {
     can_correct_do: boolean;
     can_delete: boolean;
     do_event_id: number | null;
+    do_version: string | null;
     stage_event_id: number | null;
     can_comment: boolean;
     days_in_stage: number | null;

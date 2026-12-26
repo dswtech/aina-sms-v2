@@ -112,6 +112,7 @@ export function CorrectDoForm({
             `/transactions/${detail.public_id}/correct-do`,
             {
                 do_event_id: detail.do_event_id,
+                do_version: detail.do_version,
                 reason: reason.trim(),
                 vehicle_model: vehicle || null,
                 vehicle_color: color.trim() || null,

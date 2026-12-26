@@ -23,6 +23,17 @@ final class DoCorrection
 
     private const FINANCING = ['financing_type', 'leasing_id', 'financing_other_name', 'tenor_months', 'insurance_type'];
 
+    /** Changes with any correctable value: a form opened before another correction must not undo it. */
+    public static function version(DealTransaction $deal): string
+    {
+        $values = [];
+        foreach (['vehicle_model', 'vehicle_color', 'vehicle_ownership', ...self::AREA, ...self::FINANCING] as $field) {
+            $values[] = $deal->getRawOriginal($field);
+        }
+
+        return md5((string) json_encode($values));
+    }
+
     /**
      * Call inside a transaction that holds the deal row lock.
      *
@@ -165,7 +176,7 @@ final class DoCorrection
             'cash' => 'Cash',
             'credit' => implode(' · ', array_filter([
                 'Kredit',
-                $deal->financing_other_name ?? DB::table('leasing_companies')->where('dealer_id', $deal->dealer_id)->where('id', $deal->leasing_id)->value('name'),
+                $deal->financing_other_name !== null ? "Kredit Lain ({$deal->financing_other_name})" : DB::table('leasing_companies')->where('dealer_id', $deal->dealer_id)->where('id', $deal->leasing_id)->value('name'),
                 $deal->tenor_months !== null ? "{$deal->tenor_months} bulan" : null,
                 InsuranceType::tryFrom((string) $deal->insurance_type)?->label(),
             ])),

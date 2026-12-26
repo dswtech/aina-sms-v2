@@ -8,6 +8,7 @@ use App\Models\DealTransaction;
 use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
+use App\Services\DoCorrection;
 use App\Services\TransactionMasters;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,7 +42,7 @@ function correctableDo(array $attrs = []): DealTransaction
 function correctDo(DealTransaction $deal, array $data, ?User $actor = null): TestResponse
 {
     return test()->actingAs($actor ?? test()->admin)->patchJson(route('transactions.correct-do', $deal),
-        ['do_event_id' => $deal->currentDoEvent()->id, 'reason' => 'Salah input', ...$data]);
+        ['do_event_id' => $deal->currentDoEvent()->id, 'do_version' => DoCorrection::version($deal->fresh()), 'reason' => 'Salah input', ...$data]);
 }
 
 function accCredit(array $attrs = []): array
@@ -197,7 +198,8 @@ it('offers the correction with its event id after cancelling is no longer possib
 
     $this->actingAs($this->admin)->getJson(route('transactions.show', $deal))->assertOk()
         ->assertJsonPath('can_cancel_do', false)->assertJsonPath('can_correct_do', true)
-        ->assertJsonPath('do_event_id', $deal->currentDoEvent()->id);
+        ->assertJsonPath('do_event_id', $deal->currentDoEvent()->id)
+        ->assertJsonPath('do_version', DoCorrection::version($deal->fresh()));
     $this->actingAs($this->sales)->getJson(route('transactions.show', $deal))->assertOk()
         ->assertJsonPath('can_correct_do', false)->assertJsonPath('do_event_id', null);
 });
@@ -222,6 +224,27 @@ it('audits who, why, and what changed', function () {
             'Area: Andir, Kota Bandung → Kota Lain (Jakarta)',
             'Pembiayaan: Cash → Kredit · ACC · 36 bulan · All Risk',
         ]);
+});
+
+it('rejects a form opened before another correction instead of undoing it', function () {
+    $deal = correctableDo();
+    $loaded = $this->actingAs($this->admin)->getJson(route('transactions.show', $deal))->json('do_version');
+    correctDo($deal, ['vehicle_model' => 'Fortuner', 'do_version' => $loaded])->assertRedirect();
+
+    correctDo($deal, ['vehicle_model' => 'Agya', 'vehicle_color' => 'Putih', 'do_version' => $loaded])
+        ->assertUnprocessable()->assertJsonValidationErrors(['do_version' => 'Data DO berubah']);
+
+    expect($deal->fresh()->only(['vehicle_model', 'vehicle_color']))->toBe(['vehicle_model' => 'Fortuner', 'vehicle_color' => 'Hitam'])
+        ->and($deal->currentDoEvent()->sales_points)->toBe(25);
+});
+
+it('records a move from a free-text leasing to the master leasing of the same name', function () {
+    $deal = correctableDo(accCredit(['leasing_id' => null, 'financing_other_name' => 'ACC']));
+
+    correctDo($deal, ['financing' => ['type' => 'credit', 'leasing_id' => $this->acc, 'tenor_months' => 36, 'insurance_type' => 'all_risk']])->assertRedirect();
+
+    expect(AuditLog::where('action', 'transaction.do_corrected')->sole()->metadata['context']['changes'])
+        ->toBe(['Pembiayaan: Kredit · Kredit Lain (ACC) · 36 bulan · All Risk → Kredit · ACC · 36 bulan · All Risk']);
 });
 
 it('shows the correction in the stage history and the full timeline', function () {

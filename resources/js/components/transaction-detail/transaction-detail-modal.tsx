@@ -449,7 +449,8 @@ function DetailView({
                             <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
                                 {formAction === 'correct' ? (
                                     <CorrectDoForm
-                                        key={detail.public_id}
+                                        // New data restarts the form: old fields sent with a new version would undo a correction.
+                                        key={`${detail.public_id}-${detail.do_version}`}
                                         detail={detail}
                                         vehicleOptions={vehicleOptions}
                                         regions={regions}
