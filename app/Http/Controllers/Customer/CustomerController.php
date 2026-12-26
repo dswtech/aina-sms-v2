@@ -22,6 +22,7 @@ use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
 use App\Services\CreateLeadTransaction;
+use App\Services\DoCorrection;
 use App\Services\TransactionMasters;
 use App\Support\AuditRecorder;
 use App\Support\PhoneNormalizer;
@@ -469,6 +470,29 @@ class CustomerController extends Controller
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'DO dibatalkan.']);
+
+        return back();
+    }
+
+    public function correctDo(Request $request, DealTransaction $transaction, DoCorrection $correction): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        DB::transaction(function () use ($request, $transaction, $actor, $correction): void {
+            $locked = DealTransaction::query()->lockForUpdate()->findOrFail($transaction->id);
+            $this->authorize('correctDo', $locked);
+            $validated = $request->validate([
+                'reason' => ['required', 'string', 'max:2000'],
+                'do_event_id' => ['required', 'integer'],
+            ]);
+            $event = $this->assertCurrentDoEvent($locked, (int) $validated['do_event_id']);
+            if ($request->input('do_version') !== DoCorrection::version($locked)) {
+                throw ValidationException::withMessages(['do_version' => 'Data DO berubah sejak form dibuka. Tutup lalu buka lagi transaksi ini.']);
+            }
+            $correction->apply($locked, $event, $actor, $request->only(DoCorrection::FIELDS), $validated['reason']);
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Koreksi DO disimpan.']);
 
         return back();
     }

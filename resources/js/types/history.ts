@@ -30,7 +30,7 @@ export type TimelineComment = {
 };
 export type TimelineEvent = {
     key: string;
-    kind: 'stage' | 'activity' | 'comment';
+    kind: 'stage' | 'activity' | 'comment' | 'correction';
     occurred_at: string;
     actor_name: string | null;
     body: string | null;
@@ -134,8 +134,10 @@ export type TransactionDetailData = {
     can_update: boolean;
     can_record_do: boolean;
     can_cancel_do: boolean;
+    can_correct_do: boolean;
     can_delete: boolean;
     do_event_id: number | null;
+    do_version: string | null;
     stage_event_id: number | null;
     can_comment: boolean;
     days_in_stage: number | null;

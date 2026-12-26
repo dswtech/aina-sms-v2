@@ -20,13 +20,13 @@ import {
 import { stageDirection } from '@/lib/transaction-detail';
 import type { TransactionDetailData } from '@/types/history';
 
-export type StageAction = 'cancel' | 'delete' | null;
+export type StageAction = 'cancel' | 'delete' | 'correct' | null;
 
 type Option = { value: string; label: string };
 
 type Props = {
     detail: TransactionDetailData;
-    action: StageAction;
+    action: Exclude<StageAction, 'correct'>;
     stages: Option[];
     lostReasons: Option[];
     vehicleOptions: VehicleOption[];

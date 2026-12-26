@@ -15,6 +15,7 @@ use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
 use App\Services\CreateLeadTransaction;
+use App\Services\DoCorrection;
 use App\Services\TransactionMasters;
 use App\Services\TransactionMetadata;
 use App\Services\TransactionTimeline;
@@ -376,6 +377,7 @@ class TransactionController extends Controller
         $transaction->load(['customer:id,public_id,dealer_id,name,phone,social_media_account,email,address,gender,birth_date,occupation,region_code,district_code,other_city,contact_channel_preference,opt_out,last_contact_at', 'customer.activeAssignment.sales:id,name', 'customer.nextFollowUp', 'sales:id,name,username']);
         [$regions, $districts, $supervisors] = $this->lookups([$transaction]);
         $customer = $transaction->customer;
+        $canCorrectDo = $actor->can('correctDo', $transaction);
 
         return response()->json([
             ...$this->row($transaction, $actor, $regions, $districts, $supervisors, $this->leasingNames([$transaction])),
@@ -411,8 +413,12 @@ class TransactionController extends Controller
                     'other_city' => $transaction->customer?->other_city,
                 ],
             ],
-            // Area and financing are editable until DO; DO locks them, a cancelled DO returns to SPK.
+            // Area and financing are editable until DO; after that only Koreksi DO changes them.
             'can_edit_metadata' => $actor->can('update', $transaction),
+            // Whoever may cancel a DO may also correct it, so this event id serves both forms.
+            'can_correct_do' => $canCorrectDo,
+            'do_event_id' => $canCorrectDo ? $transaction->currentDoEvent()?->id : null,
+            'do_version' => $canCorrectDo ? DoCorrection::version($transaction) : null,
             'can_delete' => $actor->can('delete', $transaction),
             'can_comment' => $actor->can('create', [DealComment::class, $transaction]),
             'days_in_stage' => $transaction->current_stage->isClosed() ? null : $this->daysInStage($transaction),
@@ -438,7 +444,7 @@ class TransactionController extends Controller
 
         // shortcut: stages are capped at 100 per transaction, far above a realistic count; page if that ever changes.
         return [
-            'stages' => $timeline->paginate($transaction, $actor, kinds: ['stage'], newestFirst: true, perPage: 100),
+            'stages' => $timeline->paginate($transaction, $actor, kinds: ['stage', 'correction'], newestFirst: true, perPage: 100),
             'comments' => $timeline->paginate($transaction, $actor, kinds: ['comment'], newestFirst: true),
         ];
     }
@@ -458,7 +464,7 @@ class TransactionController extends Controller
             kinds: match ($validated['kind']) {
                 'comments' => ['comment'],
                 'activities' => ['activity'],
-                default => ['stage', 'activity', 'comment'],
+                default => ['stage', 'activity', 'comment', 'correction'],
             }, newestFirst: true,
         ));
     }

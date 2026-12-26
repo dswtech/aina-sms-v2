@@ -13,6 +13,8 @@ Dokumen dalam folder ini disusun untuk agent dan engineer yang tidak ikut dalam 
 
 | File | Jenis | Fungsi |
 |---|---|---|
+| [../superpowers/specs/2026-12-26-koreksi-do-design.md](../superpowers/specs/2026-12-26-koreksi-do-design.md) | Desain | Admin mengoreksi data DO bulan berjalan dan bulan sebelumnya tanpa membatalkannya. |
+| [../superpowers/plans/2026-12-26-koreksi-do.md](../superpowers/plans/2026-12-26-koreksi-do.md) | Rencana | Tiga task: endpoint dan salinan DO, riwayat, dan form Koreksi DO. |
 | [../superpowers/specs/2026-12-22-data-pembeli-wajib-do-design.md](../superpowers/specs/2026-12-22-data-pembeli-wajib-do-design.md) | Desain | Tanggal lahir, gender, dan pekerjaan wajib saat DO; Profil Pembeli mendapat grafik pekerjaan tanpa kategori kosong; disetujui 22 Desember 2026. |
 | [../superpowers/plans/2026-12-22-data-pembeli-wajib-do.md](../superpowers/plans/2026-12-22-data-pembeli-wajib-do.md) | Rencana | Dua task: syarat DO dan form tahap; grafik pekerjaan dan dasar persentase per grafik. |
 | [../superpowers/specs/2026-12-22-profil-pembeli-design.md](../superpowers/specs/2026-12-22-profil-pembeli-design.md) | Desain | Halaman Analisis › Profil Pembeli; sebagian digantikan desain data pembeli wajib DO. |
@@ -24,6 +26,7 @@ Dokumen dalam folder ini disusun untuk agent dan engineer yang tidak ikut dalam 
 | [../superpowers/specs/2026-11-25-coaching-inbox-design.md](../superpowers/specs/2026-11-25-coaching-inbox-design.md) | Desain | Halaman Coaching dua panel: daftar percakapan menurut giliran, status selesai oleh Supervisor, bubble chat, pembiayaan, pencarian, dan tautan transaksi; disetujui 25 November 2026. |
 | [../superpowers/plans/2026-11-25-coaching-inbox.md](../superpowers/plans/2026-11-25-coaching-inbox.md) | Rencana | Lima task: status percakapan, daftar, filter satu transaksi, tampilan, dokumen. |
 | [adr/ADR-012-soft-delete-transactions.md](adr/ADR-012-soft-delete-transactions.md) | ADR | Transaksi ganda bulan berjalan dihapus Admin/Supervisor dengan soft delete, alasan wajib dan audit (PIP-09). |
+| [adr/ADR-013-admin-do-correction.md](adr/ADR-013-admin-do-correction.md) | ADR | Admin mengoreksi data DO bulan berjalan dan bulan sebelumnya tanpa membatalkannya; salinan yang dikoreksi difoto ulang (PIP-07). |
 | [adr/ADR-011-read-only-impersonation.md](adr/ADR-011-read-only-impersonation.md) | ADR | Admin dapat "login sebagai" pengguna aktif non-Admin di dealernya, hanya lihat; tulis dan export ditolak middleware, audit mulai/selesai, angka target management tetap tampil (IAM-09). |
 | [../superpowers/specs/2026-11-24-login-sebagai-design.md](../superpowers/specs/2026-11-24-login-sebagai-design.md) | Desain | Desain "login sebagai" read-only; disetujui 24 November 2026. |
 | [../superpowers/plans/2026-11-24-login-sebagai.md](../superpowers/plans/2026-11-24-login-sebagai.md) | Rencana | Empat task: mulai/berhenti, middleware read-only, tombol dan banner, dokumen. |

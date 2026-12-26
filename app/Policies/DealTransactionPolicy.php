@@ -42,6 +42,18 @@ class DealTransactionPolicy
             && $deal->currentDoEvent()?->created_at->setTimezone('Asia/Jakarta')->format('Y-m') === now('Asia/Jakarta')->format('Y-m');
     }
 
+    public function correctDo(User $actor, DealTransaction $deal): bool
+    {
+        // Unlike a cancellation this keeps the unit count, so the previous Jakarta month stays open too.
+        $now = now('Asia/Jakarta')->toImmutable();
+
+        return $deal->current_stage === PipelineStage::Do
+            && $actor->role === UserRole::Admin
+            && $this->view($actor, $deal)
+            && in_array($deal->currentDoEvent()?->created_at->setTimezone('Asia/Jakarta')->format('Y-m'),
+                [$now->format('Y-m'), $now->subMonthNoOverflow()->format('Y-m')], true);
+    }
+
     /** Only the side that gives direction decides it was followed up; DO and Lost end it for good. */
     public function closeCoaching(User $actor, DealTransaction $deal): bool
     {
