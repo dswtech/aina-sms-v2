@@ -3,11 +3,19 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.90 |
+| Versi | v1.91 |
 | Diperbarui | 26 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 26 Desember 2026 — Koreksi DO dan rilis v1.21.0
+
+- Admin dapat mengoreksi kendaraan, warna, ownership, area, dan pembiayaan DO bulan berjalan dan satu bulan sebelumnya tanpa Batalkan DO (PR #229): [ADR-013](adr/ADR-013-admin-do-correction.md), [desain](../superpowers/specs/2026-12-26-koreksi-do-design.md), [rencana](../superpowers/plans/2026-12-26-koreksi-do.md). Logikanya di `app/Services/DoCorrection.php`; patch langsung di production tidak perlu lagi untuk kasus dalam batas bulan itu.
+- Hanya salinan yang dikoreksi difoto ulang. `do_version` menolak form yang dibuka sebelum koreksi lain. Riwayat membaca audit `transaction.do_corrected`; tidak ada baris `stage_histories` baru.
+- Bukti: Pest 880 lulus (3 dilewati); test koreksi dan riwayat juga lulus di PostgreSQL 16 sementara; 29 skrip browser lulus. `do-workflow.js` sempat gagal di CI karena berganti login saat detail masih dimuat (gejala yang sama tercatat 22 Desember); kini skrip menunggu detail selesai dimuat.
+- Rilis [v1.21.0](https://github.com/dswtech/aina-sms-v2/releases/tag/v1.21.0) dari `0895ab9` (#229, entri rilis dan manual 1.7.0 #230), `notify` true, tanpa migration. Backup production `aina-20261226-220701.dump` dibuat sebelum rilis.
+- Sesudah deploy: `current` menunjuk rilis `0895ab9`, `aina-queue` dan `aina-scheduler` aktif, `/up`, `/login`, dan manual 200, tidak ada job gagal, dan 15 pengguna aktif semuanya menerima notifikasi rilis. Tampilan belum dicek dengan login di production dan belum ada koreksi sungguhan yang dicoba.
 
 ## Pembaruan 26 Desember 2026 — koreksi unit satu DO
 
