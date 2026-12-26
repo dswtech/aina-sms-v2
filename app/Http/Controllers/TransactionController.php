@@ -376,6 +376,7 @@ class TransactionController extends Controller
         $transaction->load(['customer:id,public_id,dealer_id,name,phone,social_media_account,email,address,gender,birth_date,occupation,region_code,district_code,other_city,contact_channel_preference,opt_out,last_contact_at', 'customer.activeAssignment.sales:id,name', 'customer.nextFollowUp', 'sales:id,name,username']);
         [$regions, $districts, $supervisors] = $this->lookups([$transaction]);
         $customer = $transaction->customer;
+        $canCorrectDo = $actor->can('correctDo', $transaction);
 
         return response()->json([
             ...$this->row($transaction, $actor, $regions, $districts, $supervisors, $this->leasingNames([$transaction])),
@@ -411,8 +412,11 @@ class TransactionController extends Controller
                     'other_city' => $transaction->customer?->other_city,
                 ],
             ],
-            // Area and financing are editable until DO; DO locks them, a cancelled DO returns to SPK.
+            // Area and financing are editable until DO; after that only Koreksi DO changes them.
             'can_edit_metadata' => $actor->can('update', $transaction),
+            // Whoever may cancel a DO may also correct it, so this event id serves both forms.
+            'can_correct_do' => $canCorrectDo,
+            'do_event_id' => $canCorrectDo ? $transaction->currentDoEvent()?->id : null,
             'can_delete' => $actor->can('delete', $transaction),
             'can_comment' => $actor->can('create', [DealComment::class, $transaction]),
             'days_in_stage' => $transaction->current_stage->isClosed() ? null : $this->daysInStage($transaction),
