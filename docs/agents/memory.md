@@ -3,11 +3,16 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.89 |
-| Diperbarui | 22 Desember 2026 |
+| Versi | v1.90 |
+| Diperbarui | 26 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 26 Desember 2026 — koreksi unit satu DO
+
+- Atas persetujuan pemilik, DO `deal_transactions.id` 24 (`stage_histories.id` 581, 21 Desember) dikoreksi langsung di production: model Fortuner menjadi Innova Zenix, warna kosong menjadi Putih, `sales_points` 25 menjadi 15, dan varian "Unit: Innova Zenix V HV" ditambahkan ke catatan karena master tidak punya varian. Tanggal DO tidak berubah.
+- Backup sebelum koreksi: `aina-20261226-114936.dump`. Audit `transaction.metadata_updated` (id 468) tanpa pelaku menyimpan nilai lama dan baru.
 
 ## Pembaruan 22 Desember 2026 — rilis v1.20.0
 
