@@ -64,7 +64,7 @@ it('hides conversion in achievement mode and sanitizes drilldown', function () {
         'sales_id' => $sales->id,
         'vehicle_model' => 'Creta',
         'source' => 'walk_in',
-        'current_stage' => PipelineStage::Lead,
+        'current_stage' => PipelineStage::HotProspect,
     ]);
     $deal->transitionTo(PipelineStage::Spk, $sales, options: ['booking_fee_confirmed' => true]);
     $deal->stageHistories()->create([
