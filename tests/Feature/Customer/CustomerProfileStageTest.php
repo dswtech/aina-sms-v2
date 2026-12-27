@@ -64,8 +64,8 @@ it('does not gate the Lost stage on profile data', function () {
     expect($deal->fresh()->current_stage)->toBe(PipelineStage::Lost);
 });
 
-it('asks for kecamatan and occupation before SPK, even when skipping Prospect', function () {
-    $deal = profileDeal($this, ['gender' => 'L', 'address' => 'Jl. Raya 5']);
+it('asks for kecamatan and occupation before SPK', function () {
+    $deal = profileDeal($this, ['gender' => 'L', 'address' => 'Jl. Raya 5'], PipelineStage::HotProspect);
     $spk = ['to_stage' => 'spk', 'booking_fee_confirmed' => true];
 
     $this->actingAs($this->sales)->patch(route('transactions.stage', $deal), $spk)
@@ -73,7 +73,7 @@ it('asks for kecamatan and occupation before SPK, even when skipping Prospect', 
     $this->patch(route('transactions.stage', $deal), [...$spk, 'customer' => ['occupation' => 'astronaut']])->assertSessionHasErrors('customer.occupation');
     $this->patch(route('transactions.stage', $deal), [...$spk, 'customer' => ['occupation' => 'farmer', 'area' => ['region_code' => '32.17', 'district_code' => '32.73.05']]])
         ->assertSessionHasErrors('customer.area.district_code');
-    expect($deal->fresh()->current_stage)->toBe(PipelineStage::Lead);
+    expect($deal->fresh()->current_stage)->toBe(PipelineStage::HotProspect);
 
     $this->patch(route('transactions.stage', $deal), [...$spk, 'customer' => ['occupation' => 'farmer', 'area' => ['region_code' => '32.17', 'district_code' => '32.17.08']]])
         ->assertSessionHasNoErrors();
@@ -82,7 +82,7 @@ it('asks for kecamatan and occupation before SPK, even when skipping Prospect', 
 });
 
 it('accepts Kota Lain with a city name as the SPK area', function () {
-    $deal = profileDeal($this, ['gender' => 'P', 'address' => 'Jl. A']);
+    $deal = profileDeal($this, ['gender' => 'P', 'address' => 'Jl. A'], PipelineStage::HotProspect);
     $this->actingAs($this->sales)->patch(route('transactions.stage', $deal), [
         'to_stage' => 'spk', 'booking_fee_confirmed' => true,
         'customer' => ['occupation' => 'others', 'area' => ['region_code' => 'other', 'other_city' => 'Garut']],
@@ -91,7 +91,7 @@ it('accepts Kota Lain with a city name as the SPK area', function () {
 });
 
 it('accepts Kota Lain without a city name as the SPK area', function () {
-    $deal = profileDeal($this, ['gender' => 'P', 'address' => 'Jl. A']);
+    $deal = profileDeal($this, ['gender' => 'P', 'address' => 'Jl. A'], PipelineStage::HotProspect);
     $this->actingAs($this->sales)->patch(route('transactions.stage', $deal), [
         'to_stage' => 'spk', 'booking_fee_confirmed' => true,
         'customer' => ['occupation' => 'others', 'area' => ['region_code' => 'other']],
@@ -143,11 +143,11 @@ it('defaults an empty transaction area to the customer kecamatan at SPK but keep
     $spk = ['to_stage' => 'spk', 'booking_fee_confirmed' => true];
     $profile = ['occupation' => 'farmer', 'area' => ['region_code' => '32.17', 'district_code' => '32.17.08']];
 
-    $empty = profileDeal($this, ['gender' => 'L', 'address' => 'Jl. A']);
+    $empty = profileDeal($this, ['gender' => 'L', 'address' => 'Jl. A'], PipelineStage::HotProspect);
     $this->actingAs($this->sales)->patch(route('transactions.stage', $empty), [...$spk, 'customer' => $profile])->assertSessionHasNoErrors();
     expect($empty->fresh()->only(['region_code', 'district_code']))->toBe(['region_code' => '32.17', 'district_code' => '32.17.08']);
 
-    $set = profileDeal($this, ['gender' => 'L', 'address' => 'Jl. B'], deal: ['region_code' => '32.73', 'district_code' => '32.73.05']);
+    $set = profileDeal($this, ['gender' => 'L', 'address' => 'Jl. B'], PipelineStage::HotProspect, ['region_code' => '32.73', 'district_code' => '32.73.05']);
     $this->patch(route('transactions.stage', $set), [...$spk, 'customer' => $profile])->assertSessionHasNoErrors();
     expect($set->fresh()->only(['region_code', 'district_code']))->toBe(['region_code' => '32.73', 'district_code' => '32.73.05']);
 });

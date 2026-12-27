@@ -470,6 +470,7 @@ function DetailView({
                                         regions={regions}
                                         districts={districts}
                                         onDone={afterStage}
+                                        onStale={onSaved}
                                         onCancel={() => pickMode('comments')}
                                     />
                                 )}

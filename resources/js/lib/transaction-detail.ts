@@ -112,3 +112,30 @@ export function stageDirection(from: string, to: string) {
 
     return b > a ? 'forward' : 'backward';
 }
+
+/** Mirrors DealTransaction::transitionTo: one stage forward, any open stage back, or Lost. */
+export function canMoveTo(from: string, to: string) {
+    const at = OPEN_STAGES.indexOf(from);
+    if (at < 0) return false;
+
+    return (
+        to === 'lost' ||
+        to === (OPEN_STAGES[at + 1] ?? 'do') ||
+        stageDirection(from, to) === 'backward'
+    );
+}
+
+/** The user's choice while it is still offered, else the next stage, else the first one offered. */
+export function stageChoice(
+    chosen: string,
+    current: string,
+    offered: string[],
+) {
+    const next = OPEN_STAGES[OPEN_STAGES.indexOf(current) + 1] ?? 'do';
+
+    return (
+        [chosen, next].find((stage) => offered.includes(stage)) ??
+        offered[0] ??
+        ''
+    );
+}

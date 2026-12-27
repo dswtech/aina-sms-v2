@@ -53,7 +53,7 @@ $reportDeal->forceFill(['created_at' => '2001-01-12 00:00:00', 'progress_at' => 
 
 // An assigned customer, so Supervisors may edit the profile from the detail modal.
 // Fixed name: transactions-financing-roles.js finds it by searching for "a".
-$workspaceCustomer = Customer::factory()->create(['dealer_id' => $sales->dealer_id, 'name' => 'G11 Workspace Customer', 'occupation' => null, 'region_code' => null, 'district_code' => null, 'other_city' => null]);
+$workspaceCustomer = Customer::factory()->create(['dealer_id' => $sales->dealer_id, 'name' => 'G11 Workspace Customer', 'address' => null, 'occupation' => null, 'region_code' => null, 'district_code' => null, 'other_city' => null]);
 $workspaceCustomer->assignTo($sales);
 DealTransaction::create([
     'dealer_id' => $sales->dealer_id, 'team_id' => $team->id, 'sales_id' => $sales->id,

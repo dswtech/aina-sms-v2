@@ -4,11 +4,13 @@ import { areaLabel } from '../../resources/js/lib/transaction-labels.ts';
 import {
     areaPatch,
     clampPanelWidth,
+    canMoveTo,
     combinePages,
     composerKey,
     daysInStageLabel,
     financingPatch,
     mergeEarlier,
+    stageChoice,
     stageDirection,
     stageCutoffLabel,
 } from '../../resources/js/lib/transaction-detail.ts';
@@ -151,4 +153,30 @@ test('stage direction is known only between open stages', () => {
     assert.equal(stageDirection('lead', 'lead'), null);
     assert.equal(stageDirection('prospect', 'lost'), null);
     assert.equal(stageDirection('prospect', 'do'), null);
+});
+
+test('a stage moves one step forward, any step back, or to Lost', () => {
+    const all = ['lead', 'prospect', 'hot_prospect', 'spk', 'do', 'lost'];
+    const from = (stage) => all.filter((to) => canMoveTo(stage, to));
+    assert.deepEqual(from('lead'), ['prospect', 'lost']);
+    assert.deepEqual(from('prospect'), ['lead', 'hot_prospect', 'lost']);
+    assert.deepEqual(from('hot_prospect'), ['lead', 'prospect', 'spk', 'lost']);
+    assert.deepEqual(from('spk'), [
+        'lead',
+        'prospect',
+        'hot_prospect',
+        'do',
+        'lost',
+    ]);
+    assert.deepEqual(from('do'), []);
+    assert.deepEqual(from('lost'), []);
+});
+
+test('the chosen stage falls back to the next one once it is no longer offered', () => {
+    const offered = ['lead', 'prospect', 'spk', 'lost'];
+    assert.equal(stageChoice('lost', 'hot_prospect', offered), 'lost');
+    assert.equal(stageChoice('', 'hot_prospect', offered), 'spk');
+    assert.equal(stageChoice('spk', 'lead', ['prospect', 'lost']), 'prospect');
+    assert.equal(stageChoice('', 'spk', ['lead', 'lost']), 'lead');
+    assert.equal(stageChoice('spk', 'do', []), '');
 });

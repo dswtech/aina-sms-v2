@@ -328,6 +328,11 @@ class DealTransaction extends Model
             if ($fromStage->isBackwardTo($toStage) && blank($notes)) {
                 throw new InvalidArgumentException('Catatan alasan wajib diisi saat mundur tahap.');
             }
+            // A skipped stage has no history row, so the per-stage achievement would miss it.
+            if ($toStage->openRank() > $fromStage->openRank() + 1) {
+                $next = PipelineStage::cases()[$fromStage->openRank() + 1];
+                throw new InvalidArgumentException('Tahap harus berurutan. Tahap berikutnya: '.$next->label().'.');
+            }
             // Profile data arrives with the stage change and is saved with it, or the change is rejected.
             $customer = Customer::query()->whereKey($this->customer_id)->lockForUpdate()->firstOrFail();
             if (! empty($options['customer'])) {

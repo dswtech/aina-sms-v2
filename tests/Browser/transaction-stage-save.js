@@ -1,6 +1,14 @@
 // Run against the isolated Laravel fixture.
 // eslint-disable-next-line no-unused-vars -- playwright-cli invokes this function.
 async function transactionStageSave(page) {
+    // Records each confirmation and agrees unless the script says otherwise.
+    await page.context().addInitScript(() => {
+        window.stageConfirm = { agree: true, messages: [] };
+        window.confirm = (message) => {
+            window.stageConfirm.messages.push(message);
+            return window.stageConfirm.agree;
+        };
+    });
     // Steps the month picker popover to the year holding month (yyyy-MM), then picks it.
     const pickMonth = async (page, trigger, month) => {
         await trigger.click();
@@ -80,6 +88,79 @@ async function transactionStageSave(page) {
     if (closing.status() >= 400)
         throw new Error('Closing month was not saved: ' + closing.status());
 
+    // Stages advance one at a time, so SPK is offered only from Hot Prospect.
+    if (await stage.locator('option[value="spk"]').count())
+        throw new Error('SPK is offered from Lead');
+    // Declining the confirmation sends nothing and keeps the draft.
+    let sent = 0;
+    const countStage = (request) => {
+        if (request.method() === 'PATCH' && request.url().endsWith('/stage'))
+            sent++;
+    };
+    page.on('request', countStage);
+    await notes.fill('G11 batal konfirmasi');
+    await page.evaluate(() => (window.stageConfirm.agree = false));
+    await save.click();
+    const asked = await page.evaluate(() => {
+        window.stageConfirm.agree = true;
+        return window.stageConfirm.messages;
+    });
+    if (asked.length !== 1 || asked[0] !== 'Ubah tahap dari Lead ke Prospect?')
+        throw new Error('Unexpected stage confirmation: ' + asked);
+    await page.waitForTimeout(500);
+    if (sent || (await notes.inputValue()) !== 'G11 batal konfirmasi')
+        throw new Error('Declining the confirmation saved or lost the draft');
+    page.off('request', countStage);
+    await notes.fill('');
+
+    const advance = async (next) => {
+        if ((await stage.inputValue()) !== next)
+            throw new Error('The next stage is not preselected: ' + next);
+        const [advanced] = await Promise.all([patchStage(), save.click()]);
+        if (![302, 303].includes(advanced.status()))
+            throw new Error('Advancing one stage was rejected: ' + next);
+        await title.waitFor({ state: 'hidden' });
+        await page.reload();
+        await page
+            .getByRole('button', { name: 'Ubah tahap', exact: true })
+            .click();
+        await title.waitFor();
+    };
+    await advance('prospect');
+    await advance('hot_prospect');
+
+    // Someone else moves the deal back while this form is open: the skip is
+    // rejected, and the form then shows and sends the stage that is allowed.
+    const other = await page.context().newPage();
+    await other.goto(page.url());
+    await other
+        .getByRole('button', { name: 'Ubah tahap', exact: true })
+        .click();
+    await other.getByLabel('Tahap baru').selectOption('lead');
+    await other
+        .getByLabel('Catatan alasan mundur', { exact: true })
+        .fill('G11 mundur dari tab lain');
+    await other
+        .getByRole('button', { name: 'Simpan tahap', exact: true })
+        .click();
+    await other
+        .getByRole('dialog')
+        .getByRole('heading', { name: 'Ubah tahap', exact: true })
+        .waitFor({ state: 'hidden' });
+    await other.close();
+    await page.getByRole('checkbox', { name: 'Konfirmasi booking fee' }).check();
+    await Promise.all([patchStage(), save.click()]);
+    await page
+        .getByText('Tahap harus berurutan. Tahap berikutnya: Prospect.')
+        .waitFor();
+    await stage
+        .locator('option[value="spk"]')
+        .waitFor({ state: 'detached', timeout: 10000 });
+    if (await page.getByRole('checkbox', { name: 'Konfirmasi booking fee' }).count())
+        throw new Error('The form still holds SPK after the stage changed');
+    await advance('prospect');
+    await advance('hot_prospect');
+
     await stage.selectOption('spk');
     await notes.fill('G11 stage validation draft');
     const [rejected] = await Promise.all([patchStage(), save.click()]);
@@ -93,7 +174,7 @@ async function transactionStageSave(page) {
         throw new Error('Stage validation discarded the draft');
     }
     await page
-        .getByText('Lead', { exact: true })
+        .getByText('Hot Prospect', { exact: true })
         .filter({ visible: true })
         .first()
         .waitFor();
@@ -117,7 +198,7 @@ async function transactionStageSave(page) {
             throw new Error('Offline save discarded the stage draft');
         }
         await page
-            .getByText('Lead', { exact: true })
+            .getByText('Hot Prospect', { exact: true })
             .filter({ visible: true })
             .first()
             .waitFor();

@@ -218,6 +218,7 @@ it('scopes the financing report to the supervisor team in both modes', function 
     $theirs = rDeal($this, [...BANDUNG_ANDIR, 'financing_type' => 'cash']);
     foreach ([$mine, $theirs] as $deal) {
         rMove($this, $deal, PipelineStage::Prospect, '2026-11-09 03:00:00');
+        rMove($this, $deal, PipelineStage::HotProspect, '2026-11-09 04:00:00');
         rMove($this, $deal, PipelineStage::Spk, '2026-11-10 03:00:00', ['booking_fee_confirmed' => true]);
         rMove($this, $deal, PipelineStage::Do, '2026-11-11 03:00:00', DO_OK);
     }

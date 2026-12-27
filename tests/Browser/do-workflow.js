@@ -1,6 +1,13 @@
 // Run against the isolated Laravel fixture.
 // eslint-disable-next-line no-unused-vars -- playwright-cli invokes this function.
 async function doWorkflow(page) {
+    // Saving a stage asks for confirmation; this script always agrees.
+    await page.context().addInitScript(() => {
+        window.confirm = (message) => {
+            window.stageConfirmed = message;
+            return true;
+        };
+    });
     const origin = new URL(page.url()).origin;
     if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
         throw new Error('Expected the isolated G11 server');
@@ -49,6 +56,9 @@ async function doWorkflow(page) {
             throw new Error('DO can be saved without confirming Unit');
         await page.getByRole('checkbox', { name: 'Unit', exact: true }).check();
         await save.click();
+        const asked = await page.evaluate(() => window.stageConfirmed);
+        if (asked !== 'Ubah tahap dari SPK ke DO? Setelah DO, transaksi terkunci.')
+            throw new Error('Unexpected DO confirmation: ' + asked);
         await page
             .getByRole('dialog')
             .getByRole('heading', { name: 'Ubah tahap', exact: true })

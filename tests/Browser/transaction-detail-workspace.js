@@ -101,7 +101,7 @@ async function transactionDetailWorkspace(page) {
     // Stage form lives in the panel and points at the profile data the stage still needs.
     await dialog.getByRole('button', { name: 'Ubah tahap', exact: true }).first().click();
     await dialog.getByRole('heading', { name: 'Ubah tahap', exact: true }).waitFor();
-    await dialog.getByLabel('Tahap baru').selectOption('spk');
+    await dialog.getByLabel('Tahap baru').selectOption('prospect');
     await dialog.getByText('Lengkapi data pelanggan untuk tahap ini', { exact: false }).waitFor();
     await dialog.getByRole('button', { name: 'Batal', exact: true }).click();
     await dialog.getByRole('heading', { name: 'Komentar coaching', exact: true }).waitFor();

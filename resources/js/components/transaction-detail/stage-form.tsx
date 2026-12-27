@@ -17,7 +17,11 @@ import {
     profilePayload,
     requiredProfileFields,
 } from '@/lib/customer-profile';
-import { stageDirection } from '@/lib/transaction-detail';
+import {
+    canMoveTo,
+    stageChoice,
+    stageDirection,
+} from '@/lib/transaction-detail';
 import type { TransactionDetailData } from '@/types/history';
 
 export type StageAction = 'cancel' | 'delete' | 'correct' | null;
@@ -33,6 +37,7 @@ type Props = {
     regions: { code: string; name: string }[];
     districts: { code: string; region_code: string; name: string }[];
     onDone: () => void;
+    onStale: () => void;
     onCancel: () => void;
 };
 
@@ -56,20 +61,20 @@ export function StageForm({
     regions,
     districts,
     onDone,
+    onStale,
     onCancel,
 }: Props) {
     const choices = stages.filter(
         (item) =>
-            item.value !== detail.current_stage &&
+            canMoveTo(detail.current_stage, item.value) &&
             (item.value !== 'do' || detail.can_record_do),
     );
-    // Starts on the next stage forward, so the common move is one click.
-    const pipeline = ['lead', 'prospect', 'hot_prospect', 'spk', 'do'];
-    const next = pipeline[pipeline.indexOf(detail.current_stage) + 1];
-    const [toStage, setToStage] = useState(
-        choices.find((item) => item.value === next)?.value ??
-            choices[0]?.value ??
-            '',
+    // Starts on the next stage forward, and returns there if a refresh withdraws the chosen stage.
+    const [chosenStage, setChosenStage] = useState('');
+    const toStage = stageChoice(
+        chosenStage,
+        detail.current_stage,
+        choices.map((item) => item.value),
     );
     const stageTone = (value: string, way: string | null) =>
         value === 'do'
@@ -106,6 +111,19 @@ export function StageForm({
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
         if (saving) return;
+        if (!action) {
+            const label = choices.find((item) => item.value === toStage)?.label;
+            const locks =
+                toStage === 'do' || toStage === 'lost'
+                    ? ` Setelah ${label}, transaksi terkunci.`
+                    : '';
+            if (
+                !window.confirm(
+                    `Ubah tahap dari ${detail.stage_label} ke ${label}?${locks}`,
+                )
+            )
+                return;
+        }
         const options = {
             preserveScroll: true,
             preserveState: true,
@@ -117,7 +135,11 @@ export function StageForm({
                 setSaving(true);
             },
             onFinish: () => setSaving(false),
-            onError: (bag: Record<string, string>) => setErrors(bag),
+            onError: (bag: Record<string, string>) => {
+                setErrors(bag);
+                // The stage moved on elsewhere: show the current one beside the message.
+                if (bag.to_stage) onStale();
+            },
             onNetworkError: () => {
                 setNetworkError(true);
                 return false;
@@ -182,7 +204,7 @@ export function StageForm({
                                 id="stage-to"
                                 value={toStage}
                                 onChange={(event) =>
-                                    setToStage(event.target.value)
+                                    setChosenStage(event.target.value)
                                 }
                                 className={`${selectClass} ${stageTone(toStage, direction)}`}
                             >

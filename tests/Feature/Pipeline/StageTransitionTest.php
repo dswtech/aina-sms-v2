@@ -114,3 +114,77 @@ it('requires a written reason when moving back to an earlier open stage', functi
     $deal->transitionTo(PipelineStage::HotProspect, $sales);
     expect($deal->fresh()->current_stage)->toBe(PipelineStage::HotProspect);
 });
+
+/** @return array{DealTransaction, User} */
+function sequentialDeal(PipelineStage $stage, array $customer = []): array
+{
+    $dealer = Dealer::factory()->create();
+    $sales = User::factory()->sales()->create(['dealer_id' => $dealer->id]);
+    $buyer = Customer::factory()->create(['dealer_id' => $dealer->id, ...$customer]);
+    $buyer->assignTo($sales);
+
+    return [DealTransaction::create([
+        'dealer_id' => $dealer->id, 'customer_id' => $buyer->id, 'sales_id' => $sales->id, 'current_stage' => $stage,
+        'vehicle_model' => 'Avanza', 'vehicle_color' => 'Hitam', 'vehicle_ownership' => 'first_buyer', 'financing_type' => 'cash',
+    ]), $sales];
+}
+
+const STAGE_CONFIRMATIONS = ['booking_fee_confirmed' => true, 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true];
+
+it('rejects a skipped stage and names the next one', function (PipelineStage $from, PipelineStage $to, string $next) {
+    [$deal, $sales] = sequentialDeal($from);
+
+    expect(fn () => $deal->transitionTo($to, $sales, null, STAGE_CONFIRMATIONS))
+        ->toThrow(InvalidArgumentException::class, "Tahap harus berurutan. Tahap berikutnya: $next.")
+        ->and($deal->fresh()->current_stage)->toBe($from)
+        ->and($deal->stageHistories()->count())->toBe(0);
+})->with([
+    'Lead to Hot Prospect' => [PipelineStage::Lead, PipelineStage::HotProspect, 'Prospect'],
+    'Lead to SPK' => [PipelineStage::Lead, PipelineStage::Spk, 'Prospect'],
+    'Prospect to SPK' => [PipelineStage::Prospect, PipelineStage::Spk, 'Hot Prospect'],
+]);
+
+it('walks every stage in order up to DO', function () {
+    [$deal, $sales] = sequentialDeal(PipelineStage::Lead);
+    $path = [PipelineStage::Prospect, PipelineStage::HotProspect, PipelineStage::Spk, PipelineStage::Do];
+    foreach ($path as $stage) {
+        $deal->transitionTo($stage, $sales, null, STAGE_CONFIRMATIONS);
+    }
+
+    expect($deal->stageHistories()->reorder('id')->get()->pluck('to_stage')->all())->toBe($path);
+});
+
+it('climbs one stage at a time again after moving back', function () {
+    [$deal, $sales] = sequentialDeal(PipelineStage::Spk);
+    $deal->transitionTo(PipelineStage::Lead, $sales, 'Pelanggan menunda');
+
+    expect(fn () => $deal->transitionTo(PipelineStage::Spk, $sales, null, STAGE_CONFIRMATIONS))
+        ->toThrow(InvalidArgumentException::class, 'Tahap harus berurutan. Tahap berikutnya: Prospect.')
+        ->and($deal->fresh()->current_stage)->toBe(PipelineStage::Lead);
+});
+
+it('allows Lost from every open stage', function (PipelineStage $from) {
+    [$deal, $sales] = sequentialDeal($from);
+    $deal->transitionTo(PipelineStage::Lost, $sales, null, ['lost_reason' => LostReason::Competitor]);
+
+    expect($deal->fresh()->current_stage)->toBe(PipelineStage::Lost);
+})->with([PipelineStage::Lead, PipelineStage::Prospect, PipelineStage::HotProspect, PipelineStage::Spk]);
+
+it('lets an SPK deal that skipped stages before the rule reach DO', function () {
+    [$deal, $sales] = sequentialDeal(PipelineStage::Spk);
+    $deal->transitionTo(PipelineStage::Do, $sales, null, STAGE_CONFIRMATIONS);
+
+    expect($deal->fresh()->current_stage)->toBe(PipelineStage::Do);
+});
+
+it('rejects a skipped stage over HTTP without saving profile data', function (string $role) {
+    [$deal, $sales] = sequentialDeal(PipelineStage::Lead, ['occupation' => null]);
+    $actor = $role === 'sales' ? $sales : User::factory()->admin()->create(['dealer_id' => $deal->dealer_id]);
+
+    $this->actingAs($actor)->patch(route('transactions.stage', $deal), [
+        'to_stage' => 'spk', 'booking_fee_confirmed' => true, 'customer' => ['occupation' => 'farmer'],
+    ])->assertSessionHasErrors(['to_stage' => 'Tahap harus berurutan. Tahap berikutnya: Prospect.']);
+
+    expect($deal->fresh()->current_stage)->toBe(PipelineStage::Lead)
+        ->and($deal->customer->fresh()->occupation)->toBeNull();
+})->with(['sales', 'admin']);
