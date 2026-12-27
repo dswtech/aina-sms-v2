@@ -4,6 +4,7 @@ import { areaLabel } from '../../resources/js/lib/transaction-labels.ts';
 import {
     areaPatch,
     clampPanelWidth,
+    canMoveTo,
     combinePages,
     composerKey,
     daysInStageLabel,
@@ -151,4 +152,21 @@ test('stage direction is known only between open stages', () => {
     assert.equal(stageDirection('lead', 'lead'), null);
     assert.equal(stageDirection('prospect', 'lost'), null);
     assert.equal(stageDirection('prospect', 'do'), null);
+});
+
+test('a stage moves one step forward, any step back, or to Lost', () => {
+    const all = ['lead', 'prospect', 'hot_prospect', 'spk', 'do', 'lost'];
+    const from = (stage) => all.filter((to) => canMoveTo(stage, to));
+    assert.deepEqual(from('lead'), ['prospect', 'lost']);
+    assert.deepEqual(from('prospect'), ['lead', 'hot_prospect', 'lost']);
+    assert.deepEqual(from('hot_prospect'), ['lead', 'prospect', 'spk', 'lost']);
+    assert.deepEqual(from('spk'), [
+        'lead',
+        'prospect',
+        'hot_prospect',
+        'do',
+        'lost',
+    ]);
+    assert.deepEqual(from('do'), []);
+    assert.deepEqual(from('lost'), []);
 });

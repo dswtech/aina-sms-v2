@@ -1,5 +1,5 @@
 // Tahap 4 acceptance flow over the real UI and the isolated Laravel fixture (g11.* users, password "password").
-// No mocks: Pelanggan Baru + transaksi -> Prospect -> SPK -> DO -> reports -> master changes -> cancel -> edit -> redo (DO is final),
+// No mocks: Pelanggan Baru + transaksi -> Prospect -> Hot Prospect -> SPK -> DO -> reports -> master changes -> cancel -> edit -> redo (DO is final),
 // then progress-vs-activity and the repeat-customer path. Assertions use before/after deltas because the fixture has seeded data.
 // eslint-disable-next-line no-unused-vars -- playwright-cli invokes this function.
 async function acceptanceFlow(page) {
@@ -313,11 +313,12 @@ async function acceptanceFlow(page) {
         assert(detail.progress_at === P0, `Note edit changed progress_at: ${P0} -> ${detail.progress_at}`);
         assert(detail.notes === noteText, 'Note edit was not saved');
 
-        // ---- 3. sales: Prospect (stage change moves progress), then SPK ----
+        // ---- 3. sales: Prospect (stage change moves progress), Hot Prospect, then SPK ----
         await page.waitForTimeout(1500);
         row = await changeStage('prospect', () => page.locator('#stage-address').fill('Jl. Acceptance No. 1'));
         assert(Date.parse(row.progress_at) > Date.parse(P0), `Stage change did not move progress_at (${P0} -> ${row.progress_at})`);
         checks.push('progress moved by stage');
+        await changeStage('hot_prospect');
         row = await changeStage('spk', async () => {
             await page.locator('#stage-occupation').selectOption('employee');
             await page.locator('#stage-customer-region').selectOption('32.17');

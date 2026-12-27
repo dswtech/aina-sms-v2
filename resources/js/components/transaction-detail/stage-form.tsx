@@ -17,7 +17,7 @@ import {
     profilePayload,
     requiredProfileFields,
 } from '@/lib/customer-profile';
-import { stageDirection } from '@/lib/transaction-detail';
+import { canMoveTo, stageDirection } from '@/lib/transaction-detail';
 import type { TransactionDetailData } from '@/types/history';
 
 export type StageAction = 'cancel' | 'delete' | 'correct' | null;
@@ -60,7 +60,7 @@ export function StageForm({
 }: Props) {
     const choices = stages.filter(
         (item) =>
-            item.value !== detail.current_stage &&
+            canMoveTo(detail.current_stage, item.value) &&
             (item.value !== 'do' || detail.can_record_do),
     );
     // Starts on the next stage forward, so the common move is one click.

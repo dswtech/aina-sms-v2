@@ -80,6 +80,23 @@ async function transactionStageSave(page) {
     if (closing.status() >= 400)
         throw new Error('Closing month was not saved: ' + closing.status());
 
+    // Stages advance one at a time, so SPK is offered only from Hot Prospect.
+    if (await stage.locator('option[value="spk"]').count())
+        throw new Error('SPK is offered from Lead');
+    for (const next of ['prospect', 'hot_prospect']) {
+        if ((await stage.inputValue()) !== next)
+            throw new Error('The next stage is not preselected: ' + next);
+        const [advanced] = await Promise.all([patchStage(), save.click()]);
+        if (![302, 303].includes(advanced.status()))
+            throw new Error('Advancing one stage was rejected: ' + next);
+        await title.waitFor({ state: 'hidden' });
+        await page.reload();
+        await page
+            .getByRole('button', { name: 'Ubah tahap', exact: true })
+            .click();
+        await title.waitFor();
+    }
+
     await stage.selectOption('spk');
     await notes.fill('G11 stage validation draft');
     const [rejected] = await Promise.all([patchStage(), save.click()]);
@@ -93,7 +110,7 @@ async function transactionStageSave(page) {
         throw new Error('Stage validation discarded the draft');
     }
     await page
-        .getByText('Lead', { exact: true })
+        .getByText('Hot Prospect', { exact: true })
         .filter({ visible: true })
         .first()
         .waitFor();
@@ -117,7 +134,7 @@ async function transactionStageSave(page) {
             throw new Error('Offline save discarded the stage draft');
         }
         await page
-            .getByText('Lead', { exact: true })
+            .getByText('Hot Prospect', { exact: true })
             .filter({ visible: true })
             .first()
             .waitFor();
