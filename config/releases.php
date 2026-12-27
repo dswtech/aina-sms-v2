@@ -4,6 +4,19 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.22.0',
+        'date' => '2026-12-27',
+        'notify' => true,
+        'summary' => 'Versi baru: tahap transaksi kini maju satu per satu dari Lead sampai DO, dan setiap perubahan tahap meminta konfirmasi dulu.',
+        'items' => [
+            'Tahap maju berurutan: Lead, Prospect, Hot Prospect, SPK, lalu DO. Tahap tidak bisa diloncati lagi, supaya capaian tiap tahap tercatat lengkap.',
+            'Pelanggan yang langsung booking dicatat lewat Prospect dan Hot Prospect dulu, lalu SPK.',
+            'Mundur tahap tetap bisa dengan alasan, dan Lost tetap bisa dipilih dari tahap mana pun sebelum DO.',
+            'Setelah menekan Simpan tahap, muncul konfirmasi yang menyebut tahap asal dan tujuannya. Pilih Batal bila salah klik; tahap tidak berubah dan isian Anda tetap ada.',
+            'Transaksi yang dulu pernah meloncat tahap tidak berubah dan bisa dilanjutkan dari tahapnya sekarang.',
+        ],
+    ],
+    [
         'version' => '1.21.0',
         'date' => '2026-12-26',
         'notify' => true,
