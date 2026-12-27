@@ -1,6 +1,6 @@
 # Desain: Tahap transaksi berurutan
 
-Status: menunggu persetujuan pemilik, 27 Desember 2026.
+Status: disetujui pemilik, 27 Desember 2026.
 
 ## Tujuan
 
