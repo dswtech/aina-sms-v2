@@ -3,6 +3,10 @@
 // then progress-vs-activity and the repeat-customer path. Assertions use before/after deltas because the fixture has seeded data.
 // eslint-disable-next-line no-unused-vars -- playwright-cli invokes this function.
 async function acceptanceFlow(page) {
+    // Saving a stage asks for confirmation; this script always agrees.
+    await page.context().addInitScript(() => {
+        window.confirm = () => true;
+    });
     const origin = new URL(page.url()).origin;
     if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
         throw new Error('Expected the isolated G11 server');

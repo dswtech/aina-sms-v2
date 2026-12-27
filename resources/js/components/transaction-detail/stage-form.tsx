@@ -111,6 +111,19 @@ export function StageForm({
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
         if (saving) return;
+        if (!action) {
+            const label = choices.find((item) => item.value === toStage)?.label;
+            const locks =
+                toStage === 'do' || toStage === 'lost'
+                    ? ` Setelah ${label}, transaksi terkunci.`
+                    : '';
+            if (
+                !window.confirm(
+                    `Ubah tahap dari ${detail.stage_label} ke ${label}?${locks}`,
+                )
+            )
+                return;
+        }
         const options = {
             preserveScroll: true,
             preserveState: true,

@@ -1,6 +1,14 @@
 // Run against the isolated Laravel fixture.
 // eslint-disable-next-line no-unused-vars -- playwright-cli invokes this function.
 async function transactionStageSave(page) {
+    // Records each confirmation and agrees unless the script says otherwise.
+    await page.context().addInitScript(() => {
+        window.stageConfirm = { agree: true, messages: [] };
+        window.confirm = (message) => {
+            window.stageConfirm.messages.push(message);
+            return window.stageConfirm.agree;
+        };
+    });
     // Steps the month picker popover to the year holding month (yyyy-MM), then picks it.
     const pickMonth = async (page, trigger, month) => {
         await trigger.click();
@@ -83,6 +91,28 @@ async function transactionStageSave(page) {
     // Stages advance one at a time, so SPK is offered only from Hot Prospect.
     if (await stage.locator('option[value="spk"]').count())
         throw new Error('SPK is offered from Lead');
+    // Declining the confirmation sends nothing and keeps the draft.
+    let sent = 0;
+    const countStage = (request) => {
+        if (request.method() === 'PATCH' && request.url().endsWith('/stage'))
+            sent++;
+    };
+    page.on('request', countStage);
+    await notes.fill('G11 batal konfirmasi');
+    await page.evaluate(() => (window.stageConfirm.agree = false));
+    await save.click();
+    const asked = await page.evaluate(() => {
+        window.stageConfirm.agree = true;
+        return window.stageConfirm.messages;
+    });
+    if (asked.length !== 1 || asked[0] !== 'Ubah tahap dari Lead ke Prospect?')
+        throw new Error('Unexpected stage confirmation: ' + asked);
+    await page.waitForTimeout(500);
+    if (sent || (await notes.inputValue()) !== 'G11 batal konfirmasi')
+        throw new Error('Declining the confirmation saved or lost the draft');
+    page.off('request', countStage);
+    await notes.fill('');
+
     const advance = async (next) => {
         if ((await stage.inputValue()) !== next)
             throw new Error('The next stage is not preselected: ' + next);

@@ -2,6 +2,10 @@
 // Synthetic payloads only. All writes are intercepted.
 // eslint-disable-next-line no-unused-vars -- playwright-cli invokes this function.
 async function customerHistory(page) {
+    // Saving a stage asks for confirmation; this script always agrees.
+    await page.context().addInitScript(() => {
+        window.confirm = () => true;
+    });
     page.setDefaultTimeout(5000);
     const origin = new URL(page.url()).origin;
     const template = await (await page.request.get(`${origin}/login`)).text();

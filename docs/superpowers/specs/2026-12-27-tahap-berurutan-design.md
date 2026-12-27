@@ -45,6 +45,8 @@ Tahap baru
   Lost
 ```
 
+Setelah Simpan tahap, muncul konfirmasi "Ubah tahap dari Lead ke Prospect?" agar tahap tidak berubah karena salah klik (diminta pemilik, 27 Desember 2026). Untuk DO dan Lost ditambah "Setelah DO, transaksi terkunci." Memakai `window.confirm` seperti konfirmasi lain di aplikasi. Batalkan DO dan Hapus transaksi tidak berubah karena sudah mewajibkan alasan.
+
 Server tetap memeriksa, karena form yang sudah terbuka bisa tertinggal dari tahap terbaru.
 
 ## Untuk pembangun

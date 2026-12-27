@@ -13,6 +13,7 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 
 - Branch `feat/sequential-stages`, belum di-push dan belum dirilis: [desain](../superpowers/specs/2026-12-27-tahap-berurutan-design.md), [rencana](../superpowers/plans/2026-12-27-tahap-berurutan.md), aturan di PIP-01 [PRD](PRD.md). Tanpa migration.
 - `DealTransaction::transitionTo` menolak loncatan untuk semua peran; `canMoveTo` di `transaction-detail.ts` adalah cerminannya untuk pilihan form. Bila tahap berubah selagi form terbuka, form memuat ulang detail dan memakai tahap berikutnya yang sah (`stageChoice`).
+- Simpan tahap meminta konfirmasi lewat `window.confirm`; skrip browser yang menyimpan tahap menggantinya lewat `addInitScript`.
 - Riwayat lama tidak diubah: tahap yang dulu diloncati tetap tidak terhitung di capaian. Jumlah transaksinya di production belum dihitung.
 - Bukti: Pest 892 lulus (3 dilewati), tes frontend, PHPStan, Pint, `vp check`, dan tsc bersih; 29 skrip browser lulus dalam empat kelompok terisolasi yang berjalan bersamaan.
 - Saat rilis: naikkan versi manual (teks bagian 8 manual Sales sudah berubah).
