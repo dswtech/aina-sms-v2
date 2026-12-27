@@ -124,3 +124,18 @@ export function canMoveTo(from: string, to: string) {
         stageDirection(from, to) === 'backward'
     );
 }
+
+/** The user's choice while it is still offered, else the next stage, else the first one offered. */
+export function stageChoice(
+    chosen: string,
+    current: string,
+    offered: string[],
+) {
+    const next = OPEN_STAGES[OPEN_STAGES.indexOf(current) + 1] ?? 'do';
+
+    return (
+        [chosen, next].find((stage) => offered.includes(stage)) ??
+        offered[0] ??
+        ''
+    );
+}

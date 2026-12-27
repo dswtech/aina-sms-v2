@@ -83,7 +83,7 @@ async function transactionStageSave(page) {
     // Stages advance one at a time, so SPK is offered only from Hot Prospect.
     if (await stage.locator('option[value="spk"]').count())
         throw new Error('SPK is offered from Lead');
-    for (const next of ['prospect', 'hot_prospect']) {
+    const advance = async (next) => {
         if ((await stage.inputValue()) !== next)
             throw new Error('The next stage is not preselected: ' + next);
         const [advanced] = await Promise.all([patchStage(), save.click()]);
@@ -95,7 +95,41 @@ async function transactionStageSave(page) {
             .getByRole('button', { name: 'Ubah tahap', exact: true })
             .click();
         await title.waitFor();
-    }
+    };
+    await advance('prospect');
+    await advance('hot_prospect');
+
+    // Someone else moves the deal back while this form is open: the skip is
+    // rejected, and the form then shows and sends the stage that is allowed.
+    const other = await page.context().newPage();
+    await other.goto(page.url());
+    await other
+        .getByRole('button', { name: 'Ubah tahap', exact: true })
+        .click();
+    await other.getByLabel('Tahap baru').selectOption('lead');
+    await other
+        .getByLabel('Catatan alasan mundur', { exact: true })
+        .fill('G11 mundur dari tab lain');
+    await other
+        .getByRole('button', { name: 'Simpan tahap', exact: true })
+        .click();
+    await other
+        .getByRole('dialog')
+        .getByRole('heading', { name: 'Ubah tahap', exact: true })
+        .waitFor({ state: 'hidden' });
+    await other.close();
+    await page.getByRole('checkbox', { name: 'Konfirmasi booking fee' }).check();
+    await Promise.all([patchStage(), save.click()]);
+    await page
+        .getByText('Tahap harus berurutan. Tahap berikutnya: Prospect.')
+        .waitFor();
+    await stage
+        .locator('option[value="spk"]')
+        .waitFor({ state: 'detached', timeout: 10000 });
+    if (await page.getByRole('checkbox', { name: 'Konfirmasi booking fee' }).count())
+        throw new Error('The form still holds SPK after the stage changed');
+    await advance('prospect');
+    await advance('hot_prospect');
 
     await stage.selectOption('spk');
     await notes.fill('G11 stage validation draft');

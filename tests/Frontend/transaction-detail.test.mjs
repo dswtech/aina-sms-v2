@@ -10,6 +10,7 @@ import {
     daysInStageLabel,
     financingPatch,
     mergeEarlier,
+    stageChoice,
     stageDirection,
     stageCutoffLabel,
 } from '../../resources/js/lib/transaction-detail.ts';
@@ -169,4 +170,13 @@ test('a stage moves one step forward, any step back, or to Lost', () => {
     ]);
     assert.deepEqual(from('do'), []);
     assert.deepEqual(from('lost'), []);
+});
+
+test('the chosen stage falls back to the next one once it is no longer offered', () => {
+    const offered = ['lead', 'prospect', 'spk', 'lost'];
+    assert.equal(stageChoice('lost', 'hot_prospect', offered), 'lost');
+    assert.equal(stageChoice('', 'hot_prospect', offered), 'spk');
+    assert.equal(stageChoice('spk', 'lead', ['prospect', 'lost']), 'prospect');
+    assert.equal(stageChoice('', 'spk', ['lead', 'lost']), 'lead');
+    assert.equal(stageChoice('spk', 'do', []), '');
 });
