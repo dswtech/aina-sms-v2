@@ -51,7 +51,7 @@ beforeEach(function () {
 it('shows a sales person only their own plans and real activities within the Jakarta month', function () {
     $f = calendarFixture();
     $budi = calendarCustomer($f['a'], 'Budi');
-    $budi->scheduleFollowUp($f['a'], $f['a'], CarbonImmutable::parse('2026-11-10 02:00:00', 'UTC'), 'Kirim simulasi');
+    $plan = $budi->scheduleFollowUp($f['a'], $f['a'], CarbonImmutable::parse('2026-11-10 02:00:00', 'UTC'), 'Kirim simulasi');
     $budi->scheduleFollowUp($f['a'], $f['a'], CarbonImmutable::parse('2026-11-20 03:30:00', 'UTC'), 'Test drive');
     // 30 Nov 23:30 WIB is inside November; 1 Dec 00:00 WIB and 31 Oct 23:59 WIB are not.
     $budi->scheduleFollowUp($f['a'], $f['a'], CarbonImmutable::parse('2026-11-30 16:30:00', 'UTC'), 'Akhir bulan');
@@ -67,9 +67,9 @@ it('shows a sales person only their own plans and real activities within the Jak
         ->where('rows', null)->where('teams', [])
         ->has('items', 4)
         ->where('items.0', [
-            'id' => 'plan-1', 'kind' => 'plan', 'type' => 'plan', 'type_label' => 'Rencana', 'user_id' => $f['a']->id,
+            'id' => 'plan-'.$plan->id, 'kind' => 'plan', 'type' => 'plan', 'type_label' => 'Rencana', 'user_id' => $f['a']->id,
             'date' => '2026-11-10', 'time' => '09:00', 'customer' => 'Budi', 'customer_id' => $budi->public_id, 'notes' => 'Kirim simulasi', 'overdue' => true,
-            'status' => 'pending', 'cancel_reason' => null, 'follow_up_id' => 1,
+            'status' => 'pending', 'cancel_reason' => null, 'follow_up_id' => $plan->id,
         ])
         ->where('items.1.kind', 'done')->where('items.1.type', 'visit')->where('items.1.type_label', 'Kunjungan')
         ->where('items.1.date', '2026-11-12')->where('items.1.time', '10:00')->where('items.1.overdue', false)
