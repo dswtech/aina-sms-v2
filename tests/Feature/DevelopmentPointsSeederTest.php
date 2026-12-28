@@ -40,7 +40,10 @@ it('seeds repeatable career paths, past DOs and Supervisor targets of at most 20
         $this->seed(DevelopmentPointsSeeder::class);
         expect($counts())->toBe($first)
             ->and(StageHistory::query()->where('to_stage', 'do')->whereHas('dealTransaction.customer', fn ($q) => $q->where('notes', '[demo] Pelanggan contoh untuk pengembangan lokal.'))
-                ->where('created_at', '>=', now('Asia/Jakarta')->startOfMonth()->utc())->count())->toBe($baseDos);
+                ->where('created_at', '>=', now('Asia/Jakarta')->startOfMonth()->utc())->count())->toBe($baseDos)
+            // The move keeps late-entry rows late: recorded_at travels with created_at.
+            ->and(StageHistory::query()->where('to_stage', 'do')->whereNotNull('recorded_at')->exists())->toBeTrue()
+            ->and(StageHistory::query()->whereColumn('recorded_at', '<', 'created_at')->exists())->toBeFalse();
 
         $dealer = Dealer::query()->where('name', 'AINA Development Dealer')->firstOrFail();
         $sales = Team::query()->where('dealer_id', $dealer->id)->orderBy('id')->get()

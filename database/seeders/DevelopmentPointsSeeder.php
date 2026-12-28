@@ -137,15 +137,15 @@ class DevelopmentPointsSeeder extends Seeder
         foreach ($stale as $do) {
             $deal = $do->dealTransaction;
             $seconds = (int) CarbonImmutable::parse($do->created_at)->diffInSeconds($monthStart->addSeconds(mt_rand(0, max(0, (int) $monthStart->diffInSeconds($now) - 1))));
+            $shift = fn ($at) => $at === null ? null : CarbonImmutable::parse($at)->addSeconds($seconds);
             foreach ($deal->stageHistories()->get() as $history) {
                 $history->timestamps = false;
-                $history->forceFill(['created_at' => CarbonImmutable::parse($history->created_at)->addSeconds($seconds)])->saveQuietly();
+                $history->forceFill(['created_at' => $shift($history->created_at), 'recorded_at' => $shift($history->recorded_at)])->saveQuietly();
             }
             foreach (CustomerActivity::query()->where('deal_transaction_id', $deal->id)->get() as $activity) {
                 $activity->timestamps = false;
                 $activity->forceFill(['occurred_at' => CarbonImmutable::parse($activity->occurred_at)->addSeconds($seconds)])->saveQuietly();
             }
-            $shift = fn ($at) => $at === null ? null : CarbonImmutable::parse($at)->addSeconds($seconds);
             $deal->timestamps = false;
             $deal->forceFill(['created_at' => $shift($deal->created_at), 'updated_at' => $shift($deal->updated_at), 'progress_at' => $shift($deal->progress_at),
                 'last_activity_at' => $shift($deal->last_activity_at), 'booking_fee_confirmed_at' => $shift($deal->booking_fee_confirmed_at)])->saveQuietly();

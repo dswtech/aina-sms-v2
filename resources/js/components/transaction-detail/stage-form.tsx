@@ -285,6 +285,8 @@ export function StageForm({
                                 <DatePicker
                                     id="stage-date"
                                     className="mt-2"
+                                    aria-invalid={!!errors.stage_date}
+                                    aria-describedby="stage-date-note"
                                     value={stageDate}
                                     onChange={setPickedDate}
                                     calendarProps={{
@@ -300,7 +302,10 @@ export function StageForm({
                                         ],
                                     }}
                                 />
-                                <p className="mt-2 text-sm text-muted-foreground">
+                                <p
+                                    id="stage-date-note"
+                                    className="mt-2 text-sm text-muted-foreground"
+                                >
                                     {dateLimits.note}
                                 </p>
                             </div>

@@ -198,6 +198,9 @@ it('is for the dealer Admin and the Supervisor of the Sales', function () {
     $this->actingAs($supervisor)->getJson(route('transactions.show', $deal))->assertOk()
         ->assertJsonPath('can_correct_do', true)->assertJsonPath('can_cancel_do', false)
         ->assertJsonPath('do_event_id', $deal->currentDoEvent()->id);
+    $this->actingAs($supervisor)->post(route('transactions.cancel-do', $deal), [
+        'reason' => 'Salah input', 'do_event_id' => $deal->currentDoEvent()->id,
+    ])->assertForbidden();
     correctDo($deal, ['vehicle_color' => 'Putih'], $supervisor)->assertRedirect();
     expect($deal->fresh()->vehicle_color)->toBe('Putih')
         ->and(AuditLog::where('action', 'transaction.do_corrected')->sole()->actor_id)->toBe($supervisor->id);

@@ -491,7 +491,9 @@ class DevelopmentDemoSeeder extends Seeder
                 : $sales;
 
             $recordedAt = $at->copy()->addDays(2);
-            $enteredLate = $deal->id % 3 === 0 && in_array($toStage, [PipelineStage::Spk, PipelineStage::Do], true) && $recordedAt->lte(now());
+            // Only the last row may be late, so a later stage never looks entered before an earlier one.
+            $enteredLate = $pathIndex === $steps - 1 && $deal->id % 3 === 0
+                && in_array($toStage, [PipelineStage::Spk, PipelineStage::Do], true) && $recordedAt->lte(now());
 
             StageHistory::create([
                 'deal_transaction_id' => $deal->id,
@@ -506,6 +508,10 @@ class DevelopmentDemoSeeder extends Seeder
                 'unit_confirmed' => $toStage === PipelineStage::Do ? true : null,
                 ...($toStage === PipelineStage::Do ? DB::transaction(fn () => TransactionSnapshots::capture($deal)) : []),
             ]);
+
+            if ($enteredLate) {
+                $deal->forceFill(['last_activity_at' => $recordedAt, 'updated_at' => $recordedAt])->saveQuietly();
+            }
 
             $previousStage = $toStage;
         }
