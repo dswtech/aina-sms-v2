@@ -3,7 +3,7 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.94 |
+| Versi | v1.95 |
 | Diperbarui | 28 Desember 2026 |
 | Status | Aktif |
 
@@ -11,7 +11,9 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 
 ## Pembaruan 28 Desember 2026 — Sumber, Media sosial, dan estimasi dapat diedit
 
-- Branch `feat/editable-lead-source`, belum dirilis, tanpa migration. Di detail transaksi, Sumber (dengan kanal untuk Iklan Digital), Media sosial pelanggan, Estimasi nilai, dan Estimasi closing (bulan ini sampai 12 bulan ke depan, boleh dikosongkan) dapat diubah di tempat.
+- PR #235, dirilis di [v1.23.0](https://github.com/dswtech/aina-sms-v2/releases/tag/v1.23.0) dari `9bc87e3` (entri rilis dan manual 1.9.0 #236), `notify` true, tanpa migration. Backup production `aina-20261228-092920.dump` dibuat sebelum rilis.
+- Sesudah deploy: `current` menunjuk rilis `9bc87e3`, `aina-queue` dan `aina-scheduler` aktif, `/up`, `/login`, dan manual 200, tidak ada job gagal, dan 15 pengguna aktif semuanya menerima notifikasi rilis. Tampilan belum dicek dengan login di production.
+- Di detail transaksi, Sumber (dengan kanal untuk Iklan Digital), Media sosial pelanggan, Estimasi nilai, dan Estimasi closing (bulan ini sampai 12 bulan ke depan, boleh dikosongkan) dapat diubah di tempat.
 - Daftar sumber pindah ke `TransactionMasters::formOptions` agar form baru dan detail memakai pilihan yang sama. Media sosial disimpan lewat `customers/{customer}/profile`, tidak dapat dikosongkan, dan tercatat di audit `customer.profile_updated`.
 - Mengganti sumber mengubah angka Analisis Sumber periode lama, karena laporan membaca sumber saat ini.
 - Bukti: Pest 895 lulus (3 dilewati), 100 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih; sembilan skrip browser terkait lulus.
