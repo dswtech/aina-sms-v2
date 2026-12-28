@@ -137,6 +137,19 @@ it('rejects invalid field details before commit', function (array $changes) {
     'bad preference' => [['contact_channel_preference' => 'fax']],
 ]);
 
+it('rejects a retired or unknown lead source and names the accepted ones', function (string $source) {
+    $this->actingAs($this->actor)->post(route('imports.preview'), ['file' => g10Csv(['source' => $source])])->assertInertia(fn (Assert $p) => $p
+        ->where('preview.accepted_count', 0)
+        ->where('preview.rows.0.errors', ['Sumber tidak dikenal. Gunakan salah satu: walk_in, digital_ad, referral, exhibition, repeat_order, database.']));
+    g10NoImportWrites();
+})->with(['call', 'Pameran']);
+
+it('accepts every lead source the form offers', function (string $source) {
+    $csv = "name,gender,phone,vehicle_model,source,source_channel,sales_username\nName,L,081234567890,Model,{$source},facebook,csv.sales\n";
+    $this->actingAs($this->actor)->post(route('imports.preview'), ['file' => UploadedFile::fake()->createWithContent('leads.csv', $csv)])
+        ->assertInertia(fn (Assert $p) => $p->where('preview.accepted_count', 1)->where('preview.rows.0.errors', []));
+})->with(['walk_in', 'digital_ad', 'referral', 'exhibition', 'repeat_order', 'database']);
+
 it('lets corrected invalid rows be uploaded again without duplicating the valid import', function () {
     $this->actingAs($this->actor)->post(route('imports.preview'), ['file' => g10Csv(['phone' => 'bad'])])->assertOk();
     $bad = CsvImportBatch::query()->sole();
