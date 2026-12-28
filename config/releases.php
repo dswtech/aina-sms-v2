@@ -4,6 +4,20 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.24.0',
+        'date' => '2026-12-28',
+        'notify' => true,
+        'summary' => 'Versi baru: tanggal SPK dan DO kini bisa diisi sesuai hari kejadiannya, dan Supervisor bisa mengoreksi data DO Sales di timnya.',
+        'items' => [
+            'Terlambat mencatat SPK atau DO? Isi Tanggal SPK atau Tanggal DO sesuai hari kejadiannya, paling awal tanggal 1 bulan ini dan tidak sebelum tanggal tahap sebelumnya. Periksa dulu sebelum menyimpan, karena tanggal yang sudah tersimpan tidak bisa diubah.',
+            'Target, poin, dan laporan mengikuti tanggal kejadian. Riwayat transaksi juga menampilkan hari pencatatannya bila berbeda.',
+            'Untuk Supervisor, tombol Koreksi DO kini tersedia untuk transaksi Sales di tim sendiri. Alasannya wajib diisi.',
+            'Saat PIC pelanggan diganti, transaksi yang masih terbuka dan follow-up yang tertunda ikut pindah ke Sales baru. Transaksi DO dan Lost tetap milik Sales lama.',
+            'Import Data kini membaca file CSV yang disimpan dari Excel, paling banyak 1.000 baris per file. Sumber lead yang tidak ada di pilihan akan ditolak.',
+            'Setelah password diganti, perangkat lain yang masih masuk dengan akun itu otomatis keluar. Setelah email diganti, email verifikasi langsung dikirim.',
+        ],
+    ],
+    [
         'version' => '1.23.0',
         'date' => '2026-12-28',
         'notify' => true,
