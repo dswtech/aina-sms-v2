@@ -45,10 +45,11 @@ class DealTransactionPolicy
     public function correctDo(User $actor, DealTransaction $deal): bool
     {
         // Unlike a cancellation this keeps the unit count, so the previous Jakarta month stays open too.
+        // Supervisors reach only their team's Sales through view; cancelDo stays Admin-only.
         $now = now('Asia/Jakarta')->toImmutable();
 
         return $deal->current_stage === PipelineStage::Do
-            && $actor->role === UserRole::Admin
+            && in_array($actor->role, [UserRole::Admin, UserRole::Supervisor], true)
             && $this->view($actor, $deal)
             && in_array($deal->currentDoEvent()?->created_at->setTimezone('Asia/Jakarta')->format('Y-m'),
                 [$now->format('Y-m'), $now->subMonthNoOverflow()->format('Y-m')], true);
