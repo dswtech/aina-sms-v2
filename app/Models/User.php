@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -46,6 +48,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function getRouteKeyName(): string
     {
         return 'public_id';
+    }
+
+    /** After a password change: signs out every other device, "Ingat saya" cookies included. */
+    public function endSessions(?string $except = null): void
+    {
+        $this->forceFill(['remember_token' => Str::random(60)])->save();
+        // shortcut: only the database session driver, which this app runs on; revisit if SESSION_DRIVER changes.
+        DB::table('sessions')->where('user_id', $this->id)->when($except !== null, fn ($query) => $query->where('id', '!=', $except))->delete();
     }
 
     /** Inactive accounts get no reset email; the form reply stays the same. */

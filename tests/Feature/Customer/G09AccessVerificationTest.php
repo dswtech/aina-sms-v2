@@ -2,6 +2,7 @@
 
 use App\Enums\PipelineStage;
 use App\Enums\UserRole;
+use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\Dealer;
 use App\Models\DealTransaction;
@@ -34,7 +35,15 @@ beforeEach(function () {
     ]);
 });
 
-it('reassigns within the supervisor team without moving transaction ownership or destroying history', function () {
+it('reassigns within the supervisor team, moving open transactions and pending follow-ups but not closed ones', function () {
+    $newTeam = Team::factory()->create(['dealer_id' => $this->dealer->id]);
+    $this->replacement->activeTeamMemberships()->update(['team_id' => $newTeam->id]);
+    TeamMembership::factory()->create(['team_id' => $newTeam->id, 'user_id' => $this->supervisor->id, 'role' => 'supervisor']);
+    $done = $this->deal->replicate(['public_id'])->fill(['current_stage' => PipelineStage::Do]);
+    $done->save();
+    $pending = $this->customer->scheduleFollowUp($this->sales, $this->sales, now()->addDay(), 'Telepon', $this->deal);
+    $completed = $this->customer->scheduleFollowUp($this->sales, $this->sales, now(), 'Selesai');
+    $completed->update(['status' => 'completed']);
     $original = $this->customer->activeAssignment;
     $this->actingAs($this->supervisor)->patch(route('customers.reassign', $this->customer), [
         'sales_id' => $this->replacement->id, 'notes' => 'Cakupan kerja',
@@ -44,7 +53,25 @@ it('reassigns within the supervisor team without moving transaction ownership or
         ->and($this->customer->fresh()->activeAssignment->sales_id)->toBe($this->replacement->id)
         ->and($this->customer->fresh()->activeAssignment->assigned_by_id)->toBe($this->supervisor->id)
         ->and($this->customer->fresh()->activeAssignment->notes)->toBe('Cakupan kerja')
-        ->and($this->deal->fresh()->sales_id)->toBe($this->sales->id);
+        ->and($this->deal->fresh()->only(['sales_id', 'team_id']))->toBe(['sales_id' => $this->replacement->id, 'team_id' => $newTeam->id])
+        ->and($done->fresh()->only(['sales_id', 'team_id']))->toBe(['sales_id' => $this->sales->id, 'team_id' => $this->team->id])
+        ->and($pending->fresh()->assigned_to_id)->toBe($this->replacement->id)
+        ->and($completed->fresh()->assigned_to_id)->toBe($this->sales->id);
+    $audit = AuditLog::query()->where('action', 'customer.reassigned')->sole();
+    expect($audit->metadata['context']['transaction_public_ids'])->toBe([$this->deal->public_id])
+        ->and($audit->metadata['before'])->toBe(['sales_id' => $this->sales->id])
+        ->and($audit->metadata['after'])->toBe(['sales_id' => $this->replacement->id]);
+});
+
+it('leaves an open transaction of another team in place when a supervisor reassigns the customer', function () {
+    $outsider = User::factory()->sales()->create(['dealer_id' => $this->dealer->id]);
+    $foreign = $this->deal->replicate(['public_id'])->fill(['sales_id' => $outsider->id, 'team_id' => null]);
+    $foreign->save();
+    $followUp = $this->customer->scheduleFollowUp($outsider, $outsider, now()->addDay(), 'Telepon', $foreign);
+    $this->actingAs($this->supervisor)->patch(route('customers.reassign', $this->customer), ['sales_id' => $this->replacement->id])->assertRedirect();
+    expect($foreign->fresh()->sales_id)->toBe($outsider->id)
+        ->and($followUp->fresh()->assigned_to_id)->toBe($outsider->id)
+        ->and($this->deal->fresh()->sales_id)->toBe($this->replacement->id);
 });
 
 it('rejects reassignment from a customer outside the supervisor scope without side effects', function (bool $createdByActor) {

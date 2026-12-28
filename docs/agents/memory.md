@@ -3,15 +3,25 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.97 |
+| Versi | v1.98 |
 | Diperbarui | 28 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
 
+## Pembaruan 28 Desember 2026: perbaikan temuan audit
+
+- Dikerjakan di branch `fix/audit-findings` dari `main` `aa6e2cb`; belum ada PR dan belum dirilis. Tanpa migration.
+- Akun: ganti email langsung mengirim verifikasi; ganti atau reset password mengeluarkan perangkat lain. Bergantung pada `SESSION_DRIVER=database`; nilai production belum diperiksa.
+- Impor: CSV dari Excel (BOM, `;`, Windows-1252) terbaca dan dibatasi 1.000 baris (IMP-01 [PRD](PRD.md)).
+- Ganti PIC memindahkan transaksi terbuka dan follow-up tertunda (CRM-13). Karena laporan Pencapaian Tahap memakai pemilik transaksi sekarang, kejadian lama pada transaksi terbuka yang dipindah ikut terhitung untuk Sales baru. Transaksi yang tertinggal pada PIC lama sebelum perbaikan ini tidak diubah.
+- Dua penugasan ulang bersamaan kini menyisakan satu PIC aktif, dibuktikan di PostgreSQL 16 lewat `tests/Performance/PostgresReassignRaceTest.php`. Estimasi closing kini tercatat di audit.
+- `laravel/chisel`, `laravel/sail`, dan lima file frontend yang tidak dipakai dihapus. Checkout lain perlu `composer install` setelah menarik perubahan ini.
+- Masih terbuka, menunggu keputusan pemilik: salinan backup di luar VPS dan pembaruan 17 paket Composer yang punya advisory keamanan (`composer audit`).
+
 ## Pembaruan 28 Desember 2026: tanggal kejadian SPK/DO dan Koreksi DO oleh Supervisor
 
-- Selesai di branch `feat/stage-event-date`, belum ada PR dan belum dirilis: [ADR-014](adr/ADR-014-stage-event-date.md), [desain](../superpowers/specs/2026-12-28-tanggal-kejadian-spk-do-design.md), [rencana](../superpowers/plans/2026-12-28-tanggal-kejadian-spk-do.md), aturan di PIP-01 dan PIP-07 [PRD](PRD.md). Manual 1.10.0 ditulis untuk aplikasi v1.24.0.
+- Merged lewat PR #240 (`aa6e2cb`), belum dirilis: [ADR-014](adr/ADR-014-stage-event-date.md), [desain](../superpowers/specs/2026-12-28-tanggal-kejadian-spk-do-design.md), [rencana](../superpowers/plans/2026-12-28-tanggal-kejadian-spk-do.md), aturan di PIP-01 dan PIP-07 [PRD](PRD.md). Manual 1.10.0 ditulis untuk aplikasi v1.24.0.
 - **Rilis ini membawa migration** `2026_12_28_100000_add_recorded_at_to_stage_histories_table` (kolom nullable `stage_histories.recorded_at`). Jalankan **sebelum** GitHub Release dipublikasikan: publikasi langsung men-deploy dan `deploy.sh` tidak menjalankan migration, sedangkan setiap perubahan tahap di kode baru menulis `recorded_at`. Urutannya: backup; salin file migration itu saja ke folder sementara di VPS (rilis lama belum memuatnya); dari `current`, jalankan `sudo -u www-data php artisan migrate --realpath --path=<file itu>`, dulu dengan `--pretend --force` (hanya mencetak SQL), lalu dengan `--force`; pastikan kolomnya ada; baru publikasikan release. Kolomnya aditif dan diabaikan kode lama; pertahankan saat rollback kode. Sesudah rollback kode, membatalkan DO bertanggal mundur membiarkan coaching tetap tertutup karena kode lama mencocokkan `created_at`; komentar baru membukanya lagi.
 - Bukti: Pest 916 lulus (3 dilewati), 101 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih. 29 skrip browser lulus pada `531d743`; empat skrip terkait lulus lagi setelah perbaikan `8cf04d2`. Pada `1c70551`, test Pipeline, Customer, Notifications, Reports, SalesPoints, dan seeder demo (481) lulus di cluster PostgreSQL 16 sementara; suite penuh hanya di SQLite.
 - Screenshot manual belum menampilkan isian Tanggal SPK/DO.

@@ -65,6 +65,10 @@ try {
         $env:DB_DATABASE = 'aina_g13_username'
         Invoke-Checked createdb ($client + $env:DB_DATABASE)
         Invoke-Checked php @('vendor/bin/pest', 'tests/Performance/PostgresUsernameRaceTest.php', '--compact')
+
+        $env:DB_DATABASE = 'aina_g13_reassign'
+        Invoke-Checked createdb ($client + $env:DB_DATABASE)
+        Invoke-Checked php @('vendor/bin/pest', 'tests/Performance/PostgresReassignRaceTest.php', '--compact')
     }
 
     if (!$SkipBenchmark) {

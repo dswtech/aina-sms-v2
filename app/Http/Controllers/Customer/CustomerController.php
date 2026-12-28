@@ -44,7 +44,7 @@ class CustomerController extends Controller
         /** @var User $actor */
         $actor = $request->user();
 
-        $search = $request->input('search');
+        $search = is_string($request->input('search')) ? $request->input('search') : null;
         $tab = $request->input('tab', 'all');
 
         $todayStart = CarbonImmutable::now('Asia/Jakarta')->startOfDay()->utc();
@@ -325,11 +325,26 @@ class CustomerController extends Controller
             }
         }
 
-        $customer->assignTo($newSales, $actor, $validated['notes'] ?? 'Penugasan ulang');
+        DB::transaction(function () use ($actor, $customer, $newSales, $validated): void {
+            // Open deals follow the customer; closed ones stay with the Sales who made them. Deals lock before the customer, as in stage changes.
+            $deals = fn (): Builder => DealTransaction::query()->visibleTo($actor)->where('customer_id', $customer->id)
+                ->whereNotIn('current_stage', PipelineStage::closedValues())->orderBy('id');
+            $deals()->lockForUpdate()->get(['id']);
+            $before = $customer->activeAssignment?->sales_id;
+            $customer->assignTo($newSales, $actor, $validated['notes'] ?? 'Penugasan ulang');
+            $teamId = $newSales->activeTeamMemberships()->where('role', UserRole::Sales)->value('team_id');
+            $moved = $deals()->where('sales_id', '!=', $newSales->id)->get();
+            $moved->each(fn (DealTransaction $deal) => $deal->update(['sales_id' => $newSales->id, 'team_id' => $teamId ?? $deal->team_id]));
+            $customer->followUps()->where('status', 'pending')
+                ->where(fn (Builder $q) => $q->whereNull('deal_transaction_id')->orWhereIn('deal_transaction_id', $moved->modelKeys()))
+                ->update(['assigned_to_id' => $newSales->id]);
+            AuditRecorder::record($actor, 'customer.reassigned', $customer, ['sales_id' => $before], ['sales_id' => $newSales->id],
+                ['transaction_public_ids' => $moved->pluck('public_id')->all()]);
+        });
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => "Pelanggan {$customer->name} ditugaskan ke {$newSales->name}.",
+            'message' => "Pelanggan {$customer->name} beserta transaksi terbukanya ditugaskan ke {$newSales->name}.",
         ]);
 
         return back();

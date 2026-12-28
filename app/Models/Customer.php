@@ -188,6 +188,8 @@ class Customer extends Model
     public function assignTo(User $sales, ?User $assignedBy = null, ?string $notes = null): CustomerAssignment
     {
         return DB::transaction(function () use ($sales, $assignedBy, $notes): CustomerAssignment {
+            // Two reassignments at once would otherwise both leave an active row.
+            self::query()->whereKey($this->id)->lockForUpdate()->first();
             $this->assignments()->whereNull('ended_at')->update(['ended_at' => now()]);
 
             return $this->assignments()->create([
