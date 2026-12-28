@@ -133,6 +133,10 @@ async function stageConversion(page) {
         assert((await table.getByRole('row').filter({ hasText: 'Citra' }).innerText()).includes('Data sedikit'), 'few leads are named');
         assert(!(await table.getByRole('row').filter({ hasText: 'Dewi' }).innerText()).includes('Data sedikit'), 'no leads is not few leads');
 
+        const andi = await table.getByRole('row').filter({ hasText: 'Andi' }).innerText();
+        assert(andi.includes('20 dari 32'), `every step shows its counts: ${andi}`);
+        assert((await page.getByRole('button', { name: 'Citra Data sedikit' }).count()) === 1, 'the chart names few leads too');
+
         await name('Budi').click();
         await lineCount(23);
         assert((await name('Budi').getAttribute('aria-pressed')) === 'false', 'toggle reports its state');
@@ -149,6 +153,12 @@ async function stageConversion(page) {
         await tab('Capaian').click();
         await page.getByRole('heading', { name: 'Capaian per tahap' }).waitFor();
         assert(requests.at(-1) === '?from=2026-09&to=2026-12', `a picked period travels: ${requests.at(-1)}`);
+
+        await tab('Konversi').click();
+        await lineCount(24);
+        assert((await name('Budi').getAttribute('aria-pressed')) === 'false', 'hidden Sales survive a tab switch');
+        const back = await strokes();
+        for (const id of Object.keys(before)) assert(before[id] === back[id], `line ${id} changed colour after a tab switch`);
 
         await page.goto(`${origin}${path}?view=conversion`);
         await page.getByRole('button', { name: 'Sembunyikan semua' }).click();
@@ -178,6 +188,7 @@ async function stageConversion(page) {
                     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
                     `${width}/${theme}: page scrolls sideways`,
                 );
+                if (width === 1280) assert(await table.evaluate((n) => n.parentElement.scrollWidth <= n.parentElement.clientWidth), 'every column fits at 1280px');
                 if (width === 375) assert((await name('Andi').boundingBox()).height >= 44, 'name buttons are 44px tall');
             }
         assert(writes === 0, 'no writes');

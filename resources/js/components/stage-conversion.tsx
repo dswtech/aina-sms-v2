@@ -7,7 +7,6 @@ import {
     conversionRows,
     conversionSteps,
     lineStyle,
-    mergeLineOrder,
     percentOf,
 } from '@/lib/stage-conversion';
 import type {
@@ -42,19 +41,23 @@ function LineSample({ style }: { style: React.CSSProperties }) {
 }
 
 /** Conversion of every Sales, from the leads created in the period. */
-export function StageConversion({ report }: { report: ConversionReport }) {
+export function StageConversion({
+    report,
+    order,
+    hidden,
+    onHiddenChange: setHidden,
+}: {
+    report: ConversionReport;
+    /** Sales ids by line style; the page keeps this and `hidden` across tab switches. */
+    order: number[];
+    hidden: number[];
+    onHiddenChange: (hidden: number[]) => void;
+}) {
     const { stages, totals } = report;
     const lead = stages[0];
     const rows = conversionRows(report);
     const charted = rows.filter((row) => row.counts[lead] > 0);
-    const [hidden, setHidden] = useState<number[]>([]);
     const [active, setActive] = useState<number | null>(null);
-    const [known, setKnown] = useState<number[]>([]);
-    const order = mergeLineOrder(
-        known,
-        report.rows.map((row) => row.id).sort((a, b) => a - b),
-    );
-    if (order.length !== known.length) setKnown(order);
     const guide = useRef<HTMLDetailsElement>(null);
 
     const visible = charted.filter((row) => !hidden.includes(row.id));
@@ -196,6 +199,11 @@ export function StageConversion({ report }: { report: ConversionReport }) {
                                             <span className="truncate">
                                                 {row.name}
                                             </span>
+                                            {row.fewLeads && (
+                                                <span className="shrink-0 text-xs text-muted-foreground">
+                                                    Data sedikit
+                                                </span>
+                                            )}
                                         </button>
                                     );
                                 })}
@@ -445,11 +453,19 @@ function ConversionTable({
             fewLeads: false,
         },
     ];
-    const step = (row: TableRow, { stage, percent }: ConversionStep) => (
+    const step = (
+        row: TableRow,
+        { stage, percent, count, base }: ConversionStep,
+    ) => (
         <>
             {percentText(percent)}
+            {percent !== null && (
+                <span className="block text-xs font-normal whitespace-nowrap text-muted-foreground">
+                    {count} dari {base}
+                </span>
+            )}
             {row.weakStage === stage && (
-                <span className="block text-xs font-medium whitespace-nowrap text-destructive">
+                <span className="block text-xs font-medium text-destructive">
                     Di bawah rata-rata
                 </span>
             )}

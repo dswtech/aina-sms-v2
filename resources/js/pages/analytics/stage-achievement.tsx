@@ -9,6 +9,7 @@ import {
 } from '@/components/stage-achievement-table';
 import { StageConversion } from '@/components/stage-conversion';
 import { formatMonthRange, monthRangeError } from '@/lib/month-range';
+import { mergeLineOrder } from '@/lib/stage-conversion';
 import type { ConversionReport } from '@/lib/stage-conversion';
 import { cn } from '@/lib/utils';
 
@@ -30,6 +31,17 @@ export default function StageAchievementPage(props: Props) {
     const tabRefs = useRef<Partial<Record<Props['view'], HTMLButtonElement>>>(
         {},
     );
+    // Kept here, not in the chart, so visiting Capaian does not reset the lines.
+    const [hiddenSales, setHiddenSales] = useState<number[]>([]);
+    const [knownSales, setKnownSales] = useState<number[]>([]);
+    const lineOrder =
+        view === 'conversion'
+            ? mergeLineOrder(
+                  knownSales,
+                  report.rows.map((row) => row.id).sort((a, b) => a - b),
+              )
+            : knownSales;
+    if (lineOrder.length !== knownSales.length) setKnownSales(lineOrder);
     const periodLabel = formatMonthRange(report.from, report.to);
 
     function visit(
@@ -157,7 +169,12 @@ export default function StageAchievementPage(props: Props) {
                         />
                     </FilterPanel>
                     {props.view === 'conversion' ? (
-                        <StageConversion report={props.report} />
+                        <StageConversion
+                            report={props.report}
+                            order={lineOrder}
+                            hidden={hiddenSales}
+                            onHiddenChange={setHiddenSales}
+                        />
                     ) : (
                         <StageAchievementTable data={props.report} />
                     )}
