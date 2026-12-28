@@ -204,3 +204,26 @@ it('keeps a Kredit Lain name when the CSV leaves the leasing id empty', function
 
     expect(DealTransaction::query()->sole()->financing_other_name)->toBe('Zeta Finance');
 });
+
+it('reads CSV files the way Excel saves them', function (string $csv, string $name) {
+    $dealer = Dealer::factory()->create();
+    $admin = User::factory()->admin()->create(['dealer_id' => $dealer->id]);
+    User::factory()->sales()->create(['dealer_id' => $dealer->id, 'username' => 'csv.sales']);
+
+    $this->actingAs($admin)->post('/imports/preview', ['file' => UploadedFile::fake()->createWithContent('excel.csv', $csv)])
+        ->assertOk()->assertInertia(fn (Assert $p) => $p->where('preview.accepted_count', 1)->where('preview.rows.0.data.name', $name));
+})->with([
+    'UTF-8 BOM' => ["\xEF\xBB\xBFname,gender,phone,vehicle_model,source,sales_username\nBudi,L,081234567890,Model,walk_in,csv.sales\n", 'Budi'],
+    'semicolon' => ["\xEF\xBB\xBFname;gender;phone;vehicle_model;source;sales_username\r\n\"Budi; S.E.\";L;081234567890;Model;walk_in;csv.sales\r\n", 'Budi; S.E.'],
+    'Windows-1252' => ["name,gender,phone,vehicle_model,source,sales_username\nRen\xE9,L,081234567890,Model,walk_in,csv.sales\n", 'René'],
+]);
+
+it('rejects a CSV with more than 1000 rows before saving a batch', function (int $rows, bool $accepted) {
+    $admin = User::factory()->admin()->create(['dealer_id' => Dealer::factory()]);
+    $csv = "name,gender,phone,vehicle_model,source,sales_username\n".str_repeat("Budi,L,,Model,walk_in,\n", $rows);
+
+    $response = $this->actingAs($admin)->from('/imports')->post('/imports/preview', ['file' => UploadedFile::fake()->createWithContent('big.csv', $csv)]);
+
+    $accepted ? $response->assertOk() : $response->assertRedirect('/imports')->assertSessionHasErrors('file');
+    $this->assertDatabaseCount('csv_import_batches', $accepted ? 1 : 0);
+})->with([[1000, true], [1001, false]]);

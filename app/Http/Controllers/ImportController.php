@@ -41,6 +41,9 @@ class ImportController extends Controller
         'gender',
     ];
 
+    /** Keeps preview and commit, about 8 queries per row, well inside the server's 60-second limit. */
+    private const MAX_ROWS = 1000;
+
     private const OPTIONAL_HEADERS = ['social_media_account', 'source_channel', 'region_code', 'district_code', 'other_city', 'financing_type', 'leasing_id', 'financing_other_name', 'tenor_months', 'insurance_type', 'birth_date', 'occupation'];
 
     public function index(Request $request): Response
@@ -106,12 +109,21 @@ class ImportController extends Controller
         $file = $validated['file'];
         $storedPath = $file->storeAs('imports', Str::uuid().'_'.$file->getClientOriginalName(), 'local');
 
-        $handle = fopen($file->getRealPath(), 'r');
+        // Excel saves with a BOM, with ';' under Indonesian settings, or in Windows-1252.
+        $contents = Str::chopStart((string) file_get_contents($file->getRealPath()), "\xEF\xBB\xBF");
+        if (! mb_check_encoding($contents, 'UTF-8')) {
+            $contents = mb_convert_encoding($contents, 'UTF-8', 'Windows-1252');
+        }
+        $handle = fopen('php://temp', 'r+');
         if ($handle === false) {
             abort(422, 'File CSV tidak dapat dibaca.');
         }
+        fwrite($handle, $contents);
+        rewind($handle);
 
-        $header = fgetcsv($handle);
+        $headerLine = Str::before($contents, "\n");
+        $separator = substr_count($headerLine, ';') > substr_count($headerLine, ',') ? ';' : ',';
+        $header = fgetcsv($handle, separator: $separator);
         if (! is_array($header)) {
             fclose($handle);
             abort(422, 'Header CSV tidak ditemukan.');
@@ -128,10 +140,14 @@ class ImportController extends Controller
         $rows = [];
         $seenPhones = [];
         $rowNumber = 1;
-        while (($line = fgetcsv($handle)) !== false) {
+        while (($line = fgetcsv($handle, separator: $separator)) !== false) {
             $rowNumber++;
             if (count(array_filter($line, fn ($value): bool => $value !== null && trim((string) $value) !== '')) === 0) {
                 continue;
+            }
+            if (count($rows) === self::MAX_ROWS) {
+                fclose($handle);
+                throw ValidationException::withMessages(['file' => 'File berisi lebih dari '.self::MAX_ROWS.' baris. Bagi menjadi beberapa file lalu unggah satu per satu.']);
             }
 
             $record = [];
