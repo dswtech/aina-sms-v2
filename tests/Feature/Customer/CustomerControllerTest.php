@@ -294,3 +294,7 @@ it('refuses a follow-up on a closed transaction but still allows one without a t
     $this->post(route('customers.follow-ups.store', $customer), $plan)->assertSessionHasNoErrors();
     expect($customer->followUps()->sole()->deal_transaction_id)->toBeNull();
 })->with([PipelineStage::Do, PipelineStage::Lost]);
+
+it('ignores a search that is not text', function () {
+    $this->actingAs(User::factory()->admin()->create(['dealer_id' => Dealer::factory()]))->get('/customers?search[]=x')->assertOk();
+});

@@ -44,7 +44,7 @@ class CustomerController extends Controller
         /** @var User $actor */
         $actor = $request->user();
 
-        $search = $request->input('search');
+        $search = is_string($request->input('search')) ? $request->input('search') : null;
         $tab = $request->input('tab', 'all');
 
         $todayStart = CarbonImmutable::now('Asia/Jakarta')->startOfDay()->utc();
