@@ -368,7 +368,8 @@ class CustomerController extends Controller
         $this->authorize('update', $customer);
         $validated = $request->validate([
             ...Customer::profileRules('customer'),
-            'customer' => ['nullable', 'array:phone,gender,address,birth_date,occupation,area'],
+            'customer' => ['nullable', 'array:phone,social_media_account,gender,address,birth_date,occupation,area'],
+            'customer.social_media_account' => ['nullable', 'string', 'max:255'],
             // Unlike the other fields a phone is never blank. Uniqueness is checked under the dealer lock below.
             'customer.phone' => ['sometimes', 'required', 'string', 'max:32', function (string $attribute, mixed $value, \Closure $fail): void {
                 if (! PhoneNormalizer::isValid((string) $value)) {
@@ -379,8 +380,12 @@ class CustomerController extends Controller
         DB::transaction(function () use ($actor, $customer, $validated): void {
             $locked = Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
             $this->authorize('update', $locked);
-            $before = $locked->only(['phone', 'gender', 'address', 'birth_date', 'occupation', 'region_code', 'district_code', 'other_city']);
+            $before = $locked->only(['phone', 'social_media_account', 'gender', 'address', 'birth_date', 'occupation', 'region_code', 'district_code', 'other_city']);
             $locked->applyProfile($validated['customer'] ?? []);
+            // Not in applyProfile: a new lead for an existing customer must keep the stored account.
+            if (filled($validated['customer']['social_media_account'] ?? null)) {
+                $locked->social_media_account = $validated['customer']['social_media_account'];
+            }
             if (isset($validated['customer']['phone'])) {
                 // The dealer lock is the one lead creation takes, so two writers cannot both claim a number.
                 Dealer::query()->whereKey($locked->dealer_id)->lockForUpdate()->firstOrFail();

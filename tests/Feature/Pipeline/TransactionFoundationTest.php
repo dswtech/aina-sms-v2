@@ -137,6 +137,33 @@ it('accepts Kota Lain without district and clears irrelevant metadata without mo
         ->and($event->area_snapshot['is_pma'])->toBeFalse();
 });
 
+it('changes only the lead source from the detail and requires a digital channel', function () {
+    $deal = foundationDeal($this, ['source' => 'referral', 'notes' => 'Tetap']);
+    $progress = $deal->progress_at->toIso8601String();
+    $this->travel(2)->days();
+    $this->actingAs($this->sales)->get('/transactions')
+        ->assertInertia(fn ($page) => $page->where('sources.1.value', 'digital_ad')->etc());
+    $url = '/transactions/'.$deal->public_id;
+    $this->patch($url, ['source' => 'digital_ad', 'source_channel' => null])->assertSessionHasErrors('source_channel');
+    expect($deal->fresh()->source)->toBe('referral');
+    $this->patch($url, ['source' => 'digital_ad', 'source_channel' => 'tiktok'])->assertSessionHasNoErrors();
+    $deal->refresh();
+    expect($deal->source)->toBe('digital_ad')->and($deal->source_channel)->toBe('tiktok')
+        ->and($deal->notes)->toBe('Tetap')->and($deal->progress_at->toIso8601String())->toBe($progress);
+});
+
+it('changes the estimates from the detail, clears the closing month and rejects a non-integer value', function () {
+    $deal = foundationDeal($this);
+    $url = '/transactions/'.$deal->public_id;
+    $this->actingAs($this->sales)->patch($url, ['estimated_value' => 250_000_000])->assertSessionHasNoErrors();
+    $this->patch($url, ['expected_closing_month' => '2027-01'])->assertSessionHasNoErrors();
+    $this->patch($url, ['estimated_value' => '250 jt'])->assertSessionHasErrors('estimated_value');
+    $deal->refresh();
+    expect($deal->estimated_value)->toBe(250_000_000)->and($deal->expected_closing_month->format('Y-m'))->toBe('2027-01');
+    $this->patch($url, ['expected_closing_month' => null])->assertSessionHasNoErrors();
+    expect($deal->fresh()->expected_closing_month)->toBeNull()->and($deal->fresh()->estimated_value)->toBe(250_000_000);
+});
+
 it('snapshots PMA for a new Purwakarta district and not for Sumedang', function (string $region, bool $pma) {
     $district = DB::table('area_districts')->where('region_code', $region)->orderBy('code')->value('code');
     $deal = foundationDeal($this);

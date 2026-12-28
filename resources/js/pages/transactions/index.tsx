@@ -92,6 +92,7 @@ type FilterQuery = Record<
 
 type Props = {
     vehicleOptions?: VehicleOption[];
+    sources?: { value: string; label: string }[];
     transactions: Paginated<Transaction>;
     filters: {
         search: string;
@@ -152,6 +153,7 @@ export default function TransactionsIndex({
     districts = [],
     leasings = [],
     vehicleOptions = [],
+    sources = [],
 }: Props) {
     const { errors } = usePage().props as { errors?: Record<string, string> };
     const [search, setSearch] = useState(filters.search);
@@ -1101,6 +1103,7 @@ export default function TransactionsIndex({
                     stages={stages}
                     lostReasons={lostReasons}
                     vehicleOptions={vehicleOptions}
+                    sources={sources}
                     assignableSales={assignableSales}
                 />
             </div>

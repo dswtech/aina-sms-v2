@@ -50,6 +50,29 @@ export function areaPatch(chosen: string[]) {
         : null;
 }
 
+/** Only Iklan Digital has a channel; `null` until it is chosen. */
+export function sourcePatch(chosen: string[]) {
+    const [source, channel] = chosen;
+    if (!source || (source === 'digital_ad' && !channel)) return null;
+
+    return {
+        source,
+        source_channel: source === 'digital_ad' ? channel : null,
+    };
+}
+
+/**
+ * Whole rupiah, plain or grouped ("682000000", "Rp 682.000.000"). Anything else ("682 jt", "1,5") is
+ * sent as typed so the server rejects it instead of a wrong amount being stored.
+ */
+export function rupiahValue(text: string): number | string {
+    const amount = text.trim().replace(/^rp\.?\s*/i, '');
+
+    return /^(\d+|\d{1,3}(\.\d{3})+)$/.test(amount)
+        ? Number(amount.replaceAll('.', ''))
+        : text;
+}
+
 /** Credit needs every step: leasing (and its name for Kredit Lain), then tenor, then insurance. */
 export function financingPatch(chosen: string[]) {
     const [type, leasing, ...rest] = chosen;

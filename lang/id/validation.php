@@ -48,5 +48,6 @@ return [
         'password_confirmation' => 'Ulangi password',
         'email' => 'Email',
         'name' => 'Nama',
+        'estimated_value' => 'Estimasi nilai',
     ],
 ];

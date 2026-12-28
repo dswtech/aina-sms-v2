@@ -18,6 +18,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { VehicleOption } from '@/components/transaction-fields';
 import type { ReactNode } from 'react';
+import { formatMonth } from '@/lib/calendar';
 import {
     GENDERS,
     INSURANCES,
@@ -26,9 +27,17 @@ import {
     TENORS,
     ownershipLabel,
 } from '@/lib/customer-profile';
-import { areaPatch, financingPatch } from '@/lib/transaction-detail';
 import {
+    areaPatch,
+    financingPatch,
+    rupiahValue,
+    sourcePatch,
+} from '@/lib/transaction-detail';
+import {
+    CHANNEL_LABELS,
     areaLabel,
+    closingMonthOptions,
+    closingMonthStale,
     financingParts,
     sourceLabel,
 } from '@/lib/transaction-labels';
@@ -42,6 +51,7 @@ type Props = {
     districts: { code: string; region_code: string; name: string }[];
     leasings: { id: number; name: string }[];
     vehicleOptions: VehicleOption[];
+    sources: { value: string; label: string }[];
     canEdit: boolean;
     onSaved: () => void;
     /** Shown beside the Transaksi card when the panel is wide enough (the stage timeline). */
@@ -101,18 +111,13 @@ function Row({
     );
 }
 
-const Value = ({ children }: { children: ReactNode }) => (
-    <div className="flex min-h-11 items-center px-2 [overflow-wrap:anywhere]">
-        {children}
-    </div>
-);
-
 export function DetailProperties({
     detail,
     regions,
     districts,
     leasings,
     vehicleOptions,
+    sources,
     canEdit,
     onSaved,
     aside,
@@ -273,6 +278,31 @@ export function DetailProperties({
         };
     };
 
+    // A past month is outside every forecast, so only this month and the next twelve are offered.
+    const closingOptions = [
+        { value: '', label: 'Belum diisi' },
+        ...closingMonthOptions('', new Date(), 12)
+            .filter((month) => !closingMonthStale(month))
+            .map((month) => ({
+                value: month,
+                label: formatMonth(`${month}-01`),
+            })),
+    ];
+
+    const sourceStep = (chosen: string[]): PickerStep | null => {
+        if (chosen.length === 0)
+            return { title: 'Sumber lead', options: sources };
+        if (chosen.length > 1 || chosen[0] !== 'digital_ad') return null;
+
+        return {
+            title: 'Kanal digital',
+            options: Object.entries(CHANNEL_LABELS).map(([value, label]) => ({
+                value,
+                label,
+            })),
+        };
+    };
+
     const financingStep = (chosen: string[]): PickerStep | null => {
         if (chosen.length === 0)
             return {
@@ -351,9 +381,20 @@ export function DetailProperties({
                         />
                     </Row>
                     <Row icon={AtSign} label="Media sosial">
-                        <Value>
-                            {detail.customer.social_media_account ?? '-'}
-                        </Value>
+                        <PropertyPicker
+                            label="Media sosial"
+                            display={
+                                detail.customer.social_media_account ??
+                                'Belum diisi'
+                            }
+                            disabled={!canEditCustomer}
+                            getStep={textStep('Media sosial')}
+                            onCommit={(chosen) =>
+                                commitCustomer({
+                                    social_media_account: chosen[0]?.trim(),
+                                })
+                            }
+                        />
                     </Row>
                     <Row icon={User} label="Gender">
                         <PropertyPicker
@@ -504,16 +545,54 @@ export function DetailProperties({
                         />
                     </Row>
                     <Row icon={Store} label="Sumber">
-                        <Value>{sourceLabel(detail)}</Value>
+                        <PropertyPicker
+                            label="Sumber"
+                            display={sourceLabel(detail)}
+                            disabled={!canEdit}
+                            getStep={sourceStep}
+                            onCommit={(chosen) => commit(sourcePatch(chosen))}
+                        />
                     </Row>
                     <Row icon={Coins} label="Estimasi nilai">
-                        <Value>
-                            {detail.estimated_value?.toLocaleString('id-ID') ??
-                                '-'}
-                        </Value>
+                        <PropertyPicker
+                            label="Estimasi nilai"
+                            display={
+                                detail.estimated_value?.toLocaleString(
+                                    'id-ID',
+                                ) ?? 'Belum diisi'
+                            }
+                            disabled={!canEdit}
+                            getStep={textStep(
+                                'Estimasi nilai (Rp, contoh 250.000.000)',
+                            )}
+                            onCommit={(chosen) =>
+                                commit({
+                                    estimated_value: rupiahValue(chosen[0]),
+                                })
+                            }
+                        />
                     </Row>
                     <Row icon={CalendarDays} label="Estimasi closing">
-                        <Value>{detail.expected_closing_month ?? '-'}</Value>
+                        <PropertyPicker
+                            label="Estimasi closing"
+                            display={
+                                detail.expected_closing_month
+                                    ? formatMonth(
+                                          `${detail.expected_closing_month}-01`,
+                                      )
+                                    : 'Belum diisi'
+                            }
+                            disabled={!canEdit}
+                            getStep={optionStep(
+                                'Estimasi bulan closing',
+                                closingOptions,
+                            )}
+                            onCommit={(chosen) =>
+                                commit({
+                                    expected_closing_month: chosen[0] || null,
+                                })
+                            }
+                        />
                     </Row>
                     <div className="mt-1 border-t pt-1">
                         <textarea

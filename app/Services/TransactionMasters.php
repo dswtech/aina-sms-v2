@@ -48,6 +48,8 @@ final class TransactionMasters
         'Komersial' => ['Hiace' => [682_000_000, 780_000_000]],
     ];
 
+    private const SOURCES = ['walk_in' => 'Walk-in Showroom', 'digital_ad' => 'Iklan Digital / Medsos', 'referral' => 'Referral Pelanggan', 'exhibition' => 'Pameran / Mall', 'repeat_order' => 'Repeat Order', 'database' => 'Database'];
+
     /** @return list<string> */
     public static function catalogNames(): array
     {
@@ -217,6 +219,7 @@ final class TransactionMasters
             'leasings' => DB::table('leasing_companies')->where('dealer_id', $actor->dealer_id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'stages' => array_map(fn (PipelineStage $stage): array => ['value' => $stage->value, 'label' => $stage->label()], PipelineStage::cases()),
             'lostReasons' => array_map(fn (LostReason $reason): array => ['value' => $reason->value, 'label' => $reason->label()], LostReason::cases()),
+            'sources' => array_map(fn (string $value, string $label): array => compact('value', 'label'), array_keys(self::SOURCES), self::SOURCES),
             'assignableSales' => self::assignableSales($actor),
         ];
     }

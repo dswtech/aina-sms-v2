@@ -310,8 +310,6 @@ class TransactionController extends Controller
         return is_string($value) && $value !== '' && str_contains("=+-@\t\r", $value[0]) ? "'".$value : $value;
     }
 
-    private const SOURCES = ['walk_in' => 'Walk-in Showroom', 'digital_ad' => 'Iklan Digital / Medsos', 'referral' => 'Referral Pelanggan', 'exhibition' => 'Pameran / Mall', 'repeat_order' => 'Repeat Order', 'database' => 'Database'];
-
     /**
      * @param  array<string, string>  $regions
      * @param  array<string, string>  $districts
@@ -486,7 +484,6 @@ class TransactionController extends Controller
 
         return Inertia::render('transactions/create', [
             ...TransactionMasters::formOptions($actor),
-            'sources' => array_map(fn (string $value, string $label): array => compact('value', 'label'), array_keys(self::SOURCES), self::SOURCES),
             'preselected' => $preselected,
             'supervisors' => $teamId === null ? [] : $this->supervisorsByTeam([(int) $teamId])[$teamId] ?? [],
         ]);

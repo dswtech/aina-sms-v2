@@ -69,6 +69,7 @@ export type CustomerItem = {
 
 type Props = {
     vehicleOptions?: VehicleOption[];
+    sources?: { value: string; label: string }[];
     regions?: { code: string; name: string }[];
     districts?: { code: string; region_code: string; name: string }[];
     leasings?: { id: number; name: string }[];
@@ -127,6 +128,7 @@ export default function CustomersIndex({
     counts,
     assignableSales = [],
     vehicleOptions = [],
+    sources = [],
     regions = [],
     districts = [],
     leasings = [],
@@ -932,6 +934,7 @@ export default function CustomersIndex({
                     stages={stages}
                     lostReasons={lostReasons}
                     vehicleOptions={vehicleOptions}
+                    sources={sources}
                     assignableSales={assignableSales}
                 />
             </div>

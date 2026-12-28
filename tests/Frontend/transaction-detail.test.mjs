@@ -10,6 +10,8 @@ import {
     daysInStageLabel,
     financingPatch,
     mergeEarlier,
+    rupiahValue,
+    sourcePatch,
     stageChoice,
     stageDirection,
     stageCutoffLabel,
@@ -42,6 +44,27 @@ test('older pages merge oldest-to-newest without duplicate keys', () => {
         Array.from({ length: 25 }, (_, i) => `k${i + 1}`),
     );
     assert.equal(mergeEarlier(all, page2).length, 25);
+});
+
+test('a digital source needs its channel; other sources clear it', () => {
+    assert.equal(sourcePatch([]), null);
+    assert.equal(sourcePatch(['digital_ad']), null);
+    assert.deepEqual(sourcePatch(['digital_ad', 'tiktok']), {
+        source: 'digital_ad',
+        source_channel: 'tiktok',
+    });
+    assert.deepEqual(sourcePatch(['walk_in']), {
+        source: 'walk_in',
+        source_channel: null,
+    });
+});
+
+test('rupiah accepts whole amounts and leaves anything ambiguous for the server to reject', () => {
+    assert.equal(rupiahValue('682000000'), 682_000_000);
+    assert.equal(rupiahValue(' Rp 682.000.000 '), 682_000_000);
+    assert.equal(rupiahValue('0'), 0);
+    for (const bad of ['682 jt', '1.5', '1,5', '-5', '682.00'])
+        assert.equal(rupiahValue(bad), bad);
 });
 
 test('area is only complete once the district (or the free city) is chosen', () => {
