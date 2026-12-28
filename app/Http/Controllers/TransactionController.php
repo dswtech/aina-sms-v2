@@ -418,6 +418,8 @@ class TransactionController extends Controller
             'do_event_id' => $canCorrectDo ? $transaction->currentDoEvent()?->id : null,
             'do_version' => $canCorrectDo ? DoCorrection::version($transaction) : null,
             'can_delete' => $actor->can('delete', $transaction),
+            'stage_date' => in_array($transaction->current_stage, [PipelineStage::HotProspect, PipelineStage::Spk], true) && $actor->can('update', $transaction)
+                ? $transaction->stageDateLimits() : null,
             'can_comment' => $actor->can('create', [DealComment::class, $transaction]),
             'days_in_stage' => $transaction->current_stage->isClosed() ? null : $this->daysInStage($transaction),
             ...$this->detailFeeds($transaction, $actor),

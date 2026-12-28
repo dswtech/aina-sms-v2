@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
@@ -143,6 +144,49 @@ class DealTransaction extends Model
     public function stageEventId(): int
     {
         return (int) $this->stageHistories()->reorder()->max('id');
+    }
+
+    /** @return array{min: string, max: string, note: string} event dates (Y-m-d, Asia/Jakarta) allowed for the next SPK or DO */
+    public function stageDateLimits(): array
+    {
+        $since = $this->currentStageSince()->startOfDay();
+        $today = CarbonImmutable::now('Asia/Jakarta');
+        $min = $since->max($today->startOfMonth());
+        $label = $min->settings(['locale' => 'id'])->translatedFormat('j M Y');
+
+        return [
+            'min' => $min->toDateString(),
+            'max' => $today->toDateString(),
+            'note' => $min->equalTo($since)
+                ? "Paling awal {$label}, tanggal {$this->current_stage->label()}."
+                : "Paling awal {$label}.",
+        ];
+    }
+
+    private function currentStageSince(): CarbonImmutable
+    {
+        $entered = $this->stageHistories()->where('to_stage', $this->current_stage)->whereNull('reverses_stage_history_id')
+            ->reorder()->latest('id')->first();
+
+        return ($entered->created_at ?? $this->created_at)->toImmutable()->setTimezone('Asia/Jakarta');
+    }
+
+    private function stageEventAt(PipelineStage $toStage, ?string $date): CarbonInterface
+    {
+        if ($date === null || $date === now('Asia/Jakarta')->toDateString()) {
+            return now();
+        }
+
+        $limits = $this->stageDateLimits();
+        if ($date > $limits['max']) {
+            throw ValidationException::withMessages(['stage_date' => "Tanggal {$toStage->label()} tidak boleh setelah hari ini."]);
+        }
+        if ($date < $limits['min']) {
+            throw ValidationException::withMessages(['stage_date' => "Tanggal {$toStage->label()} di luar batas. {$limits['note']}"]);
+        }
+
+        // Noon keeps the Jakarta day in UTC; never earlier than the stage it follows.
+        return CarbonImmutable::parse($date.' 12:00', 'Asia/Jakarta')->max($this->currentStageSince())->utc();
     }
 
     /**
@@ -333,6 +377,7 @@ class DealTransaction extends Model
                 $next = PipelineStage::cases()[$fromStage->openRank() + 1];
                 throw new InvalidArgumentException('Tahap harus berurutan. Tahap berikutnya: '.$next->label().'.');
             }
+            $eventAt = $this->stageEventAt($toStage, $options['stage_date'] ?? null);
             // Profile data arrives with the stage change and is saved with it, or the change is rejected.
             $customer = Customer::query()->whereKey($this->customer_id)->lockForUpdate()->firstOrFail();
             if (! empty($options['customer'])) {
@@ -348,14 +393,14 @@ class DealTransaction extends Model
                 $this->vehicle_ownership = $options['vehicle_ownership'];
             }
             $snapshots = $toStage === PipelineStage::Do ? TransactionSnapshots::capture($this) : [];
-            // One instant for the deal and its history row, so progress_at equals the event time.
+            // $at is the input time; progress_at and the history row share the event time.
             $at = now();
-            $this->progress_at = $at;
+            $this->progress_at = $eventAt;
             $this->current_stage = $toStage;
             $this->last_activity_at = $at;
 
             if ($toStage === PipelineStage::Spk && ! empty($options['booking_fee_confirmed'])) {
-                $this->booking_fee_confirmed_at = $at;
+                $this->booking_fee_confirmed_at = $eventAt;
             }
 
             if ($toStage === PipelineStage::Spk && filled($options['vehicle_model'] ?? null)) {
@@ -394,7 +439,8 @@ class DealTransaction extends Model
                 'to_stage' => $toStage,
                 'actor_id' => $actor->id,
                 'notes' => $notes,
-                'created_at' => $at,
+                'created_at' => $eventAt,
+                'recorded_at' => $at,
                 ...$checklist,
                 ...$snapshots,
             ]);

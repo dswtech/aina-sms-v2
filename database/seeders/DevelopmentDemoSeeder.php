@@ -490,6 +490,9 @@ class DevelopmentDemoSeeder extends Seeder
                 ? $supervisor
                 : $sales;
 
+            $recordedAt = $at->copy()->addDays(2);
+            $enteredLate = $deal->id % 3 === 0 && in_array($toStage, [PipelineStage::Spk, PipelineStage::Do], true) && $recordedAt->lte(now());
+
             StageHistory::create([
                 'deal_transaction_id' => $deal->id,
                 'from_stage' => $previousStage,
@@ -497,6 +500,7 @@ class DevelopmentDemoSeeder extends Seeder
                 'actor_id' => $actor->id,
                 'notes' => $notes[$toStage->value],
                 'created_at' => $at,
+                'recorded_at' => $enteredLate ? $recordedAt : null,
                 'po_confirmed' => $toStage === PipelineStage::Do ? true : null,
                 'dp_confirmed' => $toStage === PipelineStage::Do ? true : null,
                 'unit_confirmed' => $toStage === PipelineStage::Do ? true : null,
