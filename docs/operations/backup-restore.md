@@ -32,19 +32,34 @@ Simpan backup di luar direktori publik dan di lokasi terpisah dari server aplika
 
 `deploy/vps/backup.sh` menyalin dump tiap malam ke luar server lewat `rclone`, membaca salinannya kembali untuk mencocokkan checksum, lalu menghapus salinan yang berumur lebih dari 30 hari. Salinan aktif hanya bila `AINA_BACKUP_REMOTE` diisi di `/etc/default/aina-backup`; tanpa itu skrip memberi peringatan dan backup hanya ada di server. Isinya hanya database, bukan `.env` atau file di `shared/storage`.
 
-**Status:** skrip siap, belum dipasang di server. Pemilik belum memilih tempat penyimpanan (Cloudflare R2, Backblaze B2, atau Google Drive).
+**Status:** skrip siap, belum dipasang di server. Tempat penyimpanan: Google Drive (keputusan pemilik, 28 Desember 2026).
 
-Pemasangan oleh operator, sebagai root:
+### A. Izin Google (pemilik, di browser)
 
-1. Pasang `rclone` dari repo Ubuntu.
-2. Jalankan `rclone config` dan buat dua remote: satu untuk penyedia yang dipilih, dengan kunci yang hanya berlaku untuk satu bucket atau folder, dan satu bertipe `crypt` bernama `aina-offsite` di atasnya. Dump berisi data pelanggan, jadi jangan menyalin tanpa `crypt`.
-3. Simpan password dan salt `crypt` serta `APP_KEY` di pengelola password, bukan hanya di server. Tanpa password `crypt`, salinan tidak dapat dibuka.
-4. Isi `/etc/default/aina-backup` dengan `AINA_BACKUP_REMOTE=aina-offsite:` (titik dua di akhir wajib).
-5. Salin `deploy/vps/backup.sh` ke `/usr/local/sbin/aina-backup`; deploy tidak memperbarui file ini.
-6. Jalankan `aina-backup` sekali. Exit code harus 0, dan `rclone ls aina-offsite:` menampilkan file `.dump` serta `.sha256`.
-7. Dari komputer lain, ambil satu salinan dan pulihkan ke database kosong sesuai bagian berikut.
+Pakai akun Google milik dealer, bukan akun pribadi karyawan, dengan verifikasi dua langkah aktif.
 
-Bila tersedia, aktifkan versioning atau object lock di penyedia, karena kunci di server juga dapat menghapus salinan. Kegagalan hanya terlihat dari exit code dan output cron, jadi periksa salinan terbaru secara berkala.
+1. Di [Google Cloud Console](https://console.cloud.google.com/), buat project (misalnya `aina-backup`) dan aktifkan **Google Drive API**. Client ID bawaan rclone dihentikan pada 2026, jadi client sendiri wajib.
+2. Isi OAuth consent screen. Pilih **Internal** bila akun memakai Google Workspace, selain itu **External**.
+3. Di Data Access, tambahkan hanya scope `https://www.googleapis.com/auth/drive.file`. Dengan scope ini server hanya dapat membuka file yang dibuatnya sendiri, bukan isi Drive lain.
+4. Untuk External, buka Audience dan tekan **Publish app**. Dalam mode Testing izin kedaluwarsa setelah satu minggu dan backup berhenti.
+5. Buat OAuth client bertipe **Desktop app**. Simpan client ID dan secret di pengelola password.
+
+### B. Pemasangan di server (operator, sebagai root)
+
+1. Pasang `rclone` di server dan di satu komputer yang punya browser.
+2. Di server, jalankan `rclone config` dan buat remote `aina-gdrive` bertipe `drive`: isi client ID dan secret dari bagian A, pilih scope `drive.file`, dan jawab `n` pada pertanyaan web browser. Jalankan perintah `rclone authorize` yang ditampilkan di komputer yang punya browser, setujui dengan akun dealer, lalu tempel hasilnya di server.
+3. Masih di `rclone config`, buat remote `aina-offsite` bertipe `crypt` dengan tujuan `aina-gdrive:aina-backup`. Dump berisi data pelanggan, jadi jangan menyalin langsung ke `aina-gdrive:`.
+4. Simpan password dan salt `crypt` serta `APP_KEY` di pengelola password, bukan hanya di server. Tanpa password `crypt`, salinan tidak dapat dibuka.
+5. Isi `/etc/default/aina-backup` dengan `AINA_BACKUP_REMOTE=aina-offsite:` (titik dua di akhir wajib).
+6. Salin `deploy/vps/backup.sh` ke `/usr/local/sbin/aina-backup`; deploy tidak memperbarui file ini.
+7. Jalankan `aina-backup` sekali. Exit code harus 0, dan `rclone ls aina-offsite:` menampilkan file `.dump` serta `.sha256`.
+8. Dari komputer lain, ambil satu salinan dan pulihkan ke database kosong sesuai bagian berikut.
+
+### Catatan
+
+- Salinan yang dihapus setelah 30 hari masuk Sampah Google Drive dulu, dan Google menghapusnya permanen setelah 30 hari berikutnya. Isi Sampah tetap memakai kuota.
+- Jangan mencabut izin aplikasi atau menghapus client: dengan scope `drive.file`, client baru tidak dapat melihat salinan lama. Bila terlanjur, unduh file terenkripsi lewat browser dan buka dengan remote `crypt` yang memakai password dan salt yang sama.
+- Kegagalan hanya terlihat dari exit code dan output cron, jadi periksa salinan terbaru secara berkala.
 
 ## Restore ke target terpisah
 

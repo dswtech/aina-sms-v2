@@ -18,7 +18,7 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 - Dua penugasan ulang bersamaan kini menyisakan satu PIC aktif, dibuktikan di PostgreSQL 16 lewat `tests/Performance/PostgresReassignRaceTest.php`. Estimasi closing kini tercatat di audit.
 - `laravel/chisel`, `laravel/sail`, dan lima file frontend yang tidak dipakai dihapus. Checkout lain perlu `composer install` setelah menarik perubahan ini.
 - Pembaruan keamanan paket dikerjakan di branch `fix/composer-security-updates` (belum dirilis): Composer (antara lain Laravel 13.49, Fortify 1.45, Symfony 8.2) dan frontend (vite-plus 1.5.1, Inertia 3.12, es-toolkit, shadcn). `composer audit` dan `pnpm audit` bersih pada 28 Desember 2026.
-- `deploy/vps/backup.sh` dapat menyalin backup terenkripsi ke luar server lewat `rclone`, tetapi **belum aktif di production**: pemilik belum memilih tempat dan skrip di server belum diganti ([panduan](../operations/backup-restore.md)).
+- `deploy/vps/backup.sh` dapat menyalin backup terenkripsi ke luar server lewat `rclone`, tetapi **belum aktif di production**: pemilik memilih Google Drive (28 Desember 2026), tetapi izin Google belum dibuat dan skrip di server belum diganti ([panduan](../operations/backup-restore.md)).
 
 ## Pembaruan 28 Desember 2026: tanggal kejadian SPK/DO dan Koreksi DO oleh Supervisor
 
