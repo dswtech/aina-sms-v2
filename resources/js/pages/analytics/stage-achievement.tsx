@@ -1,21 +1,90 @@
-import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { FilterPanel } from '@/components/filter-panel';
 import { MonthRangeFields } from '@/components/month-range-fields';
 import {
     StageAchievementTable,
     type StageAchievementData,
 } from '@/components/stage-achievement-table';
+import { StageConversion } from '@/components/stage-conversion';
 import { formatMonthRange, monthRangeError } from '@/lib/month-range';
+import type { ConversionReport } from '@/lib/stage-conversion';
+import { cn } from '@/lib/utils';
 
-export default function StageAchievementPage({
-    report,
-}: {
-    report: StageAchievementData & { from: string; to: string };
-}) {
+type Period = { from: string; to: string };
+type Props =
+    | { view: 'achievement'; report: StageAchievementData & Period }
+    | { view: 'conversion'; report: ConversionReport & Period };
+
+const tabs = [
+    { view: 'achievement', label: 'Capaian' },
+    { view: 'conversion', label: 'Konversi' },
+] as const;
+
+export default function StageAchievementPage(props: Props) {
+    const { view, report } = props;
+    const { url } = usePage();
     const [from, setFrom] = useState(report.from);
     const [to, setTo] = useState(report.to);
+    const tabRefs = useRef<Partial<Record<Props['view'], HTMLButtonElement>>>(
+        {},
+    );
     const periodLabel = formatMonthRange(report.from, report.to);
+
+    function visit(
+        next: Props['view'],
+        period: Partial<Period>,
+        syncFields = false,
+    ) {
+        router.get(
+            '/analytics/stage-achievement',
+            {
+                ...(next === 'conversion' && { view: next }),
+                ...period,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onSuccess: (page) => {
+                    if (!syncFields) return;
+                    const loaded = page.props.report as Period;
+                    setFrom(loaded.from);
+                    setTo(loaded.to);
+                },
+            },
+        );
+    }
+
+    function selectTab(next: Props['view']) {
+        if (next === view) return;
+        // Only a period the user picked is in the URL; without one each tab opens on its own default.
+        const query = new URLSearchParams(url.split('?')[1]);
+        const picked = Object.fromEntries(
+            ['from', 'to'].flatMap((key) =>
+                query.has(key) ? [[key, query.get(key)!]] : [],
+            ),
+        );
+        visit(next, picked, true);
+    }
+
+    function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))
+            return;
+        event.preventDefault();
+        const next =
+            event.key === 'Home'
+                ? 'achievement'
+                : event.key === 'End'
+                  ? 'conversion'
+                  : view === 'achievement'
+                    ? 'conversion'
+                    : 'achievement';
+        selectTab(next);
+        tabRefs.current[next]?.focus();
+    }
+
     return (
         <>
             <Head title="Capaian Sales" />
@@ -25,15 +94,55 @@ export default function StageAchievementPage({
                         Capaian Sales
                     </h1>
                     <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                        Jumlah transaksi per tahap yang dicapai setiap Sales,
-                        berdasarkan tanggal tahap sah.
+                        {view === 'conversion'
+                            ? 'Persentase lead setiap Sales yang sampai ke tiap tahap.'
+                            : 'Jumlah transaksi per tahap yang dicapai setiap Sales, berdasarkan tanggal tahap sah.'}
                     </p>
                 </header>
-                <div className="space-y-6">
+                <div
+                    role="tablist"
+                    aria-label="Bagian Capaian Sales"
+                    className="mb-6 flex gap-1 border-b"
+                >
+                    {tabs.map((tab) => (
+                        <button
+                            key={tab.view}
+                            ref={(node) => {
+                                if (node) tabRefs.current[tab.view] = node;
+                            }}
+                            type="button"
+                            role="tab"
+                            id={`tab-${tab.view}`}
+                            aria-selected={view === tab.view}
+                            aria-controls="stage-achievement-panel"
+                            tabIndex={view === tab.view ? 0 : -1}
+                            onClick={() => selectTab(tab.view)}
+                            onKeyDown={onTabKeyDown}
+                            className={cn(
+                                '-mb-px flex min-h-11 items-center border-b-2 px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                view === tab.view
+                                    ? 'border-primary text-primary'
+                                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                            )}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+                <div
+                    id="stage-achievement-panel"
+                    role="tabpanel"
+                    aria-labelledby={`tab-${view}`}
+                    className="space-y-6"
+                >
                     <FilterPanel
                         iconOnly
                         title="Filter Capaian Sales"
-                        summary={periodLabel}
+                        summary={
+                            view === 'conversion'
+                                ? `Lead dibuat: ${periodLabel}`
+                                : periodLabel
+                        }
                     >
                         <MonthRangeFields
                             id="stage-achievement-period"
@@ -43,19 +152,15 @@ export default function StageAchievementPage({
                                 setFrom(start);
                                 setTo(end);
                                 if (!monthRangeError(start, end))
-                                    router.get(
-                                        '/analytics/stage-achievement',
-                                        { from: start, to: end },
-                                        {
-                                            preserveState: true,
-                                            preserveScroll: true,
-                                            replace: true,
-                                        },
-                                    );
+                                    visit(view, { from: start, to: end });
                             }}
                         />
                     </FilterPanel>
-                    <StageAchievementTable data={report} />
+                    {props.view === 'conversion' ? (
+                        <StageConversion report={props.report} />
+                    ) : (
+                        <StageAchievementTable data={props.report} />
+                    )}
                 </div>
             </div>
         </>

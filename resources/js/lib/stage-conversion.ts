@@ -60,11 +60,7 @@ export function conversionRows({
             let widest = 0;
             steps.forEach((step, index) => {
                 const gap = (average[index].percent ?? 0) - (step.percent ?? 0);
-                if (
-                    step.base >= MIN_DEALS &&
-                    gap >= WEAK_GAP &&
-                    gap > widest
-                ) {
+                if (step.base >= MIN_DEALS && gap >= WEAK_GAP && gap > widest) {
                     widest = gap;
                     weakStage = step.stage;
                 }

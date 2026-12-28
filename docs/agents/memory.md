@@ -3,11 +3,18 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.99 |
+| Versi | v1.100 |
 | Diperbarui | 28 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 28 Desember 2026: tab Konversi di Capaian Sales
+
+- Branch `feat/sales-conversion` dari `1332821`, belum merged dan belum dirilis, tanpa migration: [desain](../superpowers/specs/2026-12-28-konversi-sales-design.md), [rencana](../superpowers/plans/2026-12-28-konversi-sales.md), DSH-02 dan ANL-05 [PRD](PRD.md).
+- `StageAchievements::conversionBySales` memakai kohort lead dan tahap tertinggi yang pernah dicapai, jadi tahap yang dulu diloncati ikut terhitung di sini walaupun tidak di tab Capaian. Transaksi terhitung pada pemiliknya sekarang, termasuk yang dipindah lewat Ganti PIC.
+- Bukti: Pest 937 lulus (3 dilewati, SQLite), 106 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih; 30 skrip browser lulus dalam tiga kelompok terisolasi. PostgreSQL dan data production belum dicoba.
+- Sisa untuk PR rilis: entri `config/releases.php` (`notify` true) dan nomor versi manual. Batas 10 poin dan 5 lead belum dibandingkan dengan data asli.
 
 ## Pembaruan 28 Desember 2026: perbaikan temuan audit
 
