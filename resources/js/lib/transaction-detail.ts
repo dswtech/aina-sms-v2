@@ -13,6 +13,12 @@ export const daysInStageLabel = (days: number | null) =>
           ? 'Baru pindah tahap hari ini'
           : `${days} hari di tahap ini`;
 
+export const eventDate = (value: string) =>
+    new Intl.DateTimeFormat('id-ID', {
+        dateStyle: 'medium',
+        timeZone: 'Asia/Jakarta',
+    }).format(new Date(value));
+
 /** `page` is newest first; the result reads oldest to newest and never repeats a key. */
 export function mergeEarlier<T extends { key: string }>(
     shown: T[],

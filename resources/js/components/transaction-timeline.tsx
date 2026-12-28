@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { eventDate } from '@/lib/transaction-detail';
 import { cn } from '@/lib/utils';
 import type {
     HistoryPage,
@@ -15,6 +16,11 @@ export function historyDate(value: string | null) {
           }).format(new Date(value))
         : 'Waktu belum tercatat';
 }
+/** A late entry has a day but no real time of day, so it shows both days instead. */
+export const lateEntryLabel = ({ occurred_at, recorded_at }: TimelineEvent) =>
+    recorded_at
+        ? `${eventDate(occurred_at)} · Diinput ${eventDate(recorded_at)}`
+        : null;
 export function HistoryPagination({
     page,
     label,
@@ -83,7 +89,7 @@ export function TimelineEntry({
                     dateTime={event.occurred_at}
                     className="text-xs text-muted-foreground"
                 >
-                    {historyDate(event.occurred_at)}
+                    {lateEntryLabel(event) ?? historyDate(event.occurred_at)}
                 </time>
             </div>
             {event.comment?.parent_id != null && (

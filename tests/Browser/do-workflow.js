@@ -35,6 +35,8 @@ async function doWorkflow(page) {
             .click();
         const stage = page.getByLabel('Tahap baru');
         await stage.selectOption('do');
+        await page.locator('#stage-date').waitFor();
+        await page.getByText(/^Paling awal /).waitFor();
         if (await stage.locator('option[value="delivery"]').count())
             throw new Error('Delivery is exposed as an ordinary stage change');
         const save = page.getByRole('button', { name: 'Simpan tahap', exact: true });
@@ -147,8 +149,11 @@ async function doWorkflow(page) {
 
     await login('g11.spv');
     const supervisorView = await openDetail();
-    if (await supervisorView.getByRole('button', { name: 'Koreksi DO' }).count())
-        throw new Error('A Supervisor is offered the DO correction');
+    await supervisorView
+        .getByRole('button', { name: 'Koreksi DO', exact: true })
+        .waitFor();
+    if (await supervisorView.getByRole('button', { name: 'Batalkan DO' }).count())
+        throw new Error('A Supervisor is offered the DO cancellation');
     await login('g11.admin');
 
     // Deleting a duplicate, whatever its stage: SPK by Admin on a phone, DO by the Supervisor on desktop.

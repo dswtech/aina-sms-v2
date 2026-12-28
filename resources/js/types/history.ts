@@ -32,6 +32,8 @@ export type TimelineEvent = {
     key: string;
     kind: 'stage' | 'activity' | 'comment' | 'correction';
     occurred_at: string;
+    /** Filled only when a stage was entered on a later day than it happened. */
+    recorded_at?: string | null;
     actor_name: string | null;
     body: string | null;
     label: string;
@@ -138,6 +140,7 @@ export type TransactionDetailData = {
     can_delete: boolean;
     do_event_id: number | null;
     do_version: string | null;
+    stage_date: { min: string; max: string; note: string } | null;
     stage_event_id: number | null;
     can_comment: boolean;
     days_in_stage: number | null;
