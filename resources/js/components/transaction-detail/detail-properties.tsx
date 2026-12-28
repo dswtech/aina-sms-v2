@@ -18,6 +18,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { VehicleOption } from '@/components/transaction-fields';
 import type { ReactNode } from 'react';
+import { formatMonth } from '@/lib/calendar';
 import {
     GENDERS,
     INSURANCES,
@@ -29,11 +30,14 @@ import {
 import {
     areaPatch,
     financingPatch,
+    rupiahValue,
     sourcePatch,
 } from '@/lib/transaction-detail';
 import {
     CHANNEL_LABELS,
     areaLabel,
+    closingMonthOptions,
+    closingMonthStale,
     financingParts,
     sourceLabel,
 } from '@/lib/transaction-labels';
@@ -106,12 +110,6 @@ function Row({
         </div>
     );
 }
-
-const Value = ({ children }: { children: ReactNode }) => (
-    <div className="flex min-h-11 items-center px-2 [overflow-wrap:anywhere]">
-        {children}
-    </div>
-);
 
 export function DetailProperties({
     detail,
@@ -279,6 +277,17 @@ export function DetailProperties({
                 .map((d) => ({ value: d.code, label: d.name })),
         };
     };
+
+    // A past month is outside every forecast, so only this month and the next twelve are offered.
+    const closingOptions = [
+        { value: '', label: 'Belum diisi' },
+        ...closingMonthOptions('', new Date(), 12)
+            .filter((month) => !closingMonthStale(month))
+            .map((month) => ({
+                value: month,
+                label: formatMonth(`${month}-01`),
+            })),
+    ];
 
     const sourceStep = (chosen: string[]): PickerStep | null => {
         if (chosen.length === 0)
@@ -545,13 +554,45 @@ export function DetailProperties({
                         />
                     </Row>
                     <Row icon={Coins} label="Estimasi nilai">
-                        <Value>
-                            {detail.estimated_value?.toLocaleString('id-ID') ??
-                                '-'}
-                        </Value>
+                        <PropertyPicker
+                            label="Estimasi nilai"
+                            display={
+                                detail.estimated_value?.toLocaleString(
+                                    'id-ID',
+                                ) ?? 'Belum diisi'
+                            }
+                            disabled={!canEdit}
+                            getStep={textStep(
+                                'Estimasi nilai (Rp, contoh 250.000.000)',
+                            )}
+                            onCommit={(chosen) =>
+                                commit({
+                                    estimated_value: rupiahValue(chosen[0]),
+                                })
+                            }
+                        />
                     </Row>
                     <Row icon={CalendarDays} label="Estimasi closing">
-                        <Value>{detail.expected_closing_month ?? '-'}</Value>
+                        <PropertyPicker
+                            label="Estimasi closing"
+                            display={
+                                detail.expected_closing_month
+                                    ? formatMonth(
+                                          `${detail.expected_closing_month}-01`,
+                                      )
+                                    : 'Belum diisi'
+                            }
+                            disabled={!canEdit}
+                            getStep={optionStep(
+                                'Estimasi bulan closing',
+                                closingOptions,
+                            )}
+                            onCommit={(chosen) =>
+                                commit({
+                                    expected_closing_month: chosen[0] || null,
+                                })
+                            }
+                        />
                     </Row>
                     <div className="mt-1 border-t pt-1">
                         <textarea

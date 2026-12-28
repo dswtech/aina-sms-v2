@@ -10,6 +10,7 @@ import {
     daysInStageLabel,
     financingPatch,
     mergeEarlier,
+    rupiahValue,
     sourcePatch,
     stageChoice,
     stageDirection,
@@ -56,6 +57,14 @@ test('a digital source needs its channel; other sources clear it', () => {
         source: 'walk_in',
         source_channel: null,
     });
+});
+
+test('rupiah accepts whole amounts and leaves anything ambiguous for the server to reject', () => {
+    assert.equal(rupiahValue('682000000'), 682_000_000);
+    assert.equal(rupiahValue(' Rp 682.000.000 '), 682_000_000);
+    assert.equal(rupiahValue('0'), 0);
+    for (const bad of ['682 jt', '1.5', '1,5', '-5', '682.00'])
+        assert.equal(rupiahValue(bad), bad);
 });
 
 test('area is only complete once the district (or the free city) is chosen', () => {

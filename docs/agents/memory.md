@@ -9,13 +9,13 @@
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
 
-## Pembaruan 28 Desember 2026 — Sumber dan Media sosial dapat diedit
+## Pembaruan 28 Desember 2026 — Sumber, Media sosial, dan estimasi dapat diedit
 
-- Branch `feat/editable-lead-source`, belum dirilis, tanpa migration. Di detail transaksi, Sumber (dengan kanal untuk Iklan Digital) dan Media sosial pelanggan dapat diubah di tempat.
+- Branch `feat/editable-lead-source`, belum dirilis, tanpa migration. Di detail transaksi, Sumber (dengan kanal untuk Iklan Digital), Media sosial pelanggan, Estimasi nilai, dan Estimasi closing (bulan ini sampai 12 bulan ke depan, boleh dikosongkan) dapat diubah di tempat.
 - Daftar sumber pindah ke `TransactionMasters::formOptions` agar form baru dan detail memakai pilihan yang sama. Media sosial disimpan lewat `customers/{customer}/profile`, tidak dapat dikosongkan, dan tercatat di audit `customer.profile_updated`.
 - Mengganti sumber mengubah angka Analisis Sumber periode lama, karena laporan membaca sumber saat ini.
-- Bukti: Pest 894 lulus (3 dilewati), 98 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih; sembilan skrip browser terkait lulus.
-- Estimasi nilai dan Estimasi closing di panel yang sama masih hanya-baca, padahal manual Sales bagian detail transaksi menyebut nilainya dapat diklik.
+- Bukti: Pest 895 lulus (3 dilewati), 100 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih; sembilan skrip browser terkait lulus.
+- Estimasi nilai hanya menerima rupiah utuh (`rupiahValue`); isian seperti "250 jt" ditolak server supaya nilai salah tidak tersimpan.
 
 ## Pembaruan 27 Desember 2026 — tahap berurutan dan rilis v1.22.0
 

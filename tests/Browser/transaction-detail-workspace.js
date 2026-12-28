@@ -48,6 +48,22 @@ async function transactionDetailWorkspace(page) {
     await dialog.getByRole('button', { name: 'Sumber: walk_in', exact: true }).waitFor();
     checked.push('source editable');
 
+    // Both estimates are editable; an ambiguous amount is refused instead of being stored wrong.
+    await dialog.getByRole('button', { name: /^Estimasi nilai:/ }).click();
+    await page.getByLabel(/^Estimasi nilai \(Rp/).fill('250 jt');
+    await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+    await dialog.getByRole('alert').waitFor();
+    await dialog.getByRole('button', { name: /^Estimasi nilai:/ }).click();
+    await page.getByLabel(/^Estimasi nilai \(Rp/).fill('250.000.000');
+    await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Estimasi nilai: 250.000.000', exact: true }).waitFor();
+    await dialog.getByRole('button', { name: /^Estimasi closing:/ }).click();
+    const month = page.getByRole('listbox', { name: 'Estimasi bulan closing' }).getByRole('option').nth(2);
+    const monthName = (await month.textContent()).trim();
+    await month.click();
+    await dialog.getByRole('button', { name: `Estimasi closing: ${monthName}`, exact: true }).waitFor();
+    checked.push('estimates editable');
+
     // Birth date uses the shadcn date picker with month/year dropdowns; the phone is editable and stored normalized.
     await dialog.getByRole('button', { name: /^Tanggal lahir:/ }).click();
     const picker = page.getByLabel('Tanggal lahir', { exact: true });

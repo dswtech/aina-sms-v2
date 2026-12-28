@@ -18,6 +18,12 @@ test('closingMonthOptions returns 3 past months, current month, and 6 future mon
     ]);
 });
 
+test('closingMonthOptions can look further ahead', () => {
+    const months = closingMonthOptions('', new Date('2026-12-28T05:00:00Z'), 12);
+    assert.equal(months.length, 16);
+    assert.equal(months.at(-1), '2027-12');
+});
+
 test('closingMonthOptions crosses year boundary cleanly and respects Jakarta midnight', () => {
     // 2026-01-31 18:00 UTC is already 2026-02-01 01:00 WIB
     const febJakarta = new Date('2026-01-31T18:00:00Z');

@@ -152,6 +152,18 @@ it('changes only the lead source from the detail and requires a digital channel'
         ->and($deal->notes)->toBe('Tetap')->and($deal->progress_at->toIso8601String())->toBe($progress);
 });
 
+it('changes the estimates from the detail, clears the closing month and rejects a non-integer value', function () {
+    $deal = foundationDeal($this);
+    $url = '/transactions/'.$deal->public_id;
+    $this->actingAs($this->sales)->patch($url, ['estimated_value' => 250_000_000])->assertSessionHasNoErrors();
+    $this->patch($url, ['expected_closing_month' => '2027-01'])->assertSessionHasNoErrors();
+    $this->patch($url, ['estimated_value' => '250 jt'])->assertSessionHasErrors('estimated_value');
+    $deal->refresh();
+    expect($deal->estimated_value)->toBe(250_000_000)->and($deal->expected_closing_month->format('Y-m'))->toBe('2027-01');
+    $this->patch($url, ['expected_closing_month' => null])->assertSessionHasNoErrors();
+    expect($deal->fresh()->expected_closing_month)->toBeNull()->and($deal->fresh()->estimated_value)->toBe(250_000_000);
+});
+
 it('snapshots PMA for a new Purwakarta district and not for Sumedang', function (string $region, bool $pma) {
     $district = DB::table('area_districts')->where('region_code', $region)->orderBy('code')->value('code');
     $deal = foundationDeal($this);
