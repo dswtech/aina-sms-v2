@@ -3,7 +3,7 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.101 |
+| Versi | v1.102 |
 | Diperbarui | 28 Desember 2026 |
 | Status | Aktif |
 
@@ -11,25 +11,25 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 
 ## Pembaruan 28 Desember 2026: tab Konversi di Capaian Sales
 
-- Merged lewat PR #244 (`6d4b9d3`), tanpa migration. Manual 1.11.0 ditulis untuk aplikasi v1.25.0: [desain](../superpowers/specs/2026-12-28-konversi-sales-design.md), [rencana](../superpowers/plans/2026-12-28-konversi-sales.md), DSH-02 dan ANL-05 [PRD](PRD.md).
+- Dirilis sebagai v1.25.0 (PR #244 dan #245, commit `1ea63da`) dan terpasang di production pada 28 Desember 2026, tanpa migration. Manual 1.11.0: [desain](../superpowers/specs/2026-12-28-konversi-sales-design.md), [rencana](../superpowers/plans/2026-12-28-konversi-sales.md), DSH-02 dan ANL-05 [PRD](PRD.md).
 - `StageAchievements::conversionBySales` memakai kohort lead dan tahap tertinggi yang pernah dicapai, jadi tahap yang dulu diloncati ikut terhitung di sini walaupun tidak di tab Capaian. Transaksi terhitung pada pemiliknya sekarang, termasuk yang dipindah lewat Ganti PIC.
-- Bukti: Pest 937 lulus (3 dilewati, SQLite), 106 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih; 30 skrip browser lulus dalam tiga kelompok terisolasi. Dicoba di aina.test (PostgreSQL 16, data lokal): perhitungan di bawah 30 ms dan pemilik menyetujui tampilannya. Data production belum dicoba.
-- Batas 10 poin dan 5 lead belum dibandingkan dengan data asli.
+- Bukti: Pest 937 lulus (3 dilewati, SQLite), 106 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih; 30 skrip browser lulus dalam tiga kelompok terisolasi. Dicoba di aina.test (PostgreSQL 16, data lokal): perhitungan di bawah 30 ms dan pemilik menyetujui tampilannya. Setelah rilis, perhitungan di production (15 Sales, Oktober–Desember 2026) selesai di bawah 40 ms; tampilannya setelah login belum diperiksa agent.
+- Batas 10 poin dan 5 lead belum dinilai pemilik terhadap data asli. Di production setiap Sales punya 11–35 lead pada periode itu, jadi tanda "Data sedikit" belum muncul pada periode 3 bulan.
 
 ## Pembaruan 28 Desember 2026: perbaikan temuan audit
 
-- Merged lewat PR #241 (`45b94d6`), belum dirilis. Tanpa migration.
+- Merged lewat PR #241 (`45b94d6`), dirilis di v1.24.0. Tanpa migration.
 - Akun: ganti email langsung mengirim verifikasi; ganti atau reset password mengeluarkan perangkat lain. Bergantung pada `SESSION_DRIVER=database`; production sudah memakai `database` (diperiksa 28 Desember 2026).
 - Impor: CSV dari Excel (BOM, `;`, Windows-1252) terbaca dan dibatasi 1.000 baris (IMP-01 [PRD](PRD.md)).
 - Ganti PIC memindahkan transaksi terbuka dan follow-up tertunda (CRM-13). Karena laporan Pencapaian Tahap memakai pemilik transaksi sekarang, kejadian lama pada transaksi terbuka yang dipindah ikut terhitung untuk Sales baru. Transaksi yang tertinggal pada PIC lama sebelum perbaikan ini tidak diubah.
 - Dua penugasan ulang bersamaan kini menyisakan satu PIC aktif, dibuktikan di PostgreSQL 16 lewat `tests/Performance/PostgresReassignRaceTest.php`. Estimasi closing kini tercatat di audit.
 - `laravel/chisel`, `laravel/sail`, dan lima file frontend yang tidak dipakai dihapus. Checkout lain perlu `composer install` setelah menarik perubahan ini.
-- Pembaruan keamanan paket dikerjakan di branch `fix/composer-security-updates` (belum dirilis): Composer (antara lain Laravel 13.49, Fortify 1.45, Symfony 8.2) dan frontend (vite-plus 1.5.1, Inertia 3.12, es-toolkit, shadcn). `composer audit` dan `pnpm audit` bersih pada 28 Desember 2026.
+- Pembaruan keamanan paket merged lewat PR #242 dan dirilis di v1.24.0: Composer (antara lain Laravel 13.49, Fortify 1.45, Symfony 8.2) dan frontend (vite-plus 1.5.1, Inertia 3.12, es-toolkit, shadcn). `composer audit` dan `pnpm audit` bersih pada 28 Desember 2026.
 - `deploy/vps/backup.sh` dapat menyalin backup terenkripsi ke luar server lewat `rclone`, tetapi **belum aktif di production**: pemilik memilih Google Drive (28 Desember 2026), tetapi izin Google belum dibuat dan skrip di server belum diganti ([panduan](../operations/backup-restore.md)).
 
 ## Pembaruan 28 Desember 2026: tanggal kejadian SPK/DO dan Koreksi DO oleh Supervisor
 
-- Merged lewat PR #240 (`aa6e2cb`), belum dirilis: [ADR-014](adr/ADR-014-stage-event-date.md), [desain](../superpowers/specs/2026-12-28-tanggal-kejadian-spk-do-design.md), [rencana](../superpowers/plans/2026-12-28-tanggal-kejadian-spk-do.md), aturan di PIP-01 dan PIP-07 [PRD](PRD.md). Manual 1.10.0 ditulis untuk aplikasi v1.24.0.
+- Merged lewat PR #240 (`aa6e2cb`), dirilis di v1.24.0 dengan migration `recorded_at` yang sudah dijalankan di production: [ADR-014](adr/ADR-014-stage-event-date.md), [desain](../superpowers/specs/2026-12-28-tanggal-kejadian-spk-do-design.md), [rencana](../superpowers/plans/2026-12-28-tanggal-kejadian-spk-do.md), aturan di PIP-01 dan PIP-07 [PRD](PRD.md). Manual 1.10.0 ditulis untuk aplikasi v1.24.0.
 - **Rilis ini membawa migration** `2026_12_28_100000_add_recorded_at_to_stage_histories_table` (kolom nullable `stage_histories.recorded_at`). Jalankan **sebelum** GitHub Release dipublikasikan: publikasi langsung men-deploy dan `deploy.sh` tidak menjalankan migration, sedangkan setiap perubahan tahap di kode baru menulis `recorded_at`. Urutannya: backup; salin file migration itu saja ke folder sementara di VPS (rilis lama belum memuatnya); dari `current`, jalankan `sudo -u www-data php artisan migrate --realpath --path=<file itu>`, dulu dengan `--pretend --force` (hanya mencetak SQL), lalu dengan `--force`; pastikan kolomnya ada; baru publikasikan release. Kolomnya aditif dan diabaikan kode lama; pertahankan saat rollback kode. Sesudah rollback kode, membatalkan DO bertanggal mundur membiarkan coaching tetap tertutup karena kode lama mencocokkan `created_at`; komentar baru membukanya lagi.
 - Bukti: Pest 916 lulus (3 dilewati), 101 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih. 29 skrip browser lulus pada `531d743`; empat skrip terkait lulus lagi setelah perbaikan `8cf04d2`. Pada `1c70551`, test Pipeline, Customer, Notifications, Reports, SalesPoints, dan seeder demo (481) lulus di cluster PostgreSQL 16 sementara; suite penuh hanya di SQLite.
 - Screenshot manual belum menampilkan isian Tanggal SPK/DO.
