@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
@@ -74,6 +75,10 @@ class SecurityTest extends TestCase
     public function test_password_can_be_updated()
     {
         $user = User::factory()->create();
+        $rememberToken = $user->remember_token;
+        foreach ([['phone', $user->id], ['other-user', User::factory()->create()->id]] as [$id, $userId]) {
+            DB::table('sessions')->insert(['id' => $id, 'user_id' => $userId, 'payload' => '', 'last_activity' => time()]);
+        }
 
         $response = $this
             ->actingAs($user)
@@ -89,6 +94,20 @@ class SecurityTest extends TestCase
             ->assertRedirect(route('security.edit'));
 
         $this->assertTrue(Hash::check('new-password@88', $user->refresh()->password));
+        $this->assertSame(['other-user'], DB::table('sessions')->pluck('id')->all());
+        $this->assertNotSame($rememberToken, $user->remember_token);
+    }
+
+    public function test_password_change_keeps_the_current_session(): void
+    {
+        $user = User::factory()->create();
+        foreach ([['phone', $user->id], ['other-user', User::factory()->create()->id]] as [$id, $userId]) {
+            DB::table('sessions')->insert(['id' => $id, 'user_id' => $userId, 'payload' => '', 'last_activity' => time()]);
+        }
+
+        $user->endSessions(except: 'phone');
+
+        $this->assertEqualsCanonicalizing(['phone', 'other-user'], DB::table('sessions')->pluck('id')->all());
     }
 
     public function test_correct_password_must_be_provided_to_update_password()
