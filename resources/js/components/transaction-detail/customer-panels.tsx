@@ -132,6 +132,10 @@ export function CustomerPanel({
                                 </option>
                             ))}
                     </NativeSelect>
+                    <p className="text-xs text-muted-foreground">
+                        Transaksi terbuka dan follow-up tertunda ikut pindah. DO
+                        dan Lost tetap milik Sales lama.
+                    </p>
                     <Message error={assign.error} />
                     <Button
                         type="submit"

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\PipelineStage;
+use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\Dealer;
 use App\Models\DealTransaction;
@@ -125,6 +126,9 @@ it('allows closing month changes only for an authorized active transaction', fun
     $this->actingAs($f['sales'])->patch('/transactions/'.$deal->public_id.'/closing-month', ['expected_closing_month' => '2026-12'])
         ->assertRedirect()->assertSessionHasNoErrors();
     expect($deal->fresh()->expected_closing_month->format('Y-m-d'))->toBe('2026-12-01');
+    $audit = AuditLog::query()->where('action', 'transaction.metadata_updated')->sole();
+    expect($audit->actor_id)->toBe($f['sales']->id)
+        ->and($audit->metadata['after']['expected_closing_month'])->toStartWith('2026-12-01');
     $this->patch('/transactions/'.$deal->public_id.'/closing-month', ['expected_closing_month' => 'bad'])->assertSessionHasErrors('expected_closing_month');
     $this->patch('/transactions/'.$deal->public_id.'/closing-month', ['expected_closing_month' => null])->assertRedirect();
     expect($deal->fresh()->expected_closing_month)->toBeNull();
