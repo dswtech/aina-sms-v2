@@ -13,7 +13,7 @@ Keputusan: [ADR 008](../agents/adr/ADR-008-vps-hosting.md). Tidak ada credential
 | Node | 24 dari nodejs.org (checksum diverifikasi), pnpm via corepack |
 | Proses | `aina-queue.service`, `aina-scheduler.service` (user www-data) |
 | Layout | `/var/www/aina/{releases,current,shared/.env,shared/storage}` |
-| Backup | `/usr/local/sbin/aina-backup` via `/etc/cron.d/aina-backup` 02:17, retensi 14 hari, ke `/var/backups/aina` |
+| Backup | `/usr/local/sbin/aina-backup` via `/etc/cron.d/aina-backup` 02:17, retensi 14 hari, ke `/var/backups/aina`. Salinan luar server siap di skrip, belum dipasang ([panduan](backup-restore.md#salinan-di-luar-server-production)) |
 
 Setelah `certbot --nginx` berjalan, vhost aktif di `/etc/nginx/sites-available/aina` dikelola Certbot (blok 443 dan redirect ditambahkan) sehingga berbeda dari `deploy/vps/nginx.conf`, yang hanya templat awal HTTP. Port 443 juga harus dibuka di firewall/security group penyedia VPS, bukan hanya ufw.
 
