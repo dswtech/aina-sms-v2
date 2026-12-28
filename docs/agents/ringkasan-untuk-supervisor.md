@@ -69,7 +69,7 @@ Data pelanggan tetap menjadi aset dealer, bukan phonebook pribadi Sales. Bila ta
 
 Menu Analisis membantu Supervisor membandingkan dari mana lead berasal dan model kendaraan apa yang paling banyak bergerak menuju SPK atau DO. Setiap angka dapat dibuka untuk melihat daftar transaksi pembentuknya sesuai hak akses.
 
-DO masuk realisasi setelah PO, DP, dan Unit dikonfirmasi, dan menjadi tahap akhir transaksi. Jika DO salah dicatat, Admin dealer dapat membatalkannya di bulan yang sama dengan alasan yang tersimpan pada riwayat; DO bulan lalu sudah terkunci.
+DO masuk realisasi setelah PO, DP, dan Unit dikonfirmasi, dan menjadi tahap akhir transaksi. Jika DO salah dicatat, Admin dealer dapat membatalkannya di bulan yang sama dengan alasan yang tersimpan pada riwayat; DO bulan lalu tidak dapat dibatalkan. Data DO yang salah input dapat dikoreksi Admin dealer atau Supervisor tim untuk DO bulan ini dan bulan sebelumnya.
 
 Analisis Sumber dan Model masuk tahap awal. Analisis Area dibuat setelah data wilayah sudah rapi, sedangkan analisis pembiayaan sudah tersedia bersama modul leasing; porsi per leasing mencukupi kebutuhan MSCP.
 
