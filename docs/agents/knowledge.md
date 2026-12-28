@@ -107,7 +107,7 @@ Conversation coaching hanya dibaca oleh Sales terkait, Supervisor terkait, dan A
 
 | Istilah | Arti |
 |---|---|
-| Poin | Nilai satu DO terealisasi menurut model kendaraannya (poin dasar di Master Kendaraan), difoto pada baris DO saat terjadi. Ukuran grading Sales di samping unit, bukan pengganti unit. |
+| Poin | Nilai satu DO terealisasi menurut model kendaraannya (poin dasar di Master Kendaraan), difoto pada baris DO saat DO dicatat. Ukuran grading Sales di samping unit, bukan pengganti unit. |
 | Kategori | Jenjang Sales: Trainee, Silver, Gold, Platinum. Menentukan target poin bulanan; ditetapkan Admin dengan bulan mulai berlaku dan punya riwayat. |
 | Rule set | Satu set aturan kategori dan Fleet milik dealer dengan bulan mulai berlaku; bulan dinilai memakai rule set terakhir yang mulai berlaku pada atau sebelum bulan itu. |
 | Fleet | Pembelian 3 unit atau lebih oleh `customer_id` yang sama dalam satu bulan; tiap DO-nya dinilai poin Fleet, bukan poin modelnya. Dihitung saat rekap, lintas Sales. |
