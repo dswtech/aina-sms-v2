@@ -4,6 +4,19 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.25.0',
+        'date' => '2026-12-28',
+        'notify' => true,
+        'summary' => 'Versi baru: tab Konversi di Capaian Sales membandingkan konversi semua Sales dari Lead sampai DO dalam satu diagram.',
+        'items' => [
+            'Untuk Supervisor, Branch Manager, dan Admin: buka Analisis, lalu Capaian Sales, dan pilih tab Konversi. Setiap Sales punya satu garis, dan garis putus-putus hitam atau putih adalah rata-rata.',
+            'Klik nama Sales untuk menampilkan atau menyembunyikan garisnya.',
+            'Tabel di bawah diagram menunjukkan di tahap mana calon pembeli paling banyak berhenti, lengkap dengan jumlahnya. Tahap yang tertinggal ditandai Di bawah rata-rata.',
+            'Sales dengan kurang dari 5 lead ditandai Data sedikit, karena satu transaksi saja bisa mengubah persentasenya jauh.',
+            'Konversi dihitung dari lead yang dibuat pada periode terpilih, jadi angkanya bisa berbeda dari tab Capaian. Penjelasannya ada di Cara membaca halaman ini.',
+        ],
+    ],
+    [
         'version' => '1.24.0',
         'date' => '2026-12-28',
         'notify' => true,
