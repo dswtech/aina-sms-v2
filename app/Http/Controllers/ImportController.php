@@ -10,6 +10,7 @@ use App\Models\Dealer;
 use App\Models\TeamMembership;
 use App\Models\User;
 use App\Services\CreateLeadTransaction;
+use App\Services\TransactionMasters;
 use App\Services\TransactionMetadata;
 use App\Support\PhoneNormalizer;
 use Illuminate\Database\Eloquent\Builder;
@@ -251,14 +252,16 @@ class ImportController extends Controller
             'address' => ['nullable', 'string', 'max:1000'],
             'vehicle_model' => ['required', 'string', 'max:255'],
             'estimated_value' => ['nullable', 'integer', 'min:0', 'max:'.PHP_INT_MAX],
-            'source' => ['required', 'string', 'max:64'],
+            'source' => ['required', 'string', Rule::in(array_keys(TransactionMasters::SOURCES))],
             'notes' => ['nullable', 'string', 'max:2000'],
             'contact_channel_preference' => ['nullable', 'in:whatsapp,phone,any'],
             'sales_username' => ['required', 'string', 'max:255'],
             'gender' => ['required', Rule::in(['L', 'P'])],
             'birth_date' => ['nullable', 'date_format:Y-m-d', 'before:today'],
             'occupation' => ['nullable', Rule::enum(Occupation::class)],
-        ], [], [
+        ], [
+            'source.in' => 'Sumber tidak dikenal. Gunakan salah satu: '.implode(', ', array_keys(TransactionMasters::SOURCES)).'.',
+        ], [
             'name' => 'Nama', 'phone' => 'Nomor telepon', 'email' => 'Email',
             'address' => 'Alamat', 'vehicle_model' => 'Model kendaraan',
             'estimated_value' => 'Estimasi nilai', 'source' => 'Sumber', 'notes' => 'Catatan',
