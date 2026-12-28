@@ -198,6 +198,15 @@
         oklch(0.922 0.005 325.62);
     --sidebar-ring:
         oklch(0.711 0.019 323.02);
+    /* One line per Sales; the order is validated for colour blindness, so keep it. */
+    --sales-line-1: #257de0;
+    --sales-line-2: #f47230;
+    --sales-line-3: #00b894;
+    --sales-line-4: #f2a600;
+    --sales-line-5: #ee7fac;
+    --sales-line-6: #008a17;
+    --sales-line-7: #6a4ce2;
+    --sales-line-8: #ec4647;
     /* Forecast pairs with realisation: same hue as the user's accent, lighter step. */
     --forecast: color-mix(in oklab, var(--primary) 50%, var(--card));
 }
@@ -266,6 +275,14 @@
         oklch(1 0 0 / 10%);
     --sidebar-ring:
         oklch(0.542 0.034 322.5);
+    --sales-line-1: #338ced;
+    --sales-line-2: #e76624;
+    --sales-line-3: #00a888;
+    --sales-line-4: #d28e05;
+    --sales-line-5: #e24d8b;
+    --sales-line-6: #0aac23;
+    --sales-line-7: #9887ef;
+    --sales-line-8: #eb6263;
 }
 
 @layer base {

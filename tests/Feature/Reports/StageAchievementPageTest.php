@@ -34,3 +34,22 @@ it('rejects invalid and over-long stage achievement ranges', function () {
     $this->get('/analytics/stage-achievement?from=2026-11&to=2026-10')->assertSessionHasErrors('to');
     $this->get('/analytics/stage-achievement?from=bad&to=2026-10')->assertSessionHasErrors('from');
 });
+
+it('opens each view on its own default period', function () {
+    $this->travelTo('2026-12-28 05:00:00');
+    $this->actingAs(User::factory()->supervisor()->create());
+
+    $this->get('/analytics/stage-achievement')->assertInertia(fn (Assert $page) => $page
+        ->where('view', 'achievement')->where('report.from', '2026-12')->where('report.to', '2026-12'));
+    $this->get('/analytics/stage-achievement?view=conversion')->assertInertia(fn (Assert $page) => $page
+        ->where('view', 'conversion')->where('report.from', '2026-10')->where('report.to', '2026-12')->where('report.totals.lead', 0));
+    $this->get('/analytics/stage-achievement?view=conversion&from=2026-11&to=2026-11')->assertInertia(fn (Assert $page) => $page
+        ->where('report.from', '2026-11')->where('report.to', '2026-11'));
+});
+
+it('guards the conversion view', function () {
+    $this->actingAs(User::factory()->sales()->create())->get('/analytics/stage-achievement?view=conversion')->assertForbidden();
+    $this->actingAs(User::factory()->admin()->create());
+    $this->get('/analytics/stage-achievement?view=bogus')->assertSessionHasErrors('view');
+    $this->get('/analytics/stage-achievement?view=conversion&from=2025-01&to=2027-01')->assertSessionHasErrors('to');
+});

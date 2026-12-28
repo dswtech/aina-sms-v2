@@ -55,10 +55,14 @@ class ReportController extends Controller
 
     public function stageAchievement(Request $request, StageAchievements $achievements): Response
     {
-        [$actor, $from, $to] = $this->range($request);
+        $request->validate(['view' => ['nullable', Rule::in(['achievement', 'conversion'])]]);
+        $conversion = $request->input('view') === 'conversion';
+        [$actor, $from, $to] = $this->range($request, $conversion ? 2 : 0);
+        $window = new ReportingPeriod($from, $to);
 
         return Inertia::render('analytics/stage-achievement', [
-            'report' => [...$achievements->bySales($actor, new ReportingPeriod($from, $to)), 'from' => $from, 'to' => $to],
+            'view' => $conversion ? 'conversion' : 'achievement',
+            'report' => [...($conversion ? $achievements->conversionBySales($actor, $window) : $achievements->bySales($actor, $window)), 'from' => $from, 'to' => $to],
         ]);
     }
 

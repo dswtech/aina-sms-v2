@@ -15,6 +15,7 @@ Tema "Mira" (shadcn, PR #158). Token kanonik berada di `resources/css/app.css`; 
 - Muted surface dan hover (`--muted`, `--accent`): `oklch(0.96 0.003 325.6)`; border/input: `oklch(0.922 0.005 325.62)`.
 - Accent/action (`--primary`) dipilih pengguna lewat menu akun (`use-color.tsx`): Oranye default (`#c2410c` terang, `#fb923c` gelap), atau Biru, Hijau, Ungu, Merah, Teal. Komponen tidak boleh menulis warna aksen langsung; selalu turunkan dari `--primary`/`--accent`.
 - Forecast (`--forecast`, `bg-forecast`): campuran 50% `--primary` dengan `--card`, sehingga mengikuti aksen dan tema.
+- Garis per Sales (`--sales-line-1` sampai `-8`, nilai terang dan gelap terpisah): urutannya tervalidasi untuk buta warna, jangan diacak. Setelah 8 warna, warna berulang dengan pola titik lalu strip-titik (`lineStyle` di `resources/js/lib/stage-conversion.ts`). Pola strip `7 5` hanya untuk garis rata-rata atau target.
 - Negative (`--destructive`): `oklch(0.52 0.22 27.325)` pada tema terang, agar teks di atas tint 10%-nya memenuhi AA 4,5:1.
 
 ## Typography
