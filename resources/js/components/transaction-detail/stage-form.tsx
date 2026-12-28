@@ -130,8 +130,12 @@ export function StageForm({
                 toStage === 'do' || toStage === 'lost'
                     ? ` Setelah ${label}, transaksi terkunci.`
                     : '';
+            // Not dateLimits.max: the form may have been open since before midnight.
+            const today = new Date().toLocaleDateString('en-CA', {
+                timeZone: 'Asia/Jakarta',
+            });
             const dated =
-                stageDate && stageDate !== dateLimits?.max
+                stageDate && stageDate !== today
                     ? ` dengan tanggal ${eventDate(stageDate)}`
                     : '';
             if (
@@ -154,8 +158,8 @@ export function StageForm({
             onFinish: () => setSaving(false),
             onError: (bag: Record<string, string>) => {
                 setErrors(bag);
-                // The stage moved on elsewhere: show the current one beside the message.
-                if (bag.to_stage) onStale();
+                // The stage or the date limits moved on: show the current ones beside the message.
+                if (bag.to_stage || bag.stage_date) onStale();
             },
             onNetworkError: () => {
                 setNetworkError(true);
@@ -284,6 +288,8 @@ export function StageForm({
                                     value={stageDate}
                                     onChange={setPickedDate}
                                     calendarProps={{
+                                        // Picking the selected day again must not reset it to today.
+                                        required: true,
                                         startMonth: toDate(dateLimits.min),
                                         endMonth: toDate(dateLimits.max),
                                         disabled: [
