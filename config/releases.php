@@ -4,6 +4,19 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.23.0',
+        'date' => '2026-12-28',
+        'notify' => true,
+        'summary' => 'Versi baru: Sumber dan Media sosial kini bisa diubah langsung di detail transaksi.',
+        'items' => [
+            'Salah pilih sumber lead? Buka detail transaksi, klik nilai Sumber, lalu pilih yang benar. Tahap tidak perlu dimundurkan.',
+            'Untuk Iklan Digital, pilih juga kanalnya, misalnya Instagram atau TikTok.',
+            'Akun Media sosial pelanggan bisa diisi atau diganti dengan cara yang sama.',
+            'Sumber terkunci setelah transaksi ditutup (DO atau Lost).',
+            'Bila sumber diganti, angka Analisis Sumber ikut menyesuaikan, termasuk untuk bulan yang lalu.',
+        ],
+    ],
+    [
         'version' => '1.22.0',
         'date' => '2026-12-27',
         'notify' => true,
