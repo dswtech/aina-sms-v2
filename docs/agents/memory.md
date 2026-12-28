@@ -3,20 +3,21 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.92 |
+| Versi | v1.93 |
 | Diperbarui | 27 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
 
-## Pembaruan 27 Desember 2026 — tahap berurutan
+## Pembaruan 27 Desember 2026 — tahap berurutan dan rilis v1.22.0
 
-- Branch `feat/sequential-stages`, belum di-push dan belum dirilis: [desain](../superpowers/specs/2026-12-27-tahap-berurutan-design.md), [rencana](../superpowers/plans/2026-12-27-tahap-berurutan.md), aturan di PIP-01 [PRD](PRD.md). Tanpa migration.
+- PR #232, dirilis di v1.22.0: [desain](../superpowers/specs/2026-12-27-tahap-berurutan-design.md), [rencana](../superpowers/plans/2026-12-27-tahap-berurutan.md), aturan di PIP-01 [PRD](PRD.md). Tanpa migration.
 - `DealTransaction::transitionTo` menolak loncatan untuk semua peran; `canMoveTo` di `transaction-detail.ts` adalah cerminannya untuk pilihan form. Bila tahap berubah selagi form terbuka, form memuat ulang detail dan memakai tahap berikutnya yang sah (`stageChoice`).
 - Simpan tahap meminta konfirmasi lewat `window.confirm`; skrip browser yang menyimpan tahap menggantinya lewat `addInitScript`.
-- Riwayat lama tidak diubah: tahap yang dulu diloncati tetap tidak terhitung di capaian. Jumlah transaksinya di production belum dihitung.
+- Riwayat lama tidak diubah: tahap yang dulu diloncati tetap tidak terhitung di capaian. Di production ada 102 dari 376 transaksi seperti itu (Lead ke Hot Prospect 59, Lead ke SPK 40, Prospect ke SPK 3; dihitung sesudah rilis).
 - Bukti: Pest 892 lulus (3 dilewati), tes frontend, PHPStan, Pint, `vp check`, dan tsc bersih; 29 skrip browser lulus dalam empat kelompok terisolasi yang berjalan bersamaan.
-- Saat rilis: naikkan versi manual (teks bagian 8 manual Sales sudah berubah).
+- Rilis [v1.22.0](https://github.com/dswtech/aina-sms-v2/releases/tag/v1.22.0) dari `d970b17` (#232, entri rilis dan manual 1.8.0 #233), `notify` true, tanpa migration. Backup production `aina-20261228-000638.dump` dibuat sebelum rilis (jam server UTC+8).
+- Sesudah deploy: `current` menunjuk rilis `d970b17`, `aina-queue` dan `aina-scheduler` aktif, `/up`, `/login`, dan manual 200, tidak ada job gagal, dan 15 pengguna aktif semuanya menerima notifikasi rilis. Tampilan belum dicek dengan login di production.
 
 ## Pembaruan 26 Desember 2026 — Koreksi DO dan rilis v1.21.0
 
