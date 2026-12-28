@@ -55,6 +55,7 @@ export function DatePicker({
     className,
     calendarProps,
     'aria-invalid': ariaInvalid,
+    'aria-describedby': ariaDescribedBy,
 }: {
     id: string;
     value: string;
@@ -66,6 +67,7 @@ export function DatePicker({
         'mode' | 'selected' | 'onSelect'
     >;
     'aria-invalid'?: boolean;
+    'aria-describedby'?: string;
 }) {
     const [open, setOpen] = useState(false);
 
@@ -78,6 +80,7 @@ export function DatePicker({
                         type="button"
                         variant="outline"
                         aria-invalid={ariaInvalid}
+                        aria-describedby={ariaDescribedBy}
                         className={cn(
                             'w-full justify-between px-3 font-normal',
                             value && 'pr-12',

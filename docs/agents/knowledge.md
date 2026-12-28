@@ -31,6 +31,9 @@ Hierarki kewenangan: `Admin → Branch Manager → Supervisor → Sales`.
 | Hot Prospect | Prospect dengan minat dan langkah berikutnya yang konkret, misalnya test drive atau pembahasan pembelian. |
 | SPK | Surat Pemesanan Kendaraan; komitmen pemesanan yang memenuhi bukti dan ketentuan dealer. |
 | DO | Tahap yang menandai realisasi penjualan setelah PO, DP, dan Unit dikonfirmasi. |
+| Tanggal kejadian | Hari sebuah tahap benar-benar terjadi (`stage_histories.created_at`); dipakai laporan, target, dan poin. Aturan pengisiannya di PIP-01. |
+| Waktu input | Saat perubahan tahap disimpan di aplikasi (`stage_histories.recorded_at`; kosong berarti sama dengan tanggal kejadian). |
+| Koreksi DO | Memperbaiki data DO yang salah input tanpa membatalkan DO; berbeda dari Batalkan DO. Aturannya di PIP-07. |
 | Delivery | Tahap lama setelah DO untuk konfirmasi pengiriman; dihapus, DO kini tahap akhir ([ADR 010](adr/ADR-010-remove-delivery-stage.md)). |
 | Lost | Peluang penjualan berakhir tanpa transaksi dan wajib memiliki alasan yang dapat dievaluasi. |
 | Stagnant lead | Lead yang tidak memiliki aktivitas dalam ambang waktu yang ditetapkan produk. |
@@ -104,7 +107,7 @@ Conversation coaching hanya dibaca oleh Sales terkait, Supervisor terkait, dan A
 
 | Istilah | Arti |
 |---|---|
-| Poin | Nilai satu DO terealisasi menurut model kendaraannya (poin dasar di Master Kendaraan), difoto pada baris DO saat terjadi. Ukuran grading Sales di samping unit, bukan pengganti unit. |
+| Poin | Nilai satu DO terealisasi menurut model kendaraannya (poin dasar di Master Kendaraan), difoto pada baris DO saat DO dicatat. Ukuran grading Sales di samping unit, bukan pengganti unit. |
 | Kategori | Jenjang Sales: Trainee, Silver, Gold, Platinum. Menentukan target poin bulanan; ditetapkan Admin dengan bulan mulai berlaku dan punya riwayat. |
 | Rule set | Satu set aturan kategori dan Fleet milik dealer dengan bulan mulai berlaku; bulan dinilai memakai rule set terakhir yang mulai berlaku pada atau sebelum bulan itu. |
 | Fleet | Pembelian 3 unit atau lebih oleh `customer_id` yang sama dalam satu bulan; tiap DO-nya dinilai poin Fleet, bukan poin modelnya. Dihitung saat rekap, lintas Sales. |

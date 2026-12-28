@@ -174,21 +174,39 @@ it('allows this and the previous Jakarta month only', function (string $doAt, st
     'across the year' => ['2026-12-01 00:00', '2027-01-31 23:59', true],
 ]);
 
-it('is only for an active Admin of the dealer', function () {
-    $supervisor = User::factory()->supervisor()->create(['dealer_id' => $this->dealer->id]);
+it('is for the dealer Admin and the Supervisor of the Sales', function () {
+    $member = function (User $user, Team $team): User {
+        TeamMembership::factory()->create(['team_id' => $team->id, 'user_id' => $user->id, 'role' => $user->role]);
+
+        return $user;
+    };
     $team = Team::factory()->create(['dealer_id' => $this->dealer->id]);
-    foreach ([$supervisor, $this->sales] as $member) {
-        TeamMembership::factory()->create(['team_id' => $team->id, 'user_id' => $member->id, 'role' => $member->role]);
-    }
+    $otherTeam = Team::factory()->create(['dealer_id' => $this->dealer->id]);
+    $member($this->sales, $team);
+    $supervisor = $member(User::factory()->supervisor()->create(['dealer_id' => $this->dealer->id]), $team);
     $deal = correctableDo(['team_id' => $team->id]);
-    $others = [$this->sales, $supervisor,
+    $others = [$this->sales,
+        $member(User::factory()->supervisor()->create(['dealer_id' => $this->dealer->id]), $otherTeam),
         User::factory()->branchManager()->create(['dealer_id' => $this->dealer->id]),
         User::factory()->admin()->create(['dealer_id' => Dealer::factory()->create()->id])];
 
     foreach ($others as $actor) {
         correctDo($deal, ['vehicle_color' => 'Putih'], $actor)->assertForbidden();
     }
-    expect($supervisor->can('view', $deal))->toBeTrue()->and($deal->fresh()->vehicle_color)->toBe('Hitam');
+    expect($deal->fresh()->vehicle_color)->toBe('Hitam');
+
+    $this->actingAs($supervisor)->getJson(route('transactions.show', $deal))->assertOk()
+        ->assertJsonPath('can_correct_do', true)->assertJsonPath('can_cancel_do', false)
+        ->assertJsonPath('do_event_id', $deal->currentDoEvent()->id);
+    $this->actingAs($supervisor)->post(route('transactions.cancel-do', $deal), [
+        'reason' => 'Salah input', 'do_event_id' => $deal->currentDoEvent()->id,
+    ])->assertForbidden();
+    correctDo($deal, ['vehicle_color' => 'Putih'], $supervisor)->assertRedirect();
+    expect($deal->fresh()->vehicle_color)->toBe('Putih')
+        ->and(AuditLog::where('action', 'transaction.do_corrected')->sole()->actor_id)->toBe($supervisor->id);
+
+    TeamMembership::where('user_id', $this->sales->id)->update(['ended_at' => now()]);
+    correctDo($deal, ['vehicle_color' => 'Merah'], $supervisor)->assertForbidden();
 });
 
 it('offers the correction with its event id after cancelling is no longer possible', function () {

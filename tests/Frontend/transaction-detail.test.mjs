@@ -8,6 +8,7 @@ import {
     combinePages,
     composerKey,
     daysInStageLabel,
+    eventDate,
     financingPatch,
     mergeEarlier,
     rupiahValue,
@@ -202,4 +203,9 @@ test('the chosen stage falls back to the next one once it is no longer offered',
     assert.equal(stageChoice('spk', 'lead', ['prospect', 'lost']), 'prospect');
     assert.equal(stageChoice('', 'spk', ['lead', 'lost']), 'lead');
     assert.equal(stageChoice('spk', 'do', []), '');
+});
+
+test('eventDate reads the Jakarta day without a time', () => {
+    assert.equal(eventDate('2026-12-22T05:00:00+00:00'), '22 Des 2026');
+    assert.equal(eventDate('2026-12-31T17:00:00+00:00'), '1 Jan 2027');
 });

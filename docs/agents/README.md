@@ -13,6 +13,8 @@ Dokumen dalam folder ini disusun untuk agent dan engineer yang tidak ikut dalam 
 
 | File | Jenis | Fungsi |
 |---|---|---|
+| [../superpowers/specs/2026-12-28-tanggal-kejadian-spk-do-design.md](../superpowers/specs/2026-12-28-tanggal-kejadian-spk-do-design.md) | Desain | Tanggal kejadian SPK/DO diisi di form dan Supervisor dapat mengoreksi DO Sales-nya; disetujui 28 Desember 2026. |
+| [../superpowers/plans/2026-12-28-tanggal-kejadian-spk-do.md](../superpowers/plans/2026-12-28-tanggal-kejadian-spk-do.md) | Rencana | Empat task: tanggal kejadian di server, akses Supervisor, tampilan, dan dokumen. |
 | [../superpowers/specs/2026-12-27-tahap-berurutan-design.md](../superpowers/specs/2026-12-27-tahap-berurutan-design.md) | Desain | Transaksi maju satu tahap setiap kali tanpa loncatan; disetujui 27 Desember 2026. |
 | [../superpowers/plans/2026-12-27-tahap-berurutan.md](../superpowers/plans/2026-12-27-tahap-berurutan.md) | Rencana | Dua task: aturan server; form, skrip browser, dan manual. |
 | [../superpowers/specs/2026-12-26-koreksi-do-design.md](../superpowers/specs/2026-12-26-koreksi-do-design.md) | Desain | Admin mengoreksi data DO bulan berjalan dan bulan sebelumnya tanpa membatalkannya. |
@@ -29,6 +31,7 @@ Dokumen dalam folder ini disusun untuk agent dan engineer yang tidak ikut dalam 
 | [../superpowers/plans/2026-11-25-coaching-inbox.md](../superpowers/plans/2026-11-25-coaching-inbox.md) | Rencana | Lima task: status percakapan, daftar, filter satu transaksi, tampilan, dokumen. |
 | [adr/ADR-012-soft-delete-transactions.md](adr/ADR-012-soft-delete-transactions.md) | ADR | Transaksi ganda bulan berjalan dihapus Admin/Supervisor dengan soft delete, alasan wajib dan audit (PIP-09). |
 | [adr/ADR-013-admin-do-correction.md](adr/ADR-013-admin-do-correction.md) | ADR | Admin mengoreksi data DO bulan berjalan dan bulan sebelumnya tanpa membatalkannya; salinan yang dikoreksi difoto ulang (PIP-07). |
+| [adr/ADR-014-stage-event-date.md](adr/ADR-014-stage-event-date.md) | ADR | `created_at` riwayat tahap menjadi tanggal kejadian, `recorded_at` menyimpan waktu input, dan Supervisor dapat mengoreksi DO Sales-nya (PIP-01, PIP-07). |
 | [adr/ADR-011-read-only-impersonation.md](adr/ADR-011-read-only-impersonation.md) | ADR | Admin dapat "login sebagai" pengguna aktif non-Admin di dealernya, hanya lihat; tulis dan export ditolak middleware, audit mulai/selesai, angka target management tetap tampil (IAM-09). |
 | [../superpowers/specs/2026-11-24-login-sebagai-design.md](../superpowers/specs/2026-11-24-login-sebagai-design.md) | Desain | Desain "login sebagai" read-only; disetujui 24 November 2026. |
 | [../superpowers/plans/2026-11-24-login-sebagai.md](../superpowers/plans/2026-11-24-login-sebagai.md) | Rencana | Empat task: mulai/berhenti, middleware read-only, tombol dan banner, dokumen. |

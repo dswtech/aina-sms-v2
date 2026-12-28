@@ -3,6 +3,7 @@ import { router } from '@inertiajs/react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useState } from 'react';
 import { CustomerProfileFields } from '@/components/customer-profile-fields';
+import { DatePicker, toDate } from '@/components/date-picker';
 import { DoChecklist, emptyDoChecklist } from '@/components/do-checklist';
 import { ClosingMonthForm } from '@/components/team-performance';
 import { VehicleSelect } from '@/components/transaction-fields';
@@ -19,6 +20,7 @@ import {
 } from '@/lib/customer-profile';
 import {
     canMoveTo,
+    eventDate,
     stageChoice,
     stageDirection,
 } from '@/lib/transaction-detail';
@@ -95,6 +97,7 @@ export function StageForm({
     const [doChecklist, setDoChecklist] = useState(emptyDoChecklist);
     const [lostReason, setLostReason] = useState('');
     const [lostNotes, setLostNotes] = useState('');
+    const [pickedDate, setPickedDate] = useState('');
     const [saving, setSaving] = useState(false);
     const [networkError, setNetworkError] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -107,6 +110,16 @@ export function StageForm({
     // Fields the saved profile still lacks. The left panel edits the same data; this is a shortcut.
     const profileFields = missingProfileFields(target, detail.customer_profile);
     const title = titles[action ?? 'stage'];
+    const dateLimits =
+        !action && (toStage === 'spk' || toStage === 'do')
+            ? detail.stage_date
+            : null;
+    // Today unless the picked day is still allowed: a refresh may narrow the limits.
+    const stageDate =
+        dateLimits &&
+        (pickedDate >= dateLimits.min && pickedDate <= dateLimits.max
+            ? pickedDate
+            : dateLimits.max);
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
@@ -117,9 +130,17 @@ export function StageForm({
                 toStage === 'do' || toStage === 'lost'
                     ? ` Setelah ${label}, transaksi terkunci.`
                     : '';
+            // Not dateLimits.max: the form may have been open since before midnight.
+            const today = new Date().toLocaleDateString('en-CA', {
+                timeZone: 'Asia/Jakarta',
+            });
+            const dated =
+                stageDate && stageDate !== today
+                    ? ` dengan tanggal ${eventDate(stageDate)}`
+                    : '';
             if (
                 !window.confirm(
-                    `Ubah tahap dari ${detail.stage_label} ke ${label}?${locks}`,
+                    `Ubah tahap dari ${detail.stage_label} ke ${label}${dated}?${locks}`,
                 )
             )
                 return;
@@ -137,8 +158,8 @@ export function StageForm({
             onFinish: () => setSaving(false),
             onError: (bag: Record<string, string>) => {
                 setErrors(bag);
-                // The stage moved on elsewhere: show the current one beside the message.
-                if (bag.to_stage) onStale();
+                // The stage or the date limits moved on: show the current ones beside the message.
+                if (bag.to_stage || bag.stage_date) onStale();
             },
             onNetworkError: () => {
                 setNetworkError(true);
@@ -166,6 +187,7 @@ export function StageForm({
             {
                 to_stage: target,
                 stage_event_id: detail.stage_event_id,
+                stage_date: stageDate ?? undefined,
                 notes: notes || null,
                 booking_fee_confirmed: bookingFee,
                 vehicle_model: vehicle || undefined,
@@ -253,6 +275,41 @@ export function StageForm({
                                 </p>
                             )}
                         </div>
+                        {dateLimits && stageDate && (
+                            <div>
+                                <Label htmlFor="stage-date">
+                                    {toStage === 'do'
+                                        ? 'Tanggal DO'
+                                        : 'Tanggal SPK'}
+                                </Label>
+                                <DatePicker
+                                    id="stage-date"
+                                    className="mt-2"
+                                    aria-invalid={!!errors.stage_date}
+                                    aria-describedby="stage-date-note"
+                                    value={stageDate}
+                                    onChange={setPickedDate}
+                                    calendarProps={{
+                                        // Picking the selected day again must not reset it to today.
+                                        required: true,
+                                        startMonth: toDate(dateLimits.min),
+                                        endMonth: toDate(dateLimits.max),
+                                        disabled: [
+                                            {
+                                                before: toDate(dateLimits.min)!,
+                                            },
+                                            { after: toDate(dateLimits.max)! },
+                                        ],
+                                    }}
+                                />
+                                <p
+                                    id="stage-date-note"
+                                    className="mt-2 text-sm text-muted-foreground"
+                                >
+                                    {dateLimits.note}
+                                </p>
+                            </div>
+                        )}
                     </>
                 )}
                 {action ? (

@@ -72,7 +72,11 @@ class TransactionTimeline
             if ($row->kind === 'stage') {
                 $stage = $stages->get($row->id) ?? abort(409, 'Riwayat berubah. Muat ulang.');
 
+                $enteredLater = $stage->recorded_at !== null
+                    && $stage->recorded_at->timezone('Asia/Jakarta')->toDateString() !== $stage->created_at->timezone('Asia/Jakarta')->toDateString();
+
                 return [...$base, 'occurred_at' => $stage->created_at->toIso8601String(),
+                    'recorded_at' => $enteredLater ? $stage->recorded_at->toIso8601String() : null,
                     'actor_name' => $stage->actor?->name, 'body' => $stage->notes,
                     'label' => $stage->reverses_stage_history_id !== null
                         ? 'Pembatalan DO · DO → SPK'

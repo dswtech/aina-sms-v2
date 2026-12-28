@@ -43,7 +43,7 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
     Route::post('transactions/{transaction}/cancel-do', [CustomerController::class, 'cancelDo'])
         ->middleware('role:admin')->name('transactions.cancel-do');
     Route::patch('transactions/{transaction}/correct-do', [CustomerController::class, 'correctDo'])
-        ->middleware('role:admin')->name('transactions.correct-do');
+        ->middleware('role:supervisor,admin')->name('transactions.correct-do');
     Route::patch('transactions/{transaction}/coaching', [DealCommentController::class, 'close'])
         ->middleware('role:supervisor')->name('transactions.coaching.update');
     Route::delete('transactions/{transaction}', [TransactionController::class, 'destroy'])

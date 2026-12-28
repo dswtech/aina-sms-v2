@@ -1,4 +1,4 @@
-import { historyDate } from '@/components/transaction-timeline';
+import { historyDate, lateEntryLabel } from '@/components/transaction-timeline';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { chatTime } from '@/lib/coaching';
 import type { ChatRow } from '@/lib/coaching';
@@ -61,7 +61,8 @@ export function ChatEntry({
                         <p>
                             {event.label} · {event.actor_name ?? 'Sistem'} ·{' '}
                             <time dateTime={event.occurred_at}>
-                                {chatTime(event.occurred_at)}
+                                {lateEntryLabel(event) ??
+                                    chatTime(event.occurred_at)}
                             </time>
                         </p>
                         {event.body && (

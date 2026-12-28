@@ -1,4 +1,4 @@
-import { historyDate } from '@/components/transaction-timeline';
+import { historyDate, lateEntryLabel } from '@/components/transaction-timeline';
 import { stageCutoffLabel } from '@/lib/transaction-detail';
 import type { HistoryPage, TimelineEvent } from '@/types/history';
 
@@ -33,7 +33,8 @@ export function StageTimeline({
                             </span>
                             <span className="block text-xs text-muted-foreground">
                                 {event.actor_name ?? 'Sistem'} ·{' '}
-                                {historyDate(event.occurred_at)}
+                                {lateEntryLabel(event) ??
+                                    historyDate(event.occurred_at)}
                             </span>
                             {event.body && (
                                 <p className="whitespace-pre-wrap text-muted-foreground">

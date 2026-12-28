@@ -12,7 +12,7 @@
 <div class="layout">
 <nav class="toc" aria-label="Daftar isi">
   <div class="brand"><span class="logo" aria-hidden="true">A</span> AIna DealDrive</div>
-  <p class="ver">Manual Supervisor · Versi 1.9.0</p>
+  <p class="ver">Manual Supervisor · Versi 1.10.0</p>
   <h2>Supervisor</h2>
   <ol>
     <li><a href="#akun">1. Masuk &amp; akun</a></li>
@@ -45,7 +45,7 @@
   <h1>Manual Supervisor</h1>
   <p>Panduan memantau pipeline tim, memberi coaching, dan mengelola target di AIna DealDrive.</p>
   <ul class="meta">
-    <li>Versi 1.9.0</li>
+    <li>Versi 1.10.0</li>
     <li>28 Desember 2026</li>
     <li>Berlaku untuk aplikasi v1.4.0 dan pembaruan sesudahnya</li>
     <li>Peran: Supervisor</li>
@@ -199,11 +199,19 @@
   <ul>
     <li>Tahap maju satu per satu: Lead, Prospect, Hot Prospect, SPK, lalu DO. Tahap tidak bisa diloncati, dan setiap perubahan tahap meminta konfirmasi.</li>
     <li>DO hanya dapat dicatat dari SPK setelah PO, DP, dan Unit dikonfirmasi.</li>
+    <li><span class="ui">Tanggal SPK</span> dan <span class="ui">Tanggal DO</span> diisi sesuai hari kejadian: paling awal tanggal 1 bulan ini atau tanggal tahap sebelumnya (yang lebih akhir), paling akhir hari ini. Tanggal yang sudah tersimpan tidak dapat diubah; lihat <a href="sales.html#tanggal-tahap">Manual Sales, bab 8</a>.</li>
     <li>DO adalah tahap akhir; setelah DO, tahap transaksi terkunci.</li>
-    <li>Pembatalan DO hanya dapat dilakukan Admin dealer, pada bulan yang sama saat DO dicatat, dengan alasan.</li>
-    <li>Bila data DO salah input, Admin dapat mengoreksinya tanpa membatalkan DO, untuk DO bulan ini dan bulan sebelumnya. Koreksi beserta alasannya tampil di <strong>Pergerakan tahap</strong>, dan poin Sales serta laporan ikut diperbarui.</li>
+    <li>Pembatalan DO hanya dapat dilakukan Admin dealer, pada bulan yang sama dengan Tanggal DO, dengan alasan.</li>
     <li>Transaksi ganda atau salah input dapat dihapus lewat tombol <span class="ui">Hapus</span> di detail transaksi, pada tahap apa pun, dengan alasan. Hanya transaksi tim Anda yang dibuat pada bulan berjalan. Transaksi hilang dari daftar dan laporan, follow-up tertundanya dibatalkan, dan tidak dapat dipulihkan dari aplikasi.</li>
   </ul>
+  <h3 id="koreksi-do">Koreksi DO</h3>
+  <p>Bila data DO salah input, Anda dapat memperbaikinya tanpa membatalkan DO. Berlaku untuk transaksi Sales yang saat ini aktif di tim Anda, untuk DO bulan ini dan bulan sebelumnya. Admin dealer juga dapat melakukannya.</p>
+  <ol class="steps">
+    <li>Buka detail transaksi yang sudah DO, lalu klik <span class="ui">Koreksi DO</span>.</li>
+    <li>Perbaiki kendaraan, warna, Ownership, area, atau pembiayaan.</li>
+    <li>Isi <span class="ui">Alasan</span> (wajib), lalu klik <span class="ui">Simpan koreksi</span>.</li>
+  </ol>
+  <p>Koreksi beserta alasannya tampil di <strong>Pergerakan tahap</strong>, dan poin Sales serta laporan ikut diperbarui. Tanggal DO, tahap, Sales, dan jumlah unit tidak berubah. Pembatalan DO tetap hanya oleh Admin.</p>
 </section>
 
 <section id="kalender">
@@ -350,7 +358,7 @@
 </section>
 
 <footer>
-  <p>Manual Book AIna DealDrive · Versi 1.9.0 · Pertanyaan tentang penggunaan aplikasi dapat disampaikan kepada Admin dealer Anda.</p>
+  <p>Manual Book AIna DealDrive · Versi 1.10.0 · Pertanyaan tentang penggunaan aplikasi dapat disampaikan kepada Admin dealer Anda.</p>
 </footer>
 </main>
 </div>

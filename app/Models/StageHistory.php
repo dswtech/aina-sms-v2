@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property int $actor_id
  * @property string|null $notes
  * @property Carbon $created_at
+ * @property Carbon|null $recorded_at
  * @property int|null $reverses_stage_history_id
  * @property bool|null $po_confirmed
  * @property bool|null $dp_confirmed
@@ -33,6 +34,8 @@ use Illuminate\Support\Carbon;
     'actor_id',
     'notes',
     'created_at',
+    // Input time; null means the same as created_at (the event time).
+    'recorded_at',
     'po_confirmed',
     'dp_confirmed',
     'unit_confirmed',
@@ -125,6 +128,7 @@ class StageHistory extends Model
             'from_stage' => PipelineStage::class,
             'to_stage' => PipelineStage::class,
             'created_at' => 'datetime',
+            'recorded_at' => 'datetime',
             'po_confirmed' => 'boolean',
             'dp_confirmed' => 'boolean',
             'unit_confirmed' => 'boolean',

@@ -48,6 +48,12 @@ it('seeds complete and idempotent local demo data', function () {
         ->and(StageHistory::query()->where('from_stage', PipelineStage::Spk)->where('to_stage', PipelineStage::Do)
             ->where('po_confirmed', true)->where('dp_confirmed', true)->where('unit_confirmed', true)->count())->toBe(44)
         ->and(StageHistory::query()->where('to_stage', 'delivery')->exists())->toBeFalse();
+
+    // Late entry: only the latest row of a deal, which therefore carries its last activity.
+    $late = StageHistory::query()->whereNotNull('recorded_at')->with('dealTransaction')->get();
+    expect($late)->not->toBeEmpty()
+        ->and($late->filter(fn ($row) => $row->recorded_at->lt($row->created_at)))->toBeEmpty()
+        ->and($late->reject(fn ($row) => $row->recorded_at->equalTo($row->dealTransaction->last_activity_at)))->toBeEmpty();
 });
 
 it('spreads demo areas and leasing so Mapping Area and financing reports have variety', function () {

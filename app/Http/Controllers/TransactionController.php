@@ -413,11 +413,13 @@ class TransactionController extends Controller
             ],
             // Area and financing are editable until DO; after that only Koreksi DO changes them.
             'can_edit_metadata' => $actor->can('update', $transaction),
-            // Whoever may cancel a DO may also correct it, so this event id serves both forms.
+            // Correction is open to the dealer Admin and the Sales' Supervisor, but cancelling stays Admin-only; this event id serves both forms.
             'can_correct_do' => $canCorrectDo,
             'do_event_id' => $canCorrectDo ? $transaction->currentDoEvent()?->id : null,
             'do_version' => $canCorrectDo ? DoCorrection::version($transaction) : null,
             'can_delete' => $actor->can('delete', $transaction),
+            'stage_date' => in_array($transaction->current_stage, [PipelineStage::HotProspect, PipelineStage::Spk], true) && $actor->can('update', $transaction)
+                ? $transaction->stageDateLimits() : null,
             'can_comment' => $actor->can('create', [DealComment::class, $transaction]),
             'days_in_stage' => $transaction->current_stage->isClosed() ? null : $this->daysInStage($transaction),
             ...$this->detailFeeds($transaction, $actor),

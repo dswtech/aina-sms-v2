@@ -461,7 +461,7 @@ class CustomerController extends Controller
             $locked->forceFill([
                 'current_stage' => PipelineStage::Spk, 'last_activity_at' => $at, 'progress_at' => $at,
                 // Reopen only the coaching that this DO closed.
-                'coaching_closed_at' => $locked->coaching_closed_at?->equalTo($original->created_at) ? null : $locked->coaching_closed_at,
+                'coaching_closed_at' => $locked->coaching_closed_at?->equalTo($original->recorded_at ?? $original->created_at) ? null : $locked->coaching_closed_at,
             ])->save();
             $locked->stageHistories()->create([
                 'from_stage' => PipelineStage::Do,

@@ -27,7 +27,56 @@ async function doWorkflow(page) {
             .getByText(stage, { exact: true })
             .filter({ visible: true })
             .waitFor();
-    const recordDo = async (scenario) => {
+    // Old limits on the first load stand in for a form left open past midnight.
+    const staleDates = () =>
+        page.route(
+            (url) => /^\/transactions\/[^/]+$/.test(url.pathname),
+            async (route) => {
+                const response = await route.fetch();
+                const json = await response.json();
+                json.stage_date = { ...json.stage_date, min: '2001-03-01', max: '2001-03-20' };
+                await route.fulfill({ response, json });
+            },
+            { times: 1 },
+        );
+    const checkDates = async (save) => {
+        const field = page.locator('#stage-date');
+        const shows = async (text, when) => {
+            const shown = (await field.innerText()).trim();
+            if (shown !== text) throw new Error(`Date ${when}: ${shown}, expected ${text}`);
+        };
+        const pick = async () => {
+            await field.click();
+            await page.locator('[data-slot="popover-content"] button[data-day="2001-03-10"]').click();
+        };
+        // A date that is no longer today is named, even when the user never picked it.
+        await page.evaluate(() => {
+            window.agree = window.confirm;
+            window.confirm = (message) => ((window.stageConfirmed = message), false);
+        });
+        await save.click();
+        const stale = await page.evaluate(() => window.stageConfirmed);
+        if (!stale.includes('dengan tanggal 20 Mar 2001'))
+            throw new Error('A past date is saved without being named: ' + stale);
+        await page.evaluate(() => (window.confirm = window.agree));
+        await pick();
+        await pick();
+        await shows('10 Mar 2001', 'after picking the same day twice');
+        await page.locator('#stage-date ~ [data-slot="date-clear"]').click();
+        await shows('20 Mar 2001', 'after clearing');
+        await pick();
+        // The server refuses it: the limits reload and the reason stays on screen.
+        await save.click();
+        await page.getByRole('alert').filter({ hasText: 'di luar batas' }).waitFor();
+        await page.waitForFunction(
+            () => !document.querySelector('#stage-date').textContent.includes('2001'),
+            null,
+            { timeout: 5000 },
+        );
+        await page.getByRole('alert').filter({ hasText: 'di luar batas' }).waitFor();
+    };
+    const recordDo = async (scenario, datesToo = false) => {
+        if (datesToo) await staleDates();
         await visit(scenario);
         await expectStage('SPK');
         await page
@@ -35,6 +84,8 @@ async function doWorkflow(page) {
             .click();
         const stage = page.getByLabel('Tahap baru');
         await stage.selectOption('do');
+        await page.locator('#stage-date').waitFor();
+        await page.getByText(/^Paling awal /).waitFor();
         if (await stage.locator('option[value="delivery"]').count())
             throw new Error('Delivery is exposed as an ordinary stage change');
         const save = page.getByRole('button', { name: 'Simpan tahap', exact: true });
@@ -55,6 +106,7 @@ async function doWorkflow(page) {
         if (await save.isEnabled())
             throw new Error('DO can be saved without confirming Unit');
         await page.getByRole('checkbox', { name: 'Unit', exact: true }).check();
+        if (datesToo) await checkDates(save);
         await save.click();
         const asked = await page.evaluate(() => window.stageConfirmed);
         if (asked !== 'Ubah tahap dari SPK ke DO? Setelah DO, transaksi terkunci.')
@@ -70,7 +122,7 @@ async function doWorkflow(page) {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await login('g11.spv');
-    await recordDo('Ship');
+    await recordDo('Ship', true);
     // DO is the final stage: nothing after it, Delivery included.
     if (await page.getByRole('button', { name: /Delivery/ }).count())
         throw new Error('Delivery is still offered after DO');
@@ -147,8 +199,11 @@ async function doWorkflow(page) {
 
     await login('g11.spv');
     const supervisorView = await openDetail();
-    if (await supervisorView.getByRole('button', { name: 'Koreksi DO' }).count())
-        throw new Error('A Supervisor is offered the DO correction');
+    await supervisorView
+        .getByRole('button', { name: 'Koreksi DO', exact: true })
+        .waitFor();
+    if (await supervisorView.getByRole('button', { name: 'Batalkan DO' }).count())
+        throw new Error('A Supervisor is offered the DO cancellation');
     await login('g11.admin');
 
     // Deleting a duplicate, whatever its stage: SPK by Admin on a phone, DO by the Supervisor on desktop.

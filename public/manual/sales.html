@@ -12,7 +12,7 @@
 <div class="layout">
 <nav class="toc" aria-label="Daftar isi">
   <div class="brand"><span class="logo" aria-hidden="true">A</span> AIna DealDrive</div>
-  <p class="ver">Manual Sales · Versi 1.9.0</p>
+  <p class="ver">Manual Sales · Versi 1.10.0</p>
   <h2>Sales</h2>
   <ol>
     <li><a href="#masuk">1. Masuk &amp; akun</a></li>
@@ -41,7 +41,7 @@
   <h1>Manual Sales</h1>
   <p>Panduan langkah demi langkah memakai aplikasi AIna DealDrive.</p>
   <ul class="meta">
-    <li>Versi 1.9.0</li>
+    <li>Versi 1.10.0</li>
     <li>28 Desember 2026</li>
     <li>Berlaku untuk aplikasi v1.4.0 dan pembaruan sesudahnya</li>
     <li>Peran: Sales</li>
@@ -340,10 +340,18 @@
     <li>Klik <span class="ui">Ubah tahap</span>.</li>
     <li>Periksa <span class="ui">Estimasi bulan closing</span>. Ubah bila perlu, lalu klik <span class="ui">Simpan estimasi closing</span>. Kosongkan bila belum diketahui, tetapi ingat: transaksi tanpa estimasi tidak masuk forecast.</li>
     <li>Pilih <span class="ui">Tahap baru</span>. Tanda ▲ berarti maju tahap, ▼ berarti mundur tahap. Tahap maju satu per satu: Lead, Prospect, Hot Prospect, SPK, lalu DO. Mundur boleh lebih dari satu tahap, dan Lost dapat dipilih dari tahap mana pun sebelum DO.</li>
+    <li>Untuk SPK dan DO, periksa <span class="ui">Tanggal SPK</span> atau <span class="ui">Tanggal DO</span> (lihat di bawah).</li>
     <li>Isi <span class="ui">Catatan</span>. Jika mundur tahap, catatan alasan wajib diisi.</li>
     <li>Lengkapi isian tambahan yang muncul (lihat tabel di bawah), lalu klik <span class="ui">Simpan tahap</span>.</li>
     <li>Baca konfirmasi yang muncul, misalnya “Ubah tahap dari Lead ke Prospect?”. Klik <span class="ui">OK</span> untuk menyimpan, atau <span class="ui">Batal</span> untuk kembali ke formulir tanpa mengubah tahap.</li>
   </ol>
+  <h3 id="tanggal-tahap">Tanggal SPK dan DO</h3>
+  <p>Isi tanggal sesuai hari SPK atau DO benar-benar terjadi, walaupun baru Anda input belakangan. Isian ini sudah terisi hari ini.</p>
+  <ul>
+    <li>Paling awal tanggal 1 bulan ini, dan tidak boleh sebelum tanggal tahap sebelumnya (Hot Prospect untuk SPK, SPK untuk DO). Paling akhir hari ini. Batas awalnya tertulis di bawah isian.</li>
+    <li>Tanggal ini yang dipakai laporan, target, dan poin. Bila Anda memilih tanggal mundur, riwayat juga menampilkan <em>Diinput</em> beserta tanggal inputnya.</li>
+    <li>Periksa sebelum menyimpan: tanggal yang sudah tersimpan tidak dapat diubah. Bila tanggal DO salah, minta Admin membatalkannya pada bulan yang sama, lalu catat ulang.</li>
+  </ul>
   <h3>Syarat setiap tahap</h3>
   <div class="table-wrap"><table>
     <tr><th>Tahap tujuan</th><th>Yang harus dilengkapi</th></tr>
@@ -352,7 +360,7 @@
     <tr><td>DO</td><td>Centang ketiga <span class="ui">Checklist DO</span>: PO, DP, dan Unit. Lengkapi tanggal lahir, gender, dan pekerjaan pelanggan serta <span class="ui">Ownership</span> bila belum diisi; isiannya muncul di formulir ini. Umur pembeli minimal 17 tahun. Warna dan pembiayaan diisi lebih dulu di panel kiri; untuk Kredit, leasing dan asuransi juga wajib. DO hanya bisa dipilih dari tahap SPK.</td></tr>
     <tr><td>Lost</td><td>Pilih <span class="ui">Alasan lost</span>: membeli di kompetitor, harga/anggaran belum sesuai, leasing ditolak, tidak merespons follow-up, batal/menunda, atau alasan lainnya. Tambahkan catatan bila perlu.</td></tr>
   </table></div>
-  <p>Data pelanggan yang belum lengkap dapat diisi langsung di formulir ubah tahap, atau kapan saja di panel kiri. Warna dan Ownership dapat diubah di panel kiri sampai tahap SPK; sejak DO keduanya terkunci dan hanya Admin yang dapat mengoreksinya.</p>
+  <p>Data pelanggan yang belum lengkap dapat diisi langsung di formulir ubah tahap, atau kapan saja di panel kiri. Warna dan Ownership dapat diubah di panel kiri sampai tahap SPK; sejak DO keduanya terkunci dan hanya Admin atau Supervisor yang dapat mengoreksinya.</p>
   <div class="phones">
     <figure>
       <a href="img/stage-spk-panel.png" target="_blank"><img src="img/stage-spk-panel.png" alt="Formulir ubah tahap ke SPK dengan konfirmasi booking fee" width="300" height="602" loading="lazy"></a>
@@ -367,7 +375,7 @@
     <a href="img/stage-do.png" target="_blank"><img src="img/stage-do.png" alt="Formulir ubah tahap ke DO dengan checklist PO, DP, dan Unit" width="1280" height="800" loading="lazy"></a>
     <figcaption>Ke DO dari SPK: centang PO, DP, dan Unit.</figcaption>
   </figure>
-  <div class="callout warn"><p><strong>Penting.</strong> DO dan Lost adalah tahap selesai. Transaksi yang sudah DO atau Lost terkunci bagi Sales dan Supervisor, dan follow-up yang masih tertunda dibatalkan otomatis. Bila data DO salah input, Admin dapat mengoreksinya tanpa membatalkan DO, untuk DO bulan ini dan bulan sebelumnya. Pembatalan DO hanya dapat dilakukan Admin, pada bulan yang sama saat DO dicatat. Periksa kembali sebelum menyimpan.</p></div>
+  <div class="callout warn"><p><strong>Penting.</strong> DO dan Lost adalah tahap selesai. Transaksi yang sudah DO atau Lost terkunci bagi Sales dan Supervisor, dan follow-up yang masih tertunda dibatalkan otomatis. Bila data DO salah input, Admin atau Supervisor Anda dapat mengoreksinya tanpa membatalkan DO, untuk DO bulan ini dan bulan sebelumnya. Pembatalan DO hanya dapat dilakukan Admin, pada bulan yang sama dengan Tanggal DO. Periksa kembali sebelum menyimpan.</p></div>
 </section>
 
 <section id="coaching">
@@ -472,7 +480,7 @@
 </section>
 
 <footer>
-  <p>Manual Book AIna DealDrive · Versi 1.9.0 · Pertanyaan tentang penggunaan aplikasi dapat disampaikan kepada Supervisor atau Admin dealer Anda.</p>
+  <p>Manual Book AIna DealDrive · Versi 1.10.0 · Pertanyaan tentang penggunaan aplikasi dapat disampaikan kepada Supervisor atau Admin dealer Anda.</p>
 </footer>
 </main>
 </div>
