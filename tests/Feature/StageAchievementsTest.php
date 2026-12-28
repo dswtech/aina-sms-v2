@@ -93,3 +93,77 @@ it('matches the transaction list for the same filter', function () {
     }
     expect(array_sum($result['totals']))->toBeGreaterThan(0);
 });
+
+function conversionDeal(array $f, string $createdAtUtc, string $current, array $history): DealTransaction
+{
+    $deal = achievementDeal($f, $current, $history);
+    $deal->forceFill(['created_at' => $createdAtUtc])->save();
+
+    return $deal;
+}
+
+it('counts each lead of the cohort up to the furthest stage it ever reached', function (string $current, array $history, array $counts, int $open) {
+    $f = achievementFixture();
+    conversionDeal($f, '2026-11-02 03:00:00', $current, $history);
+
+    $result = app(StageAchievements::class)->conversionBySales($f['supervisor'], new ReportingPeriod('2026-11'));
+
+    expect(array_values($result['rows'][0]['counts']))->toBe($counts)
+        ->and($result['rows'][0]['open'])->toBe($open)
+        ->and(array_values($result['totals']))->toBe($counts);
+})->with([
+    'still a lead' => ['lead', [['lead', '2026-11-02']], [1, 0, 0, 0, 0], 1],
+    'DO after the period' => ['do', [['lead', '2026-11-02'], ['prospect', '2026-11-03'], ['hot_prospect', '2026-11-04'], ['spk', '2026-11-05'], ['do', '2026-12-06', ACHIEVEMENT_CHECKLIST]], [1, 1, 1, 1, 1], 0],
+    'skipped stages' => ['do', [['lead', '2026-11-02'], ['do', '2026-11-04', ACHIEVEMENT_CHECKLIST]], [1, 1, 1, 1, 1], 0],
+    'moved back' => ['prospect', [['lead', '2026-11-02'], ['spk', '2026-11-03'], ['prospect', '2026-11-04']], [1, 1, 1, 1, 0], 1],
+    'lost after hot prospect' => ['lost', [['lead', '2026-11-02'], ['hot_prospect', '2026-11-03'], ['lost', '2026-11-04']], [1, 1, 1, 0, 0], 0],
+    'no history' => ['hot_prospect', [], [1, 1, 1, 0, 0], 1],
+    'DO without a valid DO row' => ['do', [], [1, 1, 1, 1, 0], 0],
+]);
+
+it('does not count a cancelled DO as a conversion', function () {
+    $f = achievementFixture();
+    $deal = conversionDeal($f, '2026-11-02 03:00:00', 'spk', [['lead', '2026-11-02'], ['spk', '2026-11-03'], ['do', '2026-11-04', ACHIEVEMENT_CHECKLIST]]);
+    $done = StageHistory::query()->where('deal_transaction_id', $deal->id)->where('to_stage', 'do')->sole();
+    StageHistory::create(['deal_transaction_id' => $deal->id, 'from_stage' => 'do', 'to_stage' => 'spk', 'actor_id' => $f['sales']->id,
+        'reverses_stage_history_id' => $done->id, 'created_at' => '2026-11-05 03:00:00']);
+
+    $row = app(StageAchievements::class)->conversionBySales($f['supervisor'], new ReportingPeriod('2026-11'))['rows'][0];
+
+    expect($row['counts']['spk'])->toBe(1)->and($row['counts']['do'])->toBe(0)->and($row['open'])->toBe(1);
+});
+
+it('puts a lead in the Jakarta month it was created', function () {
+    $f = achievementFixture();
+    conversionDeal($f, '2026-10-31 17:30:00', 'lead', []); // 1 Nov 00:30 WIB
+    conversionDeal($f, '2026-11-30 17:00:00', 'lead', []); // 1 Dec 00:00 WIB
+
+    expect(app(StageAchievements::class)->conversionBySales($f['supervisor'], new ReportingPeriod('2026-11'))['totals']['lead'])->toBe(1);
+});
+
+it('scopes conversion rows like the achievement rows', function () {
+    $f = achievementFixture();
+    $other = achievementFixture();
+    conversionDeal($other, '2026-11-02 03:00:00', 'lead', []);
+    $service = app(StageAchievements::class);
+    $window = new ReportingPeriod('2026-11');
+
+    foreach ([$f['supervisor'], $other['supervisor'], User::factory()->branchManager()->create(['dealer_id' => $f['dealer']->id])] as $actor) {
+        expect(array_column($service->conversionBySales($actor, $window)['rows'], 'id'))
+            ->toBe(array_column($service->bySales($actor, $window)['rows'], 'id'));
+    }
+    expect($service->conversionBySales($f['supervisor'], $window)['totals']['lead'])->toBe(0);
+});
+
+it('reconciles lead and DO totals with the acquisition analysis', function () {
+    $f = achievementFixture();
+    conversionDeal($f, '2026-11-02 03:00:00', 'lead', []);
+    conversionDeal($f, '2026-11-03 03:00:00', 'do', [['do', '2026-12-04', ACHIEVEMENT_CHECKLIST]]);
+    conversionDeal($f, '2026-11-04 03:00:00', 'do', []);
+
+    $totals = app(StageAchievements::class)->conversionBySales($f['supervisor'], new ReportingPeriod('2026-11'))['totals'];
+    $sources = collect($this->actingAs($f['supervisor'])->get('/analytics?period=2026-11&mode=acquisition')->viewData('page')['props']['analytics']['sources']);
+
+    expect($totals['lead'])->toBe(3)->toBe($sources->sum('total'))
+        ->and($totals['do'])->toBe(1)->toBe($sources->sum('do'));
+});
