@@ -1,5 +1,5 @@
 #!/bin/bash
-# Nightly PostgreSQL backup (run from root cron). Keeps 14 days here and 30 days off the server.
+# Nightly PostgreSQL backup (run from root cron). Keeps 14 days here and only the newest copy off the server.
 set -euo pipefail
 
 DEST=/var/backups/aina
@@ -30,4 +30,5 @@ if [ "$(rclone cat "$AINA_BACKUP_REMOTE$NAME" | sha256sum | cut -d' ' -f1)" != "
     echo "aina-backup: the off-server copy of $NAME does not match" >&2
     exit 1
 fi
-rclone delete "$AINA_BACKUP_REMOTE" --min-age 30d --include 'aina-*.dump*'
+# The new copy is proven good, so the older ones can go.
+rclone delete "$AINA_BACKUP_REMOTE" --filter "- $NAME*" --filter '+ aina-*.dump*' --filter '- *'

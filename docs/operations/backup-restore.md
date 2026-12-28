@@ -30,7 +30,7 @@ Simpan backup di luar direktori publik dan di lokasi terpisah dari server aplika
 
 ## Salinan di luar server (production)
 
-`deploy/vps/backup.sh` menyalin dump tiap malam ke luar server lewat `rclone`, membaca salinannya kembali untuk mencocokkan checksum, lalu menghapus salinan yang berumur lebih dari 30 hari. Salinan aktif hanya bila `AINA_BACKUP_REMOTE` diisi di `/etc/default/aina-backup`; tanpa itu skrip memberi peringatan dan backup hanya ada di server. Isinya hanya database, bukan `.env` atau file di `shared/storage`.
+`deploy/vps/backup.sh` menyalin dump tiap malam ke luar server lewat `rclone`, membaca salinannya kembali untuk mencocokkan checksum, lalu menghapus salinan yang lebih lama. Di luar server hanya tersimpan satu backup terakhir (keputusan pemilik, 28 Desember 2026); server tetap menyimpan 14 hari. Salinan aktif hanya bila `AINA_BACKUP_REMOTE` diisi di `/etc/default/aina-backup`; tanpa itu skrip memberi peringatan dan backup hanya ada di server. Isinya hanya database, bukan `.env` atau file di `shared/storage`.
 
 **Status:** skrip siap, belum dipasang di server. Tempat penyimpanan: Google Drive (keputusan pemilik, 28 Desember 2026).
 
@@ -57,7 +57,8 @@ Pakai akun Google milik dealer, bukan akun pribadi karyawan, dengan verifikasi d
 
 ### Catatan
 
-- Salinan yang dihapus setelah 30 hari masuk Sampah Google Drive dulu, dan Google menghapusnya permanen setelah 30 hari berikutnya. Isi Sampah tetap memakai kuota.
+- Salinan lama masuk Sampah Google Drive dan dihapus permanen oleh Google setelah 30 hari. Selama itu salinan masih dapat dipulihkan dan tetap memakai kuota.
+- Satu salinan tidak melindungi dari data yang sudah rusak sebelum backup berjalan. Untuk itu pakai backup 14 hari di server atau Sampah Drive.
 - Jangan mencabut izin aplikasi atau menghapus client: dengan scope `drive.file`, client baru tidak dapat melihat salinan lama. Bila terlanjur, unduh file terenkripsi lewat browser dan buka dengan remote `crypt` yang memakai password dan salt yang sama.
 - Kegagalan hanya terlihat dari exit code dan output cron, jadi periksa salinan terbaru secara berkala.
 
