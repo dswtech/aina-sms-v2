@@ -60,6 +60,7 @@ type Props = {
     stages: { value: string; label: string }[];
     lostReasons: { value: string; label: string }[];
     vehicleOptions: VehicleOption[];
+    sources: { value: string; label: string }[];
     assignableSales: { id: number; name: string }[];
     /** Opens straight into the stage form (Ubah tahap, Batalkan DO, Hapus). */
     intent?: { action: StageAction; mode?: Mode } | null;
@@ -129,6 +130,7 @@ function DetailView({
     stages,
     lostReasons,
     vehicleOptions,
+    sources,
     assignableSales,
     intent,
     onSaved,
@@ -378,6 +380,7 @@ function DetailView({
                             districts={districts}
                             leasings={leasings}
                             vehicleOptions={vehicleOptions}
+                            sources={sources}
                             canEdit={detail.can_edit_metadata}
                             onSaved={onSaved}
                             aside={
@@ -721,6 +724,7 @@ export function TransactionDetailModal({
     stages,
     lostReasons,
     vehicleOptions,
+    sources,
     assignableSales,
     intent,
     onCloseAutoFocus,
@@ -803,6 +807,7 @@ export function TransactionDetailModal({
                         stages={stages}
                         lostReasons={lostReasons}
                         vehicleOptions={vehicleOptions}
+                        sources={sources}
                         assignableSales={assignableSales}
                         intent={intent}
                         onSaved={() => void load(true)}

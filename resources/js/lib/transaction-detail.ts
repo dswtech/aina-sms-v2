@@ -50,6 +50,17 @@ export function areaPatch(chosen: string[]) {
         : null;
 }
 
+/** Only Iklan Digital has a channel; `null` until it is chosen. */
+export function sourcePatch(chosen: string[]) {
+    const [source, channel] = chosen;
+    if (!source || (source === 'digital_ad' && !channel)) return null;
+
+    return {
+        source,
+        source_channel: source === 'digital_ad' ? channel : null,
+    };
+}
+
 /** Credit needs every step: leasing (and its name for Kredit Lain), then tenor, then insurance. */
 export function financingPatch(chosen: string[]) {
     const [type, leasing, ...rest] = chosen;

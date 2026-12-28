@@ -114,3 +114,19 @@ it('accepts a buyer on their 17th Jakarta birthday and rejects anyone younger', 
     $send('2009-12-23')->assertSessionHasNoErrors();
     expect($customer->fresh()->birth_date->toDateString())->toBe('2009-12-23');
 });
+
+it('lets the assigned sales change the social media account without blanking it', function () {
+    $sales = User::factory()->sales()->create();
+    $customer = Customer::factory()->create(['dealer_id' => $sales->dealer_id, 'social_media_account' => '@lama']);
+    $customer->assignTo($sales);
+    $url = '/customers/'.$customer->public_id.'/profile';
+
+    $this->actingAs($sales)->patch($url, ['customer' => ['social_media_account' => '@baru']])->assertSessionHasNoErrors();
+    $audit = AuditLog::query()->where('action', 'customer.profile_updated')->sole();
+    expect($audit->metadata['before']['social_media_account'])->toBe('@lama')
+        ->and($audit->metadata['after']['social_media_account'])->toBe('@baru');
+
+    $this->patch($url, ['customer' => ['social_media_account' => '']])->assertSessionHasNoErrors();
+    $this->patch($url, ['customer' => ['social_media_account' => str_repeat('x', 256)]])->assertSessionHasErrors('customer.social_media_account');
+    expect($customer->fresh()->social_media_account)->toBe('@baru');
+});

@@ -38,6 +38,16 @@ async function transactionDetailWorkspace(page) {
     await dialog.getByRole('status').filter({ hasText: 'Tersimpan' }).waitFor();
     await dialog.getByRole('button', { name: /^Kendaraan:/ }).waitFor();
 
+    // The lead source is editable in place; Iklan Digital asks for its channel first.
+    await dialog.getByRole('button', { name: /^Sumber:/ }).click();
+    await page.getByRole('option', { name: 'Iklan Digital / Medsos', exact: true }).click();
+    await page.getByRole('option', { name: 'TikTok', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Sumber: digital_ad · TikTok', exact: true }).waitFor();
+    await dialog.getByRole('button', { name: /^Sumber:/ }).click();
+    await page.getByRole('option', { name: 'Walk-in Showroom', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Sumber: walk_in', exact: true }).waitFor();
+    checked.push('source editable');
+
     // Birth date uses the shadcn date picker with month/year dropdowns; the phone is editable and stored normalized.
     await dialog.getByRole('button', { name: /^Tanggal lahir:/ }).click();
     const picker = page.getByLabel('Tanggal lahir', { exact: true });
@@ -50,7 +60,11 @@ async function transactionDetailWorkspace(page) {
     await page.getByLabel('Telepon', { exact: true }).fill('0812 3456 0000');
     await page.getByRole('button', { name: 'Simpan', exact: true }).click();
     await dialog.getByRole('button', { name: /^Telepon: \+6281234560000/ }).waitFor();
-    checked.push('phone and birth date editable');
+    await dialog.getByRole('button', { name: /^Media sosial:/ }).click();
+    await page.getByLabel('Media sosial', { exact: true }).fill('@g11.workspace');
+    await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Media sosial: @g11.workspace', exact: true }).waitFor();
+    checked.push('phone, social media and birth date editable');
     checked.push('profile and vehicle editable');
 
     // Cards: Pelanggan on top, Transaksi beside the timeline on desktop, stacked on a tablet; nothing is truncated.

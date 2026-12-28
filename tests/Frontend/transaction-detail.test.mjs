@@ -10,6 +10,7 @@ import {
     daysInStageLabel,
     financingPatch,
     mergeEarlier,
+    sourcePatch,
     stageChoice,
     stageDirection,
     stageCutoffLabel,
@@ -42,6 +43,19 @@ test('older pages merge oldest-to-newest without duplicate keys', () => {
         Array.from({ length: 25 }, (_, i) => `k${i + 1}`),
     );
     assert.equal(mergeEarlier(all, page2).length, 25);
+});
+
+test('a digital source needs its channel; other sources clear it', () => {
+    assert.equal(sourcePatch([]), null);
+    assert.equal(sourcePatch(['digital_ad']), null);
+    assert.deepEqual(sourcePatch(['digital_ad', 'tiktok']), {
+        source: 'digital_ad',
+        source_channel: 'tiktok',
+    });
+    assert.deepEqual(sourcePatch(['walk_in']), {
+        source: 'walk_in',
+        source_channel: null,
+    });
 });
 
 test('area is only complete once the district (or the free city) is chosen', () => {

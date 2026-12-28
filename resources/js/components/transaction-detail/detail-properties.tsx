@@ -26,8 +26,13 @@ import {
     TENORS,
     ownershipLabel,
 } from '@/lib/customer-profile';
-import { areaPatch, financingPatch } from '@/lib/transaction-detail';
 import {
+    areaPatch,
+    financingPatch,
+    sourcePatch,
+} from '@/lib/transaction-detail';
+import {
+    CHANNEL_LABELS,
     areaLabel,
     financingParts,
     sourceLabel,
@@ -42,6 +47,7 @@ type Props = {
     districts: { code: string; region_code: string; name: string }[];
     leasings: { id: number; name: string }[];
     vehicleOptions: VehicleOption[];
+    sources: { value: string; label: string }[];
     canEdit: boolean;
     onSaved: () => void;
     /** Shown beside the Transaksi card when the panel is wide enough (the stage timeline). */
@@ -113,6 +119,7 @@ export function DetailProperties({
     districts,
     leasings,
     vehicleOptions,
+    sources,
     canEdit,
     onSaved,
     aside,
@@ -273,6 +280,20 @@ export function DetailProperties({
         };
     };
 
+    const sourceStep = (chosen: string[]): PickerStep | null => {
+        if (chosen.length === 0)
+            return { title: 'Sumber lead', options: sources };
+        if (chosen.length > 1 || chosen[0] !== 'digital_ad') return null;
+
+        return {
+            title: 'Kanal digital',
+            options: Object.entries(CHANNEL_LABELS).map(([value, label]) => ({
+                value,
+                label,
+            })),
+        };
+    };
+
     const financingStep = (chosen: string[]): PickerStep | null => {
         if (chosen.length === 0)
             return {
@@ -351,9 +372,20 @@ export function DetailProperties({
                         />
                     </Row>
                     <Row icon={AtSign} label="Media sosial">
-                        <Value>
-                            {detail.customer.social_media_account ?? '-'}
-                        </Value>
+                        <PropertyPicker
+                            label="Media sosial"
+                            display={
+                                detail.customer.social_media_account ??
+                                'Belum diisi'
+                            }
+                            disabled={!canEditCustomer}
+                            getStep={textStep('Media sosial')}
+                            onCommit={(chosen) =>
+                                commitCustomer({
+                                    social_media_account: chosen[0]?.trim(),
+                                })
+                            }
+                        />
                     </Row>
                     <Row icon={User} label="Gender">
                         <PropertyPicker
@@ -504,7 +536,13 @@ export function DetailProperties({
                         />
                     </Row>
                     <Row icon={Store} label="Sumber">
-                        <Value>{sourceLabel(detail)}</Value>
+                        <PropertyPicker
+                            label="Sumber"
+                            display={sourceLabel(detail)}
+                            disabled={!canEdit}
+                            getStep={sourceStep}
+                            onCommit={(chosen) => commit(sourcePatch(chosen))}
+                        />
                     </Row>
                     <Row icon={Coins} label="Estimasi nilai">
                         <Value>

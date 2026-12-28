@@ -3,11 +3,19 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.93 |
-| Diperbarui | 27 Desember 2026 |
+| Versi | v1.94 |
+| Diperbarui | 28 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 28 Desember 2026 — Sumber dan Media sosial dapat diedit
+
+- Branch `feat/editable-lead-source`, belum dirilis, tanpa migration. Di detail transaksi, Sumber (dengan kanal untuk Iklan Digital) dan Media sosial pelanggan dapat diubah di tempat.
+- Daftar sumber pindah ke `TransactionMasters::formOptions` agar form baru dan detail memakai pilihan yang sama. Media sosial disimpan lewat `customers/{customer}/profile`, tidak dapat dikosongkan, dan tercatat di audit `customer.profile_updated`.
+- Mengganti sumber mengubah angka Analisis Sumber periode lama, karena laporan membaca sumber saat ini.
+- Bukti: Pest 894 lulus (3 dilewati), 98 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih; sembilan skrip browser terkait lulus.
+- Estimasi nilai dan Estimasi closing di panel yang sama masih hanya-baca, padahal manual Sales bagian detail transaksi menyebut nilainya dapat diklik.
 
 ## Pembaruan 27 Desember 2026 — tahap berurutan dan rilis v1.22.0
 
