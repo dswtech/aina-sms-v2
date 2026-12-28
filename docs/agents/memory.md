@@ -12,7 +12,7 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 ## Pembaruan 28 Desember 2026: perbaikan temuan audit
 
 - Merged lewat PR #241 (`45b94d6`), belum dirilis. Tanpa migration.
-- Akun: ganti email langsung mengirim verifikasi; ganti atau reset password mengeluarkan perangkat lain. Bergantung pada `SESSION_DRIVER=database`; nilai production belum diperiksa.
+- Akun: ganti email langsung mengirim verifikasi; ganti atau reset password mengeluarkan perangkat lain. Bergantung pada `SESSION_DRIVER=database`; production sudah memakai `database` (diperiksa 28 Desember 2026).
 - Impor: CSV dari Excel (BOM, `;`, Windows-1252) terbaca dan dibatasi 1.000 baris (IMP-01 [PRD](PRD.md)).
 - Ganti PIC memindahkan transaksi terbuka dan follow-up tertunda (CRM-13). Karena laporan Pencapaian Tahap memakai pemilik transaksi sekarang, kejadian lama pada transaksi terbuka yang dipindah ikut terhitung untuk Sales baru. Transaksi yang tertinggal pada PIC lama sebelum perbaikan ini tidak diubah.
 - Dua penugasan ulang bersamaan kini menyisakan satu PIC aktif, dibuktikan di PostgreSQL 16 lewat `tests/Performance/PostgresReassignRaceTest.php`. Estimasi closing kini tercatat di audit.
