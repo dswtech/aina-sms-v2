@@ -3,11 +3,18 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.95 |
+| Versi | v1.96 |
 | Diperbarui | 28 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
+
+## Pembaruan 28 Desember 2026 — sumber `call` digabung ke Database
+
+- Atas persetujuan pemilik, 6 transaksi lama bersumber `call` (5 DO, 1 Hot Prospect, dibuat 18 November) diubah langsung di production menjadi `database`; Database menjadi 52 transaksi. Tanpa perubahan kode atau rilis: pilihan "Telepon Masuk" sudah dihapus di PR #138, dan filter serta Analisis membaca sumber dari data.
+- Tiap transaksi punya audit `transaction.metadata_updated` tanpa aktor dengan `context.transaction_public_id` dan alasannya, jadi asalnya masih bisa dilacak. Backup sebelum perubahan: `aina-20261228-095917.dump`.
+- Analisis Sumber periode lama ikut berubah; jumlah DO, target, dan poin tidak.
+- Impor CSV masih menerima teks sumber apa pun sampai PR #239 merged; sesudah itu sumber di luar daftar form ditolak per baris.
 
 ## Pembaruan 28 Desember 2026 — Sumber, Media sosial, dan estimasi dapat diedit
 
