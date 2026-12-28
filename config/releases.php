@@ -7,13 +7,14 @@ return [
         'version' => '1.23.0',
         'date' => '2026-12-28',
         'notify' => true,
-        'summary' => 'Versi baru: Sumber dan Media sosial kini bisa diubah langsung di detail transaksi.',
+        'summary' => 'Versi baru: Sumber, Media sosial, Estimasi nilai, dan Estimasi closing kini bisa diubah langsung di detail transaksi.',
         'items' => [
             'Salah pilih sumber lead? Buka detail transaksi, klik nilai Sumber, lalu pilih yang benar. Tahap tidak perlu dimundurkan.',
             'Untuk Iklan Digital, pilih juga kanalnya, misalnya Instagram atau TikTok.',
             'Akun Media sosial pelanggan bisa diisi atau diganti dengan cara yang sama.',
-            'Sumber terkunci setelah transaksi ditutup (DO atau Lost).',
-            'Bila sumber diganti, angka Analisis Sumber ikut menyesuaikan, termasuk untuk bulan yang lalu.',
+            'Estimasi nilai ditulis dalam rupiah penuh, misalnya 250.000.000. Estimasi closing dipilih dari bulan ini sampai 12 bulan ke depan, dan bisa dikosongkan.',
+            'Sumber dan kedua estimasi terkunci setelah transaksi ditutup (DO atau Lost).',
+            'Bila sumber diganti, angka Analisis Sumber ikut menyesuaikan, termasuk untuk bulan yang lalu. Bila estimasi diganti, forecast ikut menyesuaikan.',
         ],
     ],
     [
