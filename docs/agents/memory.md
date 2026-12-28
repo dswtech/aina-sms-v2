@@ -3,7 +3,7 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.98 |
+| Versi | v1.99 |
 | Diperbarui | 28 Desember 2026 |
 | Status | Aktif |
 
@@ -11,13 +11,14 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 
 ## Pembaruan 28 Desember 2026: perbaikan temuan audit
 
-- Dikerjakan di branch `fix/audit-findings` dari `main` `aa6e2cb`; belum ada PR dan belum dirilis. Tanpa migration.
+- Merged lewat PR #241 (`45b94d6`), belum dirilis. Tanpa migration.
 - Akun: ganti email langsung mengirim verifikasi; ganti atau reset password mengeluarkan perangkat lain. Bergantung pada `SESSION_DRIVER=database`; nilai production belum diperiksa.
 - Impor: CSV dari Excel (BOM, `;`, Windows-1252) terbaca dan dibatasi 1.000 baris (IMP-01 [PRD](PRD.md)).
 - Ganti PIC memindahkan transaksi terbuka dan follow-up tertunda (CRM-13). Karena laporan Pencapaian Tahap memakai pemilik transaksi sekarang, kejadian lama pada transaksi terbuka yang dipindah ikut terhitung untuk Sales baru. Transaksi yang tertinggal pada PIC lama sebelum perbaikan ini tidak diubah.
 - Dua penugasan ulang bersamaan kini menyisakan satu PIC aktif, dibuktikan di PostgreSQL 16 lewat `tests/Performance/PostgresReassignRaceTest.php`. Estimasi closing kini tercatat di audit.
 - `laravel/chisel`, `laravel/sail`, dan lima file frontend yang tidak dipakai dihapus. Checkout lain perlu `composer install` setelah menarik perubahan ini.
-- Masih terbuka, menunggu keputusan pemilik: salinan backup di luar VPS dan pembaruan 17 paket Composer yang punya advisory keamanan (`composer audit`).
+- Pembaruan keamanan paket dikerjakan di branch `fix/composer-security-updates` (belum dirilis): Composer (antara lain Laravel 13.49, Fortify 1.45, Symfony 8.2) dan frontend (vite-plus 1.5.1, Inertia 3.12, es-toolkit, shadcn). `composer audit` dan `pnpm audit` bersih pada 28 Desember 2026.
+- `deploy/vps/backup.sh` dapat menyalin backup terenkripsi ke luar server lewat `rclone`, tetapi **belum aktif di production**: pemilik memilih Google Drive (28 Desember 2026), tetapi izin Google belum dibuat dan skrip di server belum diganti ([panduan](../operations/backup-restore.md)).
 
 ## Pembaruan 28 Desember 2026: tanggal kejadian SPK/DO dan Koreksi DO oleh Supervisor
 
