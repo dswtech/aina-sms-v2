@@ -13,6 +13,8 @@ Dokumen dalam folder ini disusun untuk agent dan engineer yang tidak ikut dalam 
 
 | File | Jenis | Fungsi |
 |---|---|---|
+| [../superpowers/specs/2026-12-28-tanggal-kejadian-spk-do-design.md](../superpowers/specs/2026-12-28-tanggal-kejadian-spk-do-design.md) | Desain | Tanggal kejadian SPK/DO diisi di form dan Supervisor dapat mengoreksi DO Sales-nya; disetujui 28 Desember 2026. |
+| [../superpowers/plans/2026-12-28-tanggal-kejadian-spk-do.md](../superpowers/plans/2026-12-28-tanggal-kejadian-spk-do.md) | Rencana | Empat task: tanggal kejadian di server, akses Supervisor, tampilan, dan dokumen. |
 | [../superpowers/specs/2026-12-27-tahap-berurutan-design.md](../superpowers/specs/2026-12-27-tahap-berurutan-design.md) | Desain | Transaksi maju satu tahap setiap kali tanpa loncatan; disetujui 27 Desember 2026. |
 | [../superpowers/plans/2026-12-27-tahap-berurutan.md](../superpowers/plans/2026-12-27-tahap-berurutan.md) | Rencana | Dua task: aturan server; form, skrip browser, dan manual. |
 | [../superpowers/specs/2026-12-26-koreksi-do-design.md](../superpowers/specs/2026-12-26-koreksi-do-design.md) | Desain | Admin mengoreksi data DO bulan berjalan dan bulan sebelumnya tanpa membatalkannya. |
