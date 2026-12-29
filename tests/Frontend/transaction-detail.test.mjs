@@ -13,6 +13,7 @@ import {
     mergeEarlier,
     rupiahValue,
     sourcePatch,
+    pulledStages,
     stageChoice,
     stageDirection,
     stageCutoffLabel,
@@ -201,8 +202,20 @@ test('the chosen stage falls back to the next one once it is no longer offered',
     assert.equal(stageChoice('lost', 'hot_prospect', offered), 'lost');
     assert.equal(stageChoice('', 'hot_prospect', offered), 'spk');
     assert.equal(stageChoice('spk', 'lead', ['prospect', 'lost']), 'prospect');
-    assert.equal(stageChoice('', 'spk', ['lead', 'lost']), 'lead');
+    assert.equal(stageChoice('', 'spk', ['lead', 'lost']), '');
     assert.equal(stageChoice('spk', 'do', []), '');
+});
+
+test('pulledStages lists each stage once, only when it is after the new SPK date', () => {
+    const earlier = [
+        { label: 'Lead', date: '2026-12-07' },
+        { label: 'Hot Prospect', date: '2026-12-21' },
+        { label: 'Hot Prospect', date: '2026-12-29' },
+    ];
+    assert.deepEqual(pulledStages(earlier, '2026-12-24'), [
+        { label: 'Hot Prospect', date: '2026-12-29' },
+    ]);
+    assert.deepEqual(pulledStages(earlier, '2026-12-29'), []);
 });
 
 test('eventDate reads the Jakarta day without a time', () => {

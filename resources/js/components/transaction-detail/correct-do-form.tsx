@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { OWNERSHIPS } from '@/lib/customer-profile';
 import type { TransactionDetailData } from '@/types/history';
+import { StageDateFields } from './stage-date-fields';
 
 type Props = {
     detail: TransactionDetailData;
@@ -30,6 +31,8 @@ type Props = {
 
 // Errors shown beside their own field; anything else goes to the alert above the buttons.
 const FIELD_ERRORS = [
+    'spk_date',
+    'do_date',
     'vehicle_model',
     'vehicle_color',
     'vehicle_ownership',
@@ -53,7 +56,11 @@ export function CorrectDoForm({
     onDone,
     onCancel,
 }: Props) {
-    const { area, financing } = detail;
+    const { area, financing, date_correction: limits } = detail;
+    const [dates, setDates] = useState({
+        spk: limits?.spk ?? '',
+        do: limits?.do ?? '',
+    });
     const [vehicle, setVehicle] = useState(detail.vehicle_model ?? '');
     const [color, setColor] = useState(detail.vehicle_color ?? '');
     const [ownership, setOwnership] = useState(detail.vehicle_ownership ?? '');
@@ -114,6 +121,8 @@ export function CorrectDoForm({
                 do_event_id: detail.do_event_id,
                 do_version: detail.do_version,
                 reason: reason.trim(),
+                spk_date: dates.spk || null,
+                do_date: dates.do || null,
                 vehicle_model: vehicle || null,
                 vehicle_color: color.trim() || null,
                 vehicle_ownership: ownership || null,
@@ -147,6 +156,14 @@ export function CorrectDoForm({
 
     return (
         <form onSubmit={submit} className="space-y-4" aria-label="Koreksi DO">
+            {limits && (
+                <StageDateFields
+                    limits={limits}
+                    value={dates}
+                    onChange={setDates}
+                    errors={errors}
+                />
+            )}
             <Field
                 id="correct-vehicle"
                 label="Kendaraan"
@@ -215,8 +232,11 @@ export function CorrectDoForm({
                     onChange={(event) => setReason(event.target.value)}
                 />
                 <p className="text-sm text-muted-foreground">
-                    Tanggal DO dan jumlah unit tidak berubah. Poin Sales dan
-                    laporan mengikuti data baru.
+                    Jumlah unit tidak berubah. Poin Sales dan laporan mengikuti
+                    data baru.
+                    {limits &&
+                        limits.do === null &&
+                        ' Tanggal SPK dan DO bulan sebelumnya terkunci.'}
                 </p>
             </Field>
             {networkError ? (

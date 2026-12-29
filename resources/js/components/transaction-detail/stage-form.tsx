@@ -26,13 +26,18 @@ import {
 } from '@/lib/transaction-detail';
 import type { TransactionDetailData } from '@/types/history';
 
-export type StageAction = 'cancel' | 'delete' | 'correct' | null;
+export type StageAction =
+    | 'cancel'
+    | 'delete'
+    | 'correct'
+    | 'correct-spk-date'
+    | null;
 
 type Option = { value: string; label: string };
 
 type Props = {
     detail: TransactionDetailData;
-    action: Exclude<StageAction, 'correct'>;
+    action: Exclude<StageAction, 'correct' | 'correct-spk-date'>;
     stages: Option[];
     lostReasons: Option[];
     vehicleOptions: VehicleOption[];
@@ -230,6 +235,9 @@ export function StageForm({
                                 }
                                 className={`${selectClass} ${stageTone(toStage, direction)}`}
                             >
+                                {!toStage && (
+                                    <option value="">Pilih tahap</option>
+                                )}
                                 {choices.map((item) => {
                                     const way = stageDirection(
                                         detail.current_stage,
@@ -254,6 +262,15 @@ export function StageForm({
                                     );
                                 })}
                             </NativeSelect>
+                            {detail.current_stage === 'spk' &&
+                                !detail.can_record_do && (
+                                    <p className="mt-2 text-sm text-muted-foreground">
+                                        DO dicatat oleh Sales atau Supervisor.
+                                        Bila tanggal SPK atau DO salah, jangan
+                                        memundurkan tahap: pakai Koreksi tanggal
+                                        SPK, atau Koreksi DO setelah DO dicatat.
+                                    </p>
+                                )}
                             {direction && (
                                 <p
                                     className={`mt-2 flex items-center gap-1.5 text-sm font-medium ${backward ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'}`}
@@ -500,6 +517,7 @@ export function StageForm({
                         className="min-h-11"
                         disabled={
                             saving ||
+                            (!action && !toStage) ||
                             (action !== null && !notes.trim()) ||
                             (backward && !notes.trim()) ||
                             (!action &&

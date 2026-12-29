@@ -39,6 +39,7 @@ import { CommentComposer } from './comment-composer';
 import { ActivityForm, CustomerPanel, FollowUpPanel } from './customer-panels';
 import { DetailProperties } from './detail-properties';
 import { CorrectDoForm } from './correct-do-form';
+import { CorrectSpkDateForm } from './correct-spk-date-form';
 import { StageForm } from './stage-form';
 import type { StageAction } from './stage-form';
 import { StageTimeline } from './stage-timeline';
@@ -328,6 +329,18 @@ function DetailView({
                             Koreksi DO
                         </Button>
                     )}
+                    {detail.can_correct_spk_date && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="min-h-9"
+                            onClick={() => openStage('correct-spk-date')}
+                        >
+                            <Pencil aria-hidden className="size-4" />
+                            Koreksi tanggal SPK
+                        </Button>
+                    )}
                     {detail.can_cancel_do && (
                         <Button
                             type="button"
@@ -446,7 +459,10 @@ function DetailView({
                                 : activeMode === 'stage' &&
                                     formAction === 'correct'
                                   ? 'Koreksi DO'
-                                  : modeTitles[activeMode]}
+                                  : activeMode === 'stage' &&
+                                      formAction === 'correct-spk-date'
+                                    ? 'Koreksi tanggal SPK'
+                                    : modeTitles[activeMode]}
                         </h2>
                         {activeMode === 'stage' && (
                             <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
@@ -462,6 +478,18 @@ function DetailView({
                                         onDone={afterStage}
                                         onCancel={() => pickMode('comments')}
                                     />
+                                ) : formAction === 'correct-spk-date' ? (
+                                    detail.date_correction && (
+                                        <CorrectSpkDateForm
+                                            key={`${detail.public_id}-${detail.do_version}`}
+                                            detail={detail}
+                                            limits={detail.date_correction}
+                                            onDone={afterStage}
+                                            onCancel={() =>
+                                                pickMode('comments')
+                                            }
+                                        />
+                                    )
                                 ) : (
                                     <StageForm
                                         key={`${detail.public_id}-${formAction}`}

@@ -41,7 +41,7 @@ class TransactionTimeline
             // A DO correction lives in the audit log only; a stage_histories row would count as a stage event.
             'correction' => fn () => DB::table('audit_logs')->where('dealer_id', $deal->dealer_id)
                 ->where('subject_type', 'customer')->where('subject_public_id', $deal->customer->public_id)
-                ->where('action', 'transaction.do_corrected')
+                ->whereIn('action', ['transaction.do_corrected', 'transaction.spk_date_corrected'])
                 ->where('metadata->context->transaction_public_id', $deal->public_id)
                 ->selectRaw("id, 'correction' as kind, created_at as occurred_at"),
         ];
@@ -93,7 +93,7 @@ class TransactionTimeline
                 $context = $correction->metadata['context'];
 
                 return [...$base, 'occurred_at' => $correction->created_at->toIso8601String(),
-                    'actor_name' => $correctors->get($correction->actor_id), 'label' => 'Koreksi DO',
+                    'actor_name' => $correctors->get($correction->actor_id), 'label' => $correction->action === 'transaction.do_corrected' ? 'Koreksi DO' : 'Koreksi tanggal SPK',
                     'body' => implode("\n", [$context['reason'], ...$context['changes']])];
             }
             $comment = $comments->get($row->id) ?? abort(409, 'Riwayat berubah. Muat ulang.');

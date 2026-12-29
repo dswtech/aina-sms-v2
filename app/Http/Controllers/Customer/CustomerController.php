@@ -23,6 +23,7 @@ use App\Models\TeamMembership;
 use App\Models\User;
 use App\Services\CreateLeadTransaction;
 use App\Services\DoCorrection;
+use App\Services\StageDateCorrection;
 use App\Services\TransactionMasters;
 use App\Support\AuditRecorder;
 use App\Support\PhoneNormalizer;
@@ -513,6 +514,36 @@ class CustomerController extends Controller
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Koreksi DO disimpan.']);
+
+        return back();
+    }
+
+    public function correctSpkDate(Request $request, DealTransaction $transaction, StageDateCorrection $correction): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        DB::transaction(function () use ($request, $transaction, $actor, $correction): void {
+            $locked = DealTransaction::query()->lockForUpdate()->findOrFail($transaction->id);
+            $this->authorize('correctSpkDate', $locked);
+            $validated = $request->validate([
+                'reason' => ['required', 'string', 'max:2000'],
+                'spk_date' => ['required', 'date_format:Y-m-d'],
+            ]);
+            if ($request->input('do_version') !== DoCorrection::version($locked)) {
+                throw ValidationException::withMessages(['do_version' => 'Data transaksi berubah sejak form dibuka. Tutup lalu buka lagi transaksi ini.']);
+            }
+            $result = $correction->apply($locked, ['spk_date' => $validated['spk_date']]);
+            if ($result['changes'] === []) {
+                throw ValidationException::withMessages(['spk_date' => 'Tanggal SPK belum diubah.']);
+            }
+            AuditRecorder::record($actor, 'transaction.spk_date_corrected', $locked->customer, $result['before'], $result['after'], [
+                'transaction_public_id' => $locked->public_id,
+                'reason' => $validated['reason'],
+                'changes' => $result['changes'],
+            ]);
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Tanggal SPK diperbarui.']);
 
         return back();
     }

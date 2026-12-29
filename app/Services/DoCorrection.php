@@ -14,14 +14,16 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/** Corrects wrongly entered data on a recorded DO; the DO event keeps its date, stage and actor. */
+/** Corrects wrongly entered data on a recorded DO; the DO event keeps its stage and actor. */
 final class DoCorrection
 {
-    public const FIELDS = ['vehicle_model', 'vehicle_color', 'vehicle_ownership', 'area', 'financing'];
+    public const FIELDS = ['vehicle_model', 'vehicle_color', 'vehicle_ownership', 'area', 'financing', 'spk_date', 'do_date'];
 
     private const AREA = ['region_code', 'district_code', 'other_city'];
 
     private const FINANCING = ['financing_type', 'leasing_id', 'financing_other_name', 'tenor_months', 'insurance_type'];
+
+    public function __construct(private readonly StageDateCorrection $dates) {}
 
     /** Changes with any correctable value: a form opened before another correction must not undo it. */
     public static function version(DealTransaction $deal): string
@@ -29,6 +31,10 @@ final class DoCorrection
         $values = [];
         foreach (['vehicle_model', 'vehicle_color', 'vehicle_ownership', ...self::AREA, ...self::FINANCING] as $field) {
             $values[] = $deal->getRawOriginal($field);
+        }
+
+        foreach ([$deal->currentSpkEvent(), $deal->currentDoEvent()] as $event) {
+            $values[] = $event?->only(['id', 'created_at']);
         }
 
         return md5((string) json_encode($values));
@@ -50,6 +56,7 @@ final class DoCorrection
             'vehicle_ownership' => ['nullable', Rule::enum(VehicleOwnership::class)],
         ])->validate();
 
+        $dates = $this->dates->apply($deal, $input);
         $before = $deal->only(['vehicle_model', 'vehicle_color', 'vehicle_ownership', ...self::AREA, ...self::FINANCING]);
         $labels = $this->labels($deal);
         $deal->fill([
@@ -58,7 +65,7 @@ final class DoCorrection
             ...(array_key_exists('financing', $data) ? $this->financing($deal, $data['financing'] ?? []) : []),
         ]);
         $changed = array_keys($deal->getDirty());
-        if ($changed === []) {
+        if ($changed === [] && $dates['changes'] === []) {
             throw ValidationException::withMessages(['changes' => 'Belum ada data yang diubah.']);
         }
 
@@ -68,17 +75,17 @@ final class DoCorrection
             // Tenor and insurance are not in the snapshot; refreshing it for them would only pick up master changes.
             ...($deal->isDirty(['financing_type', 'leasing_id', 'financing_other_name']) ? ['financing_snapshot' => TransactionSnapshots::financing($deal)] : []),
         ];
-        $before = [...array_intersect_key($before, array_flip($changed)), ...$event->only(array_keys($snapshots))];
+        $before = [...$dates['before'], ...array_intersect_key($before, array_flip($changed)), ...$event->only(array_keys($snapshots))];
         $deal->save();
         $event->update($snapshots);
 
-        $changes = [];
+        $changes = $dates['changes'];
         foreach ($this->labels($deal) as $label => $value) {
             if ($value !== $labels[$label]) {
                 $changes[] = "$label: {$labels[$label]} → $value";
             }
         }
-        AuditRecorder::record($actor, 'transaction.do_corrected', $deal->customer, $before, [...$deal->only($changed), ...$snapshots], [
+        AuditRecorder::record($actor, 'transaction.do_corrected', $deal->customer, $before, [...$dates['after'], ...$deal->only($changed), ...$snapshots], [
             'transaction_public_id' => $deal->public_id,
             'do_event_id' => $event->id,
             'reason' => $reason,
