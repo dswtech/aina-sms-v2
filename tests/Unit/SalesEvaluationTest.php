@@ -159,3 +159,20 @@ it('reads the open month from the running month: a DO clears the streak, none na
         ->and($empty['zero_sales'])->toBe(['months' => 1, 'warning' => true, 'open_month' => '2027-05'])
         ->and($empty['outcome'])->toBeNull();
 });
+
+it('clears the no-sales warning as soon as the running month has a DO', function () {
+    $run = fn (string $asOf): ?array => evalRun('gold', [], $asOf, '2027-05', monthly: evalMonthly('2026-12', [15, 15, 15, 15, 0, 30], [1, 1, 1, 1, 0, 2]));
+
+    expect($run('2027-05')['zero_sales'])->toBe(['months' => 0, 'warning' => false])
+        // The page of an earlier month keeps what was true then.
+        ->and($run('2027-04')['zero_sales'])->toBe(['months' => 1, 'warning' => true]);
+});
+
+it('keeps the out recommendation after two empty months when the running month has a DO', function () {
+    $result = evalRun('gold', [], '2027-05', '2027-05', monthly: evalMonthly('2026-12', [15, 15, 15, 0, 0, 30], [1, 1, 1, 0, 0, 2]));
+
+    // The Admin still has this recommendation to act on, so the Sales page must show it too.
+    expect($result['outcome'])->toMatchArray(['action' => 'out', 'to' => null])
+        ->and($result['zero_sales'])->toBe(['months' => 2, 'warning' => false])
+        ->and($result['latest_action']['action'])->toBe('out');
+});

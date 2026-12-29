@@ -111,3 +111,26 @@ it('shows no rule set before the first one and rejects a future month', function
     $this->actingAs($this->mine)->get('/sales-points/rules?month=2026-10')->assertOk()->assertInertia(fn (Assert $p) => $p->where('rules', null));
     $this->actingAs($this->mine)->get('/sales-points/rules?month=2027-01')->assertSessionHasErrors('month');
 });
+
+it('keeps the no-sales warning right on the third of the month', function () {
+    DB::table('dealers')->where('id', $this->dealer->id)->update(['sales_points_career_starts_on' => '2026-11-01']);
+    // Andi: December empty, January sold. Budi: November sold, December and January empty.
+    foreach ([[$this->mine, '2027-01-15 03:00:00'], [$this->theirs, '2026-11-15 03:00:00']] as [$sales, $doneAt]) {
+        $deal = DealTransaction::create(['dealer_id' => $this->dealer->id, 'team_id' => $this->team->id, 'customer_id' => Customer::factory()->create(['dealer_id' => $this->dealer->id])->id,
+            'sales_id' => $sales->id, 'vehicle_model' => 'Avanza', 'current_stage' => PipelineStage::Do]);
+        $deal->stageHistories()->create(['from_stage' => 'spk', 'to_stage' => 'do', 'actor_id' => $sales->id, 'created_at' => $doneAt,
+            'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true, 'sales_points' => 15]);
+    }
+    $zero = function (User $sales, string $url): array {
+        $row = $this->actingAs($sales)->get($url)->assertOk()->inertiaProps();
+
+        return ($row['report']['rows'][0] ?? $row['dashboard']['salesPoints'])['evaluation']['zero_sales'];
+    };
+    $this->travelTo(CarbonImmutable::parse('2027-02-03 09:00:00', 'Asia/Jakarta'));
+
+    foreach (['/sales-points?month=2027-01', '/sales-points', '/dashboard'] as $url) {
+        expect($zero($this->mine, $url))->toBe(['months' => 0, 'warning' => false]);
+    }
+    expect($zero($this->theirs, '/sales-points?month=2027-01'))->toBe(['months' => 1, 'warning' => true])
+        ->and($zero($this->theirs, '/dashboard'))->toBe(['months' => 1, 'warning' => true, 'open_month' => '2027-01']);
+});

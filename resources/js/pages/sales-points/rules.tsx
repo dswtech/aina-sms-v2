@@ -85,7 +85,7 @@ const GENERAL = [
     ],
     [
         'Tanpa penjualan',
-        'Silver, Gold, dan Platinum mendapat peringatan setelah 1 bulan tanpa DO dan rekomendasi keluar (Freelance) setelah 2 bulan berturut-turut, tanpa menunggu akhir masa.',
+        'Silver, Gold, dan Platinum mendapat peringatan setelah 1 bulan tanpa DO dan rekomendasi keluar (Freelance) setelah 2 bulan berturut-turut, tanpa menunggu akhir masa. Satu bulan baru dihitung selesai mulai tanggal 6 bulan berikutnya.',
     ],
     [
         'Keputusan',

@@ -23,6 +23,6 @@ Sales kadang baru menginput DO tanggal 31 pada tanggal 1. Bulan lalu sudah terku
 
 ## Konsekuensi
 
-- Realisasi, target, poin, dan laporan bulan lalu masih dapat berubah sampai tanggal 5.
+- Realisasi, target, poin, dan laporan bulan lalu masih dapat berubah sampai tanggal 5. Setelah itu, poin masih dapat berubah lewat Koreksi DO yang mengganti kendaraan (DO bulan berjalan dan bulan sebelumnya).
 - Pada tanggal 1–5, Poin Sales bulan berjalan dapat menampilkan masa evaluasi baru yang pada tanggal 6 ternyata menjadi perpanjangan.
 - Lead yang baru dibuat bulan ini tetap tidak dapat ber-SPK atau DO di bulan sebelumnya.
