@@ -5,13 +5,14 @@ namespace App\Services;
 use App\Enums\PipelineStage;
 use App\Models\DealTransaction;
 use App\Models\StageHistory;
+use App\Support\ReportingPeriod;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
-/** Moves the stored SPK and DO dates within the current Jakarta month; closed months keep their figures. */
+/** Moves the stored SPK and DO dates within the Jakarta months that are still open; locked months keep their figures. */
 final class StageDateCorrection
 {
     /**
@@ -126,7 +127,7 @@ final class StageDateCorrection
             throw ValidationException::withMessages([$field => "Transaksi ini tidak punya tanggal {$stage}."]);
         }
         if (! $this->isOpen($event)) {
-            throw ValidationException::withMessages([$field => "Tanggal {$stage} bulan sebelumnya tidak dapat diubah."]);
+            throw ValidationException::withMessages([$field => "Tanggal {$stage} di bulan yang sudah terkunci tidak dapat diubah."]);
         }
         if ($date > $this->day(now())) {
             throw ValidationException::withMessages([$field => "Tanggal {$stage} tidak boleh setelah hari ini."]);
@@ -139,10 +140,10 @@ final class StageDateCorrection
         return $date;
     }
 
-    /** The first of this month, or the day the lead (or a locked SPK) was made when that is later. */
+    /** The start of the oldest open month, or the day the lead (or a locked SPK) was made when that is later. */
     private function earliest(DealTransaction $deal, ?StageHistory $locked = null): string
     {
-        return max(now('Asia/Jakarta')->format('Y-m-01'), $this->day($locked->created_at ?? $deal->created_at));
+        return max(ReportingPeriod::earliestOpen()->toDateString(), $this->day($locked->created_at ?? $deal->created_at));
     }
 
     /**
@@ -159,7 +160,7 @@ final class StageDateCorrection
 
     private function isOpen(StageHistory $event): bool
     {
-        return substr($this->day($event->created_at), 0, 7) === now('Asia/Jakarta')->format('Y-m');
+        return $event->created_at->greaterThanOrEqualTo(ReportingPeriod::earliestOpen());
     }
 
     /** Noon keeps the Jakarta day in UTC; today is stored as it is entered. */

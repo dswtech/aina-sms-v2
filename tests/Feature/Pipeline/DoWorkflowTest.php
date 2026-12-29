@@ -174,13 +174,14 @@ it('cancels pending follow-ups when a deal reaches DO', function () {
         ->and($completed->fresh()->status)->toBe('completed');
 });
 
-it('lets Admin cancel a DO only in the Jakarta month it was recorded', function () {
+it('lets Admin cancel a DO through the fifth of the next Jakarta month', function () {
     ['deal' => $deal, 'sales' => $sales, 'admin' => $admin] = spkDealForDo();
     $this->travelTo(CarbonImmutable::parse('2026-10-31 23:59', 'Asia/Jakarta'));
     $event = recordDo($deal, $sales);
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 23:59', 'Asia/Jakarta'));
     expect($admin->can('cancelDo', $deal->fresh()))->toBeTrue();
 
-    $this->travelTo(CarbonImmutable::parse('2026-11-01 00:00', 'Asia/Jakarta'));
+    $this->travelTo(CarbonImmutable::parse('2026-11-06 00:00', 'Asia/Jakarta'));
     expect($admin->can('cancelDo', $deal->fresh()))->toBeFalse();
     $this->actingAs($admin)->postJson(route('transactions.cancel-do', $deal), ['reason' => 'Terlambat', 'do_event_id' => $event->id])->assertForbidden();
 });
