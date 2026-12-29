@@ -13,6 +13,7 @@ Dokumen dalam folder ini disusun untuk agent dan engineer yang tidak ikut dalam 
 
 | File | Jenis | Fungsi |
 |---|---|---|
+| [../superpowers/specs/2026-12-29-masa-tenggang-tanggal-spk-do-design.md](../superpowers/specs/2026-12-29-masa-tenggang-tanggal-spk-do-design.md) | Desain | Tanggal SPK/DO bulan sebelumnya boleh diisi dan dikoreksi sampai tanggal 5; rekomendasi kategori menunggu tanggal 6. Menunggu persetujuan. |
 | [../superpowers/specs/2026-12-29-kontribusi-sales-design.md](../superpowers/specs/2026-12-29-kontribusi-sales-design.md) | Desain singkat | Tab Kontribusi Sales: porsi DO dibanding porsi target per tim; disetujui 29 Desember 2026. |
 | [../superpowers/plans/2026-12-29-kontribusi-sales.md](../superpowers/plans/2026-12-29-kontribusi-sales.md) | Rencana | Tiga task: laporan di server; tab, kartu, dan grafik; dokumen dan pemeriksaan. |
 | [../superpowers/specs/2026-12-29-koreksi-tanggal-spk-do-design.md](../superpowers/specs/2026-12-29-koreksi-tanggal-spk-do-design.md) | Desain | Supervisor dan Admin mengoreksi tanggal SPK/DO bulan berjalan; disetujui 29 Desember 2026. |
