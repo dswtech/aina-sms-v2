@@ -168,7 +168,13 @@ export function PeriodPicker({ period }: { period: string }) {
         <form
             onSubmit={(event) => {
                 event.preventDefault();
-                form.get(url.split('?')[0], { preserveScroll: true });
+                const [path, query] = url.split('?');
+                // Stay on the open tab.
+                const view = new URLSearchParams(query).get('view');
+                form.get(
+                    view ? `${path}?view=${encodeURIComponent(view)}` : path,
+                    { preserveScroll: true },
+                );
             }}
             className="flex flex-wrap items-end gap-3"
         >
