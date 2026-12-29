@@ -26,15 +26,17 @@ async function salesContribution(page) {
         assert(await tab.evaluate((node) => node === document.activeElement), message);
     };
 
-    // Real data: the fixture's one Sales has DO this month and no target.
+    // Real data. Earlier scripts share this database and may have saved a target or changed the DO count.
     await page.setViewportSize({ width: 1440, height: 900 });
     await login('g11.spv');
     assert((await page.getByRole('tab', { name: 'Kontribusi Sales' }).count()) === 0, 'Beranda should have no tabs');
     await page.goto(`${origin}/targets`);
     await page.getByRole('region', { name: 'Asal forecast' }).waitFor();
     await contribution.click();
-    await page.getByText('Belum ada target', { exact: false }).first().waitFor();
-    await page.getByText('Porsi target belum lengkap: 1 Sales belum punya target.').waitFor();
+    const real = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3, name: 'G11 Synthetic Sales' }) });
+    await real.waitFor();
+    const figures = await real.locator('dd').allTextContents();
+    assert(/^\d+ \/ (Belum ada target|[\d.,]+)$/.test(figures[0]), `Unexpected real figures: ${figures}`);
 
     const sales = (rows) =>
         rows.map(([name, units, target, expected = true], id) => ({ id: id + 1, name, units, target, expected }));
