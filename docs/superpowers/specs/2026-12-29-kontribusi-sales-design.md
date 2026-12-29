@@ -1,7 +1,7 @@
 # Desain Singkat: Tab Kontribusi Sales
 
 Tanggal: 29 Desember 2026
-Status: Menunggu persetujuan pemilik; enam perbaikan hasil review 29 Desember 2026 sudah dimasukkan. Butir bertanda **(usulan)** belum dibahas dan perlu diperiksa.
+Status: Disetujui pemilik, 29 Desember 2026, termasuk butir bertanda **(usulan)**.
 
 ## Tujuan
 

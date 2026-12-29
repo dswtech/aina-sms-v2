@@ -13,7 +13,8 @@ Dokumen dalam folder ini disusun untuk agent dan engineer yang tidak ikut dalam 
 
 | File | Jenis | Fungsi |
 |---|---|---|
-| [../superpowers/specs/2026-12-29-kontribusi-sales-design.md](../superpowers/specs/2026-12-29-kontribusi-sales-design.md) | Desain singkat | Tab Kontribusi Sales: porsi DO dibanding porsi target per tim; menunggu persetujuan. |
+| [../superpowers/specs/2026-12-29-kontribusi-sales-design.md](../superpowers/specs/2026-12-29-kontribusi-sales-design.md) | Desain singkat | Tab Kontribusi Sales: porsi DO dibanding porsi target per tim; disetujui 29 Desember 2026. |
+| [../superpowers/plans/2026-12-29-kontribusi-sales.md](../superpowers/plans/2026-12-29-kontribusi-sales.md) | Rencana | Tiga task: laporan di server; tab, kartu, dan grafik; dokumen dan pemeriksaan. |
 | [../superpowers/specs/2026-12-29-koreksi-tanggal-spk-do-design.md](../superpowers/specs/2026-12-29-koreksi-tanggal-spk-do-design.md) | Desain | Supervisor dan Admin mengoreksi tanggal SPK/DO bulan berjalan; disetujui 29 Desember 2026. |
 | [../superpowers/plans/2026-12-29-koreksi-tanggal-spk-do.md](../superpowers/plans/2026-12-29-koreksi-tanggal-spk-do.md) | Rencana | Tiga task: server, form, serta uji browser dan dokumen. |
 | [adr/ADR-015-stage-date-correction.md](adr/ADR-015-stage-date-correction.md) | ADR | Tanggal SPK/DO tersimpan dapat dikoreksi dalam bulan berjalan; tahap sebelumnya ikut maju (PIP-01, PIP-07). |
