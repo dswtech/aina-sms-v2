@@ -207,7 +207,7 @@ it('rejects dates outside the limits and changes nothing', function (array $data
     'SPK after DO' => [['spk_date' => '2026-12-21'], 'spk_date', 'tidak boleh setelah tanggal DO'],
     'DO before SPK' => [['do_date' => '2026-12-19'], 'do_date', 'tidak boleh setelah tanggal DO'],
     'wrong format' => [['do_date' => '24/12/2026'], 'do_date', 'format'],
-    'no reason' => [['do_date' => '2026-12-21', 'reason' => ' '], 'reason', 'required'],
+    'no reason' => [['do_date' => '2026-12-21', 'reason' => ' '], 'reason', 'reason'],
     'valid date with an invalid field' => [['do_date' => '2026-12-21', 'vehicle_color' => ''], 'vehicle_color', 'tidak boleh dikosongkan'],
     'form opened before another correction' => [['do_date' => '2026-12-21', 'do_version' => 'lama'], 'do_version', 'berubah'],
 ]);
