@@ -77,3 +77,15 @@ it('sends nothing without a pending recommendation', function () {
 
     expect(DB::table('notifications')->count())->toBe(0);
 });
+
+it('waits for the sixth, when the previous month is locked', function () {
+    promotedSales($this->f, 'Ani', $this->team);
+
+    $this->travelTo(CarbonImmutable::parse('2027-06-05 00:10', 'Asia/Jakarta'));
+    $this->artisan('notifications:sales-recommendations')->assertSuccessful();
+    expect(DB::table('notifications')->count())->toBe(0);
+
+    $this->travelTo(CarbonImmutable::parse('2027-06-06 00:10', 'Asia/Jakarta'));
+    $this->artisan('notifications:sales-recommendations')->assertSuccessful();
+    expect(recommendationNotices($this->f['admin']))->toHaveCount(1);
+});

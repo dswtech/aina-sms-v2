@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\UserRole;
 use App\Models\SalesCategoryAssignment;
 use App\Models\User;
+use App\Support\ReportingPeriod;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -134,7 +135,8 @@ final class SalesEvaluation
 
             return $rules[$month];
         };
-        $current = now('Asia/Jakarta')->format('Y-m');
+        // Last month can still gain a late DO while it is open, so it is not complete yet.
+        $current = ReportingPeriod::earliestOpen()->format('Y-m');
 
         return collect($userIds)->mapWithKeys(fn (int|string $id): array => [$id => $starts->has($id)
             ? self::evaluate($assignments->get($id, []), $monthly[$id] ?? [], $rulesFor, $career, $asOfMonth, $current) : null])->all();
