@@ -141,6 +141,13 @@ class DealTransaction extends Model
             ->notReversed()->reorder()->latest('created_at')->latest('id')->first();
     }
 
+    /** The SPK that still counts for this deal; a later move back below SPK voids it. */
+    public function currentSpkEvent(): ?StageHistory
+    {
+        return $this->stageHistories()->effectiveFor(PipelineStage::Spk)
+            ->reorder()->latest('created_at')->latest('id')->first();
+    }
+
     public function stageEventId(): int
     {
         return (int) $this->stageHistories()->reorder()->max('id');

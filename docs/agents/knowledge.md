@@ -34,6 +34,7 @@ Hierarki kewenangan: `Admin → Branch Manager → Supervisor → Sales`.
 | Tanggal kejadian | Hari sebuah tahap benar-benar terjadi (`stage_histories.created_at`); dipakai laporan, target, dan poin. Aturan pengisiannya di PIP-01. |
 | Waktu input | Saat perubahan tahap disimpan di aplikasi (`stage_histories.recorded_at`; kosong berarti sama dengan tanggal kejadian). |
 | Koreksi DO | Memperbaiki data DO yang salah input tanpa membatalkan DO; berbeda dari Batalkan DO. Aturannya di PIP-07. |
+| Koreksi tanggal SPK | Memperbaiki tanggal kejadian SPK yang belum DO; tanggal SPK dan DO pada transaksi DO dikoreksi lewat Koreksi DO. Aturannya di PIP-01. |
 | Delivery | Tahap lama setelah DO untuk konfirmasi pengiriman; dihapus, DO kini tahap akhir ([ADR 010](adr/ADR-010-remove-delivery-stage.md)). |
 | Lost | Peluang penjualan berakhir tanpa transaksi dan wajib memiliki alasan yang dapat dievaluasi. |
 | Stagnant lead | Lead yang tidak memiliki aktivitas dalam ambang waktu yang ditetapkan produk. |

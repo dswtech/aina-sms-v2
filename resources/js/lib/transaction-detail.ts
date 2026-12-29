@@ -154,7 +154,19 @@ export function canMoveTo(from: string, to: string) {
     );
 }
 
-/** The user's choice while it is still offered, else the next stage, else the first one offered. */
+/** Earlier stages dated after a new SPK date: the server moves them along. One line per stage, its latest date. */
+export function pulledStages(
+    earlier: { label: string; date: string }[],
+    spk: string,
+) {
+    const latest = new Map(earlier.map((stage) => [stage.label, stage.date]));
+
+    return [...latest]
+        .filter(([, date]) => date > spk)
+        .map(([label, date]) => ({ label, date }));
+}
+
+/** The user's choice while it is still offered, else the next stage, else none: never a move back by default. */
 export function stageChoice(
     chosen: string,
     current: string,
@@ -162,9 +174,5 @@ export function stageChoice(
 ) {
     const next = OPEN_STAGES[OPEN_STAGES.indexOf(current) + 1] ?? 'do';
 
-    return (
-        [chosen, next].find((stage) => offered.includes(stage)) ??
-        offered[0] ??
-        ''
-    );
+    return [chosen, next].find((stage) => offered.includes(stage)) ?? '';
 }

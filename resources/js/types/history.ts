@@ -69,6 +69,15 @@ export type CustomerHistoryData = {
     timeline: HistoryPage<TimelineEvent>;
 };
 
+/** Dates (YYYY-MM-DD) that may be corrected; null means locked or not there. */
+export type DateCorrection = {
+    spk: string | null;
+    do: string | null;
+    min: string;
+    max: string;
+    earlier: { label: string; date: string }[];
+};
+
 /** JSON of GET /transactions/{public_id} used by the detail modal. */
 export type TransactionDetailData = {
     public_id: string;
@@ -137,6 +146,8 @@ export type TransactionDetailData = {
     can_record_do: boolean;
     can_cancel_do: boolean;
     can_correct_do: boolean;
+    can_correct_spk_date: boolean;
+    date_correction: DateCorrection | null;
     can_delete: boolean;
     do_event_id: number | null;
     do_version: string | null;

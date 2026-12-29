@@ -13,6 +13,9 @@ Dokumen dalam folder ini disusun untuk agent dan engineer yang tidak ikut dalam 
 
 | File | Jenis | Fungsi |
 |---|---|---|
+| [../superpowers/specs/2026-12-29-koreksi-tanggal-spk-do-design.md](../superpowers/specs/2026-12-29-koreksi-tanggal-spk-do-design.md) | Desain | Supervisor dan Admin mengoreksi tanggal SPK/DO bulan berjalan; disetujui 29 Desember 2026. |
+| [../superpowers/plans/2026-12-29-koreksi-tanggal-spk-do.md](../superpowers/plans/2026-12-29-koreksi-tanggal-spk-do.md) | Rencana | Tiga task: server, form, serta uji browser dan dokumen. |
+| [adr/ADR-015-stage-date-correction.md](adr/ADR-015-stage-date-correction.md) | ADR | Tanggal SPK/DO tersimpan dapat dikoreksi dalam bulan berjalan; tahap sebelumnya ikut maju (PIP-01, PIP-07). |
 | [../superpowers/specs/2026-12-28-konversi-sales-design.md](../superpowers/specs/2026-12-28-konversi-sales-design.md) | Desain singkat | Tab Konversi di Capaian Sales: diagram garis semua Sales dan tabel konversi per tahap; disetujui 28 Desember 2026. |
 | [../superpowers/plans/2026-12-28-konversi-sales.md](../superpowers/plans/2026-12-28-konversi-sales.md) | Rencana | Tiga task: perhitungan di server; helper persentase dan gaya garis; tab, diagram, tabel, panduan, dan dokumen. |
 | [../superpowers/specs/2026-12-28-tanggal-kejadian-spk-do-design.md](../superpowers/specs/2026-12-28-tanggal-kejadian-spk-do-design.md) | Desain | Tanggal kejadian SPK/DO diisi di form dan Supervisor dapat mengoreksi DO Sales-nya; disetujui 28 Desember 2026. |

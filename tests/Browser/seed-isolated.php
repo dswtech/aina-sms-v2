@@ -80,6 +80,21 @@ foreach (['Ship', 'Cancel'] as $scenario) {
     $deal->stageHistories()->create(['from_stage' => PipelineStage::Lead, 'to_stage' => PipelineStage::Spk, 'actor_id' => $sales->id, 'created_at' => now()]);
 }
 
+// correct-stage-dates.js: a lead of last month whose later stages were all entered today.
+$datesCustomer = Customer::factory()->create(['name' => 'G11 Dates Customer', 'dealer_id' => $sales->dealer_id]);
+$datesCustomer->assignTo($sales);
+$datesDeal = DealTransaction::create([
+    'dealer_id' => $sales->dealer_id, 'team_id' => $team->id, 'sales_id' => $sales->id, 'customer_id' => $datesCustomer->id,
+    'vehicle_model' => 'G11 Dates', 'vehicle_color' => 'Hitam', 'vehicle_ownership' => 'first_buyer', 'financing_type' => 'cash', 'source' => 'walk_in',
+    'region_code' => '32.17', 'district_code' => '32.17.08',
+]);
+$lastMonth = now('Asia/Jakarta')->startOfMonth()->subDays(2)->utc();
+$datesDeal->forceFill(['created_at' => $lastMonth, 'progress_at' => $lastMonth])->save();
+$datesDeal->stageHistories()->create(['to_stage' => PipelineStage::Lead, 'actor_id' => $sales->id, 'created_at' => $lastMonth]);
+foreach ([PipelineStage::Prospect, PipelineStage::HotProspect, PipelineStage::Spk] as $stage) {
+    $datesDeal->transitionTo($stage, $sales, null, ['booking_fee_confirmed' => true]);
+}
+
 // Transactions/financing/area fixtures. Names avoid the "G11 DO ..." prefix mutated by do-workflow.js.
 User::factory()->branchManager()->create(['dealer_id' => $sales->dealer_id, 'name' => 'G11 Synthetic Manager', 'username' => 'g11.bm']);
 $db = fn (string $table) => DB::table($table);

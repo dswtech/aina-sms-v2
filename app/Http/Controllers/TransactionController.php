@@ -16,6 +16,7 @@ use App\Models\TeamMembership;
 use App\Models\User;
 use App\Services\CreateLeadTransaction;
 use App\Services\DoCorrection;
+use App\Services\StageDateCorrection;
 use App\Services\TransactionMasters;
 use App\Services\TransactionMetadata;
 use App\Services\TransactionTimeline;
@@ -376,6 +377,7 @@ class TransactionController extends Controller
         [$regions, $districts, $supervisors] = $this->lookups([$transaction]);
         $customer = $transaction->customer;
         $canCorrectDo = $actor->can('correctDo', $transaction);
+        $canCorrectSpkDate = $actor->can('correctSpkDate', $transaction);
 
         return response()->json([
             ...$this->row($transaction, $actor, $regions, $districts, $supervisors, $this->leasingNames([$transaction])),
@@ -416,7 +418,9 @@ class TransactionController extends Controller
             // Correction is open to the dealer Admin and the Sales' Supervisor, but cancelling stays Admin-only; this event id serves both forms.
             'can_correct_do' => $canCorrectDo,
             'do_event_id' => $canCorrectDo ? $transaction->currentDoEvent()?->id : null,
-            'do_version' => $canCorrectDo ? DoCorrection::version($transaction) : null,
+            'can_correct_spk_date' => $canCorrectSpkDate,
+            'date_correction' => $canCorrectDo || $canCorrectSpkDate ? app(StageDateCorrection::class)->form($transaction) : null,
+            'do_version' => $canCorrectDo || $canCorrectSpkDate ? DoCorrection::version($transaction) : null,
             'can_delete' => $actor->can('delete', $transaction),
             'stage_date' => in_array($transaction->current_stage, [PipelineStage::HotProspect, PipelineStage::Spk], true) && $actor->can('update', $transaction)
                 ? $transaction->stageDateLimits() : null,

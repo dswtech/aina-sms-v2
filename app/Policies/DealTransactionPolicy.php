@@ -55,6 +55,15 @@ class DealTransactionPolicy
                 [$now->format('Y-m'), $now->subMonthNoOverflow()->format('Y-m')], true);
     }
 
+    /** An SPK without DO; once DO is recorded its dates are part of correctDo. */
+    public function correctSpkDate(User $actor, DealTransaction $deal): bool
+    {
+        return $deal->current_stage === PipelineStage::Spk
+            && in_array($actor->role, [UserRole::Admin, UserRole::Supervisor], true)
+            && $this->view($actor, $deal)
+            && $deal->currentSpkEvent()?->created_at->setTimezone('Asia/Jakarta')->format('Y-m') === now('Asia/Jakarta')->format('Y-m');
+    }
+
     /** Only the side that gives direction decides it was followed up; DO and Lost end it for good. */
     public function closeCoaching(User $actor, DealTransaction $deal): bool
     {
