@@ -14,7 +14,7 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 - Selesai di branch `feat/sales-contribution`, belum merged dan belum dirilis; tanpa migration: [desain](../superpowers/specs/2026-12-29-kontribusi-sales-design.md), [rencana](../superpowers/plans/2026-12-29-kontribusi-sales.md), DSH-02 [PRD](PRD.md).
 - `TargetHistory::contribution` memangkas laporan Riwayat Target satu bulan menjadi DO dan target personal. Admin juga membacanya, jadi angka target management dan benchmark tidak boleh ditambahkan ke situ (ORG-06).
 - `PeriodPicker` kini mempertahankan `view` di URL. Kinerja Tim memakai `Dashboard` dengan prop `tabbed`; header dan tabnya digambar halaman lewat `ReportingTabs`.
-- Bukti: Pest 959 lulus (3 dilewati, SQLite), 112 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih; 32 skrip browser lulus dalam tiga kelompok terisolasi. Belum dicoba dengan data asli atau PostgreSQL.
+- Bukti: Pest 959 lulus (3 dilewati, SQLite), 112 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih; 32 skrip browser lulus dalam tiga kelompok terisolasi. Dicoba di aina.test (PostgreSQL, data lokal): total DO per tim sama dengan Realisasi untuk Oktober–Desember 2026, perhitungan 8–17 ms (pemanggilan pertama 71 ms), dan pemilik menyetujui tampilannya. Target kosong dan mantan anggota tidak ada di data lokal, jadi baru teruji dengan data buatan.
 - Batasan: Sales yang keluar di tengah bulan tanpa target tetapi punya DO membuat porsi target tim itu tidak tampil untuk bulan tersebut.
 - Entri `config/releases.php`, nomor versi manual, dan screenshot manual dikerjakan saat rilis.
 
