@@ -1,6 +1,6 @@
 # Desain: Masa tenggang tanggal SPK dan DO
 
-Status: menunggu persetujuan pemilik, 29 Desember 2026. Akan mengubah PIP-01, PIP-07, PNT-08, dan [ADR 015](../../agents/adr/ADR-015-stage-date-correction.md).
+Status: disetujui pemilik, 29 Desember 2026. Mengubah PIP-01, PIP-07, PNT-08, dan [ADR 015](../../agents/adr/ADR-015-stage-date-correction.md).
 
 ## Tujuan
 
