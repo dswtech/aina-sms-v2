@@ -4,6 +4,19 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.27.0',
+        'date' => '2026-12-29',
+        'notify' => true,
+        'summary' => 'Versi baru: tab Kontribusi Sales menunjukkan apakah hasil tim bergantung pada satu atau dua Sales saja.',
+        'items' => [
+            'Untuk Supervisor dan Admin: buka Target, lalu pilih tab Kontribusi Sales. Untuk Branch Manager: tab yang sama ada di Kinerja Tim.',
+            'Setiap tim punya satu kartu. Batang menunjukkan porsi DO setiap Sales dari seluruh DO tim, dan garis tegak menunjukkan porsi target personalnya, supaya adil bagi Sales yang targetnya berbeda.',
+            'Batang yang melewati garis berarti Sales menyumbang di atas porsinya dalam tim, belum tentu sudah mencapai target. Lihat kolom DO / target untuk itu.',
+            'Porsi target baru tampil setelah semua Sales di tim itu punya target. Supervisor mengisinya di Rencana Target Bulanan.',
+            'Di awal bulan jumlah DO masih sedikit, jadi satu orang bisa terlihat memegang seluruh hasil. Bandingkan beberapa bulan sebelum menyimpulkan.',
+        ],
+    ],
+    [
         'version' => '1.26.0',
         'date' => '2026-12-29',
         'notify' => true,
