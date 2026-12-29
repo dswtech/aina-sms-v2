@@ -31,14 +31,14 @@
 
 ### Task 1: Laporan kontribusi di server
 
-**Files:** Modify `app/Services/TargetHistory.php`, `app/Http/Controllers/DashboardController.php`. Test `tests/Feature/Reports/SalesContributionTest.php`.
+**Files:** Modify `app/Services/TargetHistory.php`, `app/Http/Controllers/DashboardController.php`. Test `tests/Feature/Reports/TargetHistoryTest.php`.
 
 **Produces:** prop Inertia `contribution`:
 `{ period: 'YYYY-MM-01', teams: [{ id, name, is_active, sales: [{ id, name, units: int, target: int|float|null, expected: bool }] }] }`
 
 - [ ] Test gagal: DO dan target per tim; Sales pindah tim muncul di kedua tim; mantan anggota `expected=false`; target kosong `null` dan nol `0`; DO dibatalkan tidak dihitung; batas bulan Jakarta; tim tanpa DO; total unit per tim sama dengan `TeamPerformance` `realization_units`.
 - [ ] Test gagal: Supervisor hanya timnya; Admin membuka `/targets?view=contribution` dan JSON-nya hanya berisi kunci di atas, tanpa `dashboard`; Branch Manager lewat `/team-performance?view=contribution`; Sales 403; `view=lain` ditolak; tanpa `view` halaman tetap mengirim `dashboard`.
-- [ ] Jalankan `php artisan test tests/Feature/Reports/SalesContributionTest.php`: gagal.
+- [ ] Jalankan `php artisan test tests/Feature/Reports/TargetHistoryTest.php`: gagal.
 - [ ] Implementasi `TargetHistory::contribution(User $actor, string $month): array` dan pilihan `view` (`in:performance,contribution`) untuk aksi `targets` dan `teams` saja.
 - [ ] Jalankan lagi: lulus. Commit `feat(targets): report sales contribution per team`.
 

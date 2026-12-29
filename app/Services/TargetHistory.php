@@ -99,6 +99,23 @@ class TargetHistory
     }
 
     /**
+     * One month of DO and personal targets per Sales and team. Management targets and benchmarks stay out: Admin reads this too (ORG-06).
+     *
+     * @return array<string, mixed>
+     */
+    public function contribution(User $actor, string $month): array
+    {
+        return ['period' => $month.'-01', 'teams' => array_map(fn (array $team): array => [
+            'id' => $team['id'], 'name' => $team['name'], 'is_active' => $team['is_active'],
+            'sales' => array_map(fn (array $sales): array => [
+                'id' => $sales['id'], 'name' => $sales['name'],
+                'units' => $sales['cells'][$month]['realization_units'], 'target' => $sales['cells'][$month]['target_units'],
+                'expected' => $sales['cells'][$month]['expected'],
+            ], $team['sales']),
+        ], $this->build($actor, $month, $month)['teams'])];
+    }
+
+    /**
      * Personal targets: the allocation in that team's plan, else the legacy target in the Sales' current team.
      *
      * @param  list<string>  $months

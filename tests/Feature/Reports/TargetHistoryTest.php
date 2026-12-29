@@ -302,3 +302,70 @@ it('validates the report range', function (string $query, string $field) {
     ['from=2024-01&to=2026-11', 'to'],
     ['from=bad', 'from'],
 ]);
+
+it('reports DO and personal targets per Sales of each team for the contribution tab', function () {
+    $f = historyDealer();
+    $a = historyTeam($f, 'Tim A', $f['supervisor']);
+    $b = historyTeam($f, 'Tim B', $f['supervisor']);
+    [$andi, $budi, $citra, $dodi, $moved] = array_map(fn (string $name): User => historySales($f, $name), ['Andi', 'Budi', 'Citra', 'Dodi', 'Pindah']);
+    foreach ([$andi, $budi, $citra] as $sales) {
+        historyMember($a, $sales);
+    }
+    historyMember($b, $dodi);
+    historyMember($a, $moved, '2026-10-20 00:00:00');
+    historyMember($b, $moved);
+    historyPlan($a, '2026-11', 10, [$andi->id => 4.5, $budi->id => 0]);
+    historyPlan($b, '2026-11', 5, [$moved->id => 5]);
+    // 1 November 00.30 and 30 November 23.30 WIB; the DO at 1 December 00.30 WIB is next month's.
+    historyDo($f, $a, $andi, '2026-10-31 17:30:00');
+    historyDo($f, $a, $andi, '2026-11-30 16:30:00');
+    historyDo($f, $a, $andi, '2026-11-30 17:30:00');
+    historyDo($f, $a, $moved, '2026-11-05 03:00:00');
+    historyDo($f, $b, $moved, '2026-11-06 03:00:00');
+    $cancelled = historyDo($f, $a, $budi, '2026-11-07 03:00:00');
+    $cancelled->stageHistories()->create(['from_stage' => 'do', 'to_stage' => 'spk', 'actor_id' => $budi->id, 'created_at' => '2026-11-08 03:00:00',
+        'reverses_stage_history_id' => $cancelled->stageHistories()->value('id')]);
+
+    $report = app(TargetHistory::class)->contribution($f['supervisor'], '2026-11');
+    $row = fn (User $sales, int $units, int|float|null $target, bool $expected): array => ['id' => $sales->id, 'name' => $sales->name, 'units' => $units, 'target' => $target, 'expected' => $expected];
+    expect($report)->toBe(['period' => '2026-11-01', 'teams' => [
+        ['id' => $a->public_id, 'name' => 'Tim A', 'is_active' => true, 'sales' => [
+            $row($andi, 2, 4.5, true), $row($budi, 0, 0, true), $row($citra, 0, null, true), $row($moved, 1, null, false),
+        ]],
+        ['id' => $b->public_id, 'name' => 'Tim B', 'is_active' => true, 'sales' => [$row($dodi, 0, null, true), $row($moved, 1, 5, true)]],
+    ]]);
+
+    $teams = collect(app(TeamPerformance::class)->build($f['supervisor'], '2026-11')['dashboard']['teams']);
+    expect(collect($report['teams'])->map(fn (array $team): int => array_sum(array_column($team['sales'], 'units')))->all())
+        ->toBe($teams->pluck('realization_units')->all());
+});
+
+it('sends the contribution tab without management figures', function (string $role, string $path, int $teams) {
+    $f = historyDealer();
+    $f['admin'] = User::factory()->admin()->create(['dealer_id' => $f['dealer']->id]);
+    $team = historyTeam($f, 'Tim A', $f['supervisor']);
+    historyTeam($f, 'Tim B');
+    $sales = historySales($f, 'Andi');
+    historyMember($team, $sales);
+    historyPlan($team, '2026-10', 10, [$sales->id => 12]);
+
+    $this->actingAs($f[$role])->get($path.'?view=contribution&period=2026-10')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->missing('dashboard')->has('contribution', 2)
+            ->where('contribution.period', '2026-10-01')->has('contribution.teams', $teams)
+            ->has('contribution.teams.0', 4)->has('contribution.teams.0.sales.0', 5)
+            ->where('contribution.teams.0.sales.0.target', 12));
+    $this->get($path)->assertInertia(fn (Assert $page) => $page->has('dashboard')->missing('contribution'));
+    $this->get($path.'?view=lain')->assertSessionHasErrors('view');
+})->with([
+    'supervisor' => ['supervisor', '/targets', 1],
+    'admin' => ['admin', '/targets', 2],
+    'branch manager' => ['manager', '/team-performance', 2],
+]);
+
+it('keeps the contribution tab away from Sales', function () {
+    $f = historyDealer();
+    $sales = historySales($f, 'Andi');
+    $this->actingAs($sales)->get('/targets?view=contribution')->assertForbidden();
+    $this->get('/team-performance?view=contribution')->assertForbidden();
+    $this->get('/dashboard?view=contribution')->assertOk()->assertInertia(fn (Assert $page) => $page->missing('contribution'));
+});
