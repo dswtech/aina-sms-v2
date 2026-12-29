@@ -4,6 +4,19 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.26.0',
+        'date' => '2026-12-29',
+        'notify' => true,
+        'summary' => 'Versi baru: Supervisor dan Admin kini bisa membetulkan tanggal SPK dan DO yang salah, tanpa membatalkan DO.',
+        'items' => [
+            'Untuk Supervisor dan Admin: pada transaksi SPK, klik Koreksi tanggal SPK di detail transaksi. Pada transaksi DO, klik Koreksi DO, lalu ubah Tanggal SPK atau Tanggal DO. Alasannya wajib diisi.',
+            'Hanya tanggal di bulan berjalan yang bisa dibetulkan, dan tanggal barunya juga harus di bulan berjalan. Tanggal bulan sebelumnya terkunci.',
+            'Bila Prospect atau Hot Prospect tercatat lebih akhir dari tanggal SPK yang baru, tanggalnya ikut maju. Perubahannya ditampilkan sebelum disimpan.',
+            'Target dan laporan mengikuti tanggal baru, dan koreksinya tampil di Pergerakan tahap.',
+            'Untuk Sales: bila tanggal SPK atau DO terlanjur salah, minta Supervisor atau Admin membetulkannya pada bulan yang sama. Tahap tidak perlu dimundurkan.',
+        ],
+    ],
+    [
         'version' => '1.25.0',
         'date' => '2026-12-28',
         'notify' => true,
