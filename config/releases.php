@@ -4,6 +4,20 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.28.0',
+        'date' => '2026-12-30',
+        'notify' => true,
+        'summary' => 'Versi baru: SPK dan DO bulan lalu masih bisa dicatat dan dibetulkan sampai tanggal 5 bulan berikutnya.',
+        'items' => [
+            'DO tanggal 31 yang baru sempat dicatat tanggal 1? Isi Tanggal DO dengan tanggal 31, supaya tetap masuk bulan lalu. Bila tanggalnya tidak diganti, DO masuk bulan ini. Hal yang sama berlaku untuk SPK.',
+            'Mulai tanggal 6, tanggal SPK dan DO bulan lalu terkunci. Lead yang baru dibuat bulan ini tidak bisa diberi SPK atau DO bulan lalu.',
+            'Untuk Supervisor dan Admin: tanggal SPK dan DO bulan lalu juga bisa dibetulkan sampai tanggal 5. Admin bisa membatalkan DO bulan lalu sampai tanggal yang sama.',
+            'Target, poin, dan laporan bulan lalu masih bisa berubah selama tanggal 1 sampai 5.',
+            'Rekomendasi kategori Sales kini muncul mulai tanggal 6, supaya DO yang terlambat dicatat ikut dihitung.',
+            'Peringatan bulan tanpa penjualan hilang begitu Sales punya DO di bulan yang sedang berjalan.',
+        ],
+    ],
+    [
         'version' => '1.27.0',
         'date' => '2026-12-29',
         'notify' => true,
