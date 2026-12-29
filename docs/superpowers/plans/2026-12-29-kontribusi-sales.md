@@ -36,11 +36,11 @@
 **Produces:** prop Inertia `contribution`:
 `{ period: 'YYYY-MM-01', teams: [{ id, name, is_active, sales: [{ id, name, units: int, target: int|float|null, expected: bool }] }] }`
 
-- [ ] Test gagal: DO dan target per tim; Sales pindah tim muncul di kedua tim; mantan anggota `expected=false`; target kosong `null` dan nol `0`; DO dibatalkan tidak dihitung; batas bulan Jakarta; tim tanpa DO; total unit per tim sama dengan `TeamPerformance` `realization_units`.
-- [ ] Test gagal: Supervisor hanya timnya; Admin membuka `/targets?view=contribution` dan JSON-nya hanya berisi kunci di atas, tanpa `dashboard`; Branch Manager lewat `/team-performance?view=contribution`; Sales 403; `view=lain` ditolak; tanpa `view` halaman tetap mengirim `dashboard`.
-- [ ] Jalankan `php artisan test tests/Feature/Reports/TargetHistoryTest.php`: gagal.
-- [ ] Implementasi `TargetHistory::contribution(User $actor, string $month): array` dan pilihan `view` (`in:performance,contribution`) untuk aksi `targets` dan `teams` saja.
-- [ ] Jalankan lagi: lulus. Commit `feat(targets): report sales contribution per team`.
+- [x] Test gagal: DO dan target per tim; Sales pindah tim muncul di kedua tim; mantan anggota `expected=false`; target kosong `null` dan nol `0`; DO dibatalkan tidak dihitung; batas bulan Jakarta; tim tanpa DO; total unit per tim sama dengan `TeamPerformance` `realization_units`.
+- [x] Test gagal: Supervisor hanya timnya; Admin membuka `/targets?view=contribution` dan JSON-nya hanya berisi kunci di atas, tanpa `dashboard`; Branch Manager lewat `/team-performance?view=contribution`; Sales 403; `view=lain` ditolak; tanpa `view` halaman tetap mengirim `dashboard`.
+- [x] Jalankan `php artisan test tests/Feature/Reports/TargetHistoryTest.php`: gagal.
+- [x] Implementasi `TargetHistory::contribution(User $actor, string $month): array` dan pilihan `view` (`in:performance,contribution`) untuk aksi `targets` dan `teams` saja.
+- [x] Jalankan lagi: lulus. Commit `feat(targets): report sales contribution per team`.
 
 ### Task 2: Tab, kartu, dan grafik
 
@@ -51,14 +51,14 @@
 - `contributionSummary(team): string | null`
 - `<ReportingTabs title period view />` dan `<SalesContribution report />`
 
-- [ ] Unit test gagal: contoh spec (33/28/17/11/11/0 dan 27/14/14/9/9/9, ringkasan "Andi dan Budi menyumbang 11 dari 18 DO (61%). Porsi target mereka 41%."), satu penyumbang, posisi kedua seri, target belum lengkap, mantan anggota tidak dihitung kurang, target desimal, total target nol, tanpa DO, dan tim kurang dari 3 Sales.
-- [ ] Implementasi helper; `pnpm run test:frontend` lulus.
-- [ ] Implementasi komponen dan kedua halaman. Skala batang dari `chartMaximum` semua tim.
-- [ ] Skrip browser terhadap fixture: pindah tab klik dan panah (fokus, bulan tetap), ganti bulan (tab tetap), isi kartu, tidak ada tab untuk Beranda, 390 px tanpa geser samping, terang dan gelap, tanpa error halaman.
-- [ ] Commit `feat(targets): add sales contribution tab`.
+- [x] Unit test gagal: contoh spec (33/28/17/11/11/0 dan 27/14/14/9/9/9, ringkasan "Andi dan Budi menyumbang 11 dari 18 DO (61%). Porsi target mereka 41%."), satu penyumbang, posisi kedua seri, target belum lengkap, mantan anggota tidak dihitung kurang, target desimal, total target nol, tanpa DO, dan tim kurang dari 3 Sales.
+- [x] Implementasi helper; `pnpm run test:frontend` lulus.
+- [x] Implementasi komponen dan kedua halaman. Skala batang dari `chartMaximum` semua tim.
+- [x] Skrip browser terhadap fixture: pindah tab klik dan panah (fokus, bulan tetap), ganti bulan (tab tetap), isi kartu, tidak ada tab untuk Beranda, 390 px tanpa geser samping, terang dan gelap, tanpa error halaman.
+- [x] Commit `feat(targets): add sales contribution tab`.
 
 ### Task 3: Dokumen dan pemeriksaan penuh
 
-- [ ] PRD DSH-02 menyebut tab dan aturan porsi; manual Supervisor bab 11; `docs/agents/memory.md`; manifest.
-- [ ] `composer ci:check`, `pnpm run build`, dan skrip browser yang menyentuh Target, Kinerja Tim, dan Beranda lulus.
-- [ ] Commit `docs(targets): document sales contribution tab`.
+- [x] PRD DSH-02 menyebut tab dan aturan porsi; manual Supervisor bab 11; `docs/agents/memory.md`; manifest.
+- [x] `composer ci:check`, `pnpm run build`, dan skrip browser yang menyentuh Target, Kinerja Tim, dan Beranda lulus.
+- [x] Commit `docs(targets): document sales contribution tab`.
