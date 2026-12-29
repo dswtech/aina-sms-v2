@@ -145,3 +145,34 @@ it('returns null for a rule set saved before the evaluation thresholds existed',
 
     expect(evalRun('trainee', [20, 20, 20], '2027-02', '2027-03', null, fn (string $month): array => $old))->toBeNull();
 });
+
+it('reads the open month from the running month: a DO clears the streak, none names the month', function () {
+    // As of June while May is still open.
+    $run = fn (array $units): ?array => evalRun('gold', [], '2027-06', '2027-05', monthly: evalMonthly('2026-12', array_map(fn (int $u): int => $u * 15, $units), $units));
+    $sold = $run([1, 1, 1, 1, 0, 2]);
+    $soldAfterTwo = $run([1, 1, 1, 0, 0, 2]);
+    $empty = $run([1, 1, 1, 1, 0, 0]);
+
+    expect($sold['zero_sales'])->toBe(['months' => 0, 'warning' => false])
+        ->and($soldAfterTwo['outcome'])->toBeNull()
+        ->and($soldAfterTwo['latest_action'])->toMatchArray(['action' => 'out', 'period_end' => '2027-04'])
+        ->and($empty['zero_sales'])->toBe(['months' => 1, 'warning' => true, 'open_month' => '2027-05'])
+        ->and($empty['outcome'])->toBeNull();
+});
+
+it('clears the no-sales warning as soon as the running month has a DO', function () {
+    $run = fn (string $asOf): ?array => evalRun('gold', [], $asOf, '2027-05', monthly: evalMonthly('2026-12', [15, 15, 15, 15, 0, 30], [1, 1, 1, 1, 0, 2]));
+
+    expect($run('2027-05')['zero_sales'])->toBe(['months' => 0, 'warning' => false])
+        // The page of an earlier month keeps what was true then.
+        ->and($run('2027-04')['zero_sales'])->toBe(['months' => 1, 'warning' => true]);
+});
+
+it('keeps the out recommendation after two empty months when the running month has a DO', function () {
+    $result = evalRun('gold', [], '2027-05', '2027-05', monthly: evalMonthly('2026-12', [15, 15, 15, 0, 0, 30], [1, 1, 1, 0, 0, 2]));
+
+    // The Admin still has this recommendation to act on, so the Sales page must show it too.
+    expect($result['outcome'])->toMatchArray(['action' => 'out', 'to' => null])
+        ->and($result['zero_sales'])->toBe(['months' => 2, 'warning' => false])
+        ->and($result['latest_action']['action'])->toBe('out');
+});

@@ -107,8 +107,9 @@ export function EvaluationProgress({
             <p className="font-medium tabular-nums">{remaining}</p>
             {zero.warning && (
                 <p role="status" className="font-medium text-destructive">
-                    {zero.months} bulan tanpa penjualan. Satu bulan lagi tanpa
-                    penjualan = keluar.
+                    {zero.open_month
+                        ? `${zero.months} bulan tanpa penjualan, dan ${shortMonth(zero.open_month)} juga belum ada DO. Bila tidak ada DO ${shortMonth(zero.open_month)} yang diinput sampai tanggal 5 = keluar.`
+                        : `${zero.months} bulan tanpa penjualan. Satu bulan lagi tanpa penjualan = keluar.`}
                 </p>
             )}
         </div>

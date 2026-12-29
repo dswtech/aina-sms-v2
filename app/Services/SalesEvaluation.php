@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\UserRole;
 use App\Models\SalesCategoryAssignment;
 use App\Models\User;
+use App\Support\ReportingPeriod;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -86,7 +87,12 @@ final class SalesEvaluation
                     $events[] = ['action' => 'out', 'to' => null, 'reason' => $zeroMonths.' bulan berturut-turut tanpa penjualan', 'period_end' => $month];
                 }
             }
-            $zeroSales = ['months' => $zeroMonths, 'warning' => $zeroMonths === 1];
+            // A DO in the unfinished month already ends the warning. Seen from the running month, a still open month without one is a last call.
+            $open = $asOfMonth > $currentMonth;
+            if (($open || ($asOfMonth === $currentMonth && $zeroMonths === 1)) && ($monthly[$currentMonth]['units'] ?? 0) > 0) {
+                $zeroMonths = 0;
+            }
+            $zeroSales = ['months' => $zeroMonths, 'warning' => $zeroMonths === 1] + ($open && $zeroMonths === 1 ? ['open_month' => $currentMonth] : []);
             $actions = array_merge($actions, $events);
             if ($zeroMonths >= 2 && $events !== []) {
                 $outcome = array_diff_key($events[array_key_last($events)], ['period_end' => true]);
@@ -134,7 +140,8 @@ final class SalesEvaluation
 
             return $rules[$month];
         };
-        $current = now('Asia/Jakarta')->format('Y-m');
+        // Last month can still gain a late DO while it is open, so it is not complete yet.
+        $current = ReportingPeriod::earliestOpen()->format('Y-m');
 
         return collect($userIds)->mapWithKeys(fn (int|string $id): array => [$id => $starts->has($id)
             ? self::evaluate($assignments->get($id, []), $monthly[$id] ?? [], $rulesFor, $career, $asOfMonth, $current) : null])->all();

@@ -98,12 +98,12 @@ async function correctStageDates(page) {
     form = dialog.getByRole('form', { name: 'Koreksi DO' });
     save = form.getByRole('button', { name: 'Simpan koreksi', exact: true });
     await pick('#correct-do-date', first);
-    // SPK cannot pass the DO date now chosen.
+    // SPK cannot pass the DO date now chosen; through the 5th, days of last month may be open before it.
     await page.locator('#correct-spk-date').click();
     const enabled = await page
         .locator('[data-slot="popover-content"] button[data-day]:enabled')
         .evaluateAll((days) => days.map((day) => day.dataset.day));
-    if (enabled.join() !== first)
+    if (enabled.filter((day) => day >= first).join() !== first)
         throw new Error(`SPK may pass the DO date: ${enabled.join()}`);
     await page.keyboard.press('Escape');
     await form.getByLabel('Alasan *').fill('Telat input sintetis.');

@@ -72,3 +72,43 @@ it('lists pending recommendations of active sales only', function () {
         ->and($pending[0])->toMatchArray(['user_id' => $promoted->id, 'name' => 'Ani', 'category' => 'silver'])
         ->and($pending[0]['latest_action'])->toMatchArray(['action' => 'promote', 'to' => 'gold', 'period_end' => '2027-05']);
 });
+
+it('waits for the sixth and includes a DO entered late for the previous month', function () {
+    $f = evalDealer();
+    $sales = pointsSales($f, 'Ani');
+    pointsCategory($sales, 'silver', '2026-12');
+    evalDos($f, null, $sales, [30, 30, 30, 30, 30]);
+    $this->travelTo(CarbonImmutable::parse('2027-06-05 23:59', 'Asia/Jakarta'));
+
+    expect(SalesEvaluation::pending($f['dealer']->id))->toBe([]);
+    $may = SalesEvaluation::forUsers($f['dealer']->id, [$sales->id], '2027-05')[$sales->id];
+    expect($may['outcome'])->toBeNull()->and($may['period']['status'])->toBe('running');
+    pointsDo($f, null, $sales, '2027-05-31 05:00:00', points: 31, customer: Customer::factory()->create(['dealer_id' => $f['dealer']->id]));
+    $this->travelTo(CarbonImmutable::parse('2027-06-06 00:00', 'Asia/Jakarta'));
+
+    $pending = SalesEvaluation::pending($f['dealer']->id);
+    expect($pending)->toHaveCount(1)->and($pending[0]['apply_month'])->toBe('2027-06')
+        ->and($pending[0]['latest_action'])->toMatchArray(['action' => 'promote', 'to' => 'gold', 'period_end' => '2027-05']);
+});
+
+it('does not count an open month as a month without sales', function () {
+    $f = evalDealer();
+    $sales = pointsSales($f, 'Ani');
+    pointsCategory($sales, 'silver', '2026-12');
+    evalDos($f, null, $sales, [30, 30, 30, 30]); // April and May are empty
+    $this->travelTo(CarbonImmutable::parse('2027-06-03 09:00', 'Asia/Jakarta'));
+    expect(SalesEvaluation::pending($f['dealer']->id))->toBe([]);
+
+    $this->travelTo(CarbonImmutable::parse('2027-06-06 09:00', 'Asia/Jakarta'));
+    expect(SalesEvaluation::pending($f['dealer']->id)[0]['latest_action'])->toMatchArray(['action' => 'out', 'period_end' => '2027-05']);
+});
+
+it('keeps an older recommendation while the previous month is open', function () {
+    $f = evalDealer();
+    $sales = pointsSales($f, 'Ani');
+    pointsCategory($sales, 'silver', '2026-12');
+    evalDos($f, null, $sales, [30, 30, 30, 30, 30, 31, 30]);
+    $this->travelTo(CarbonImmutable::parse('2027-07-03 09:00', 'Asia/Jakarta'));
+
+    expect(SalesEvaluation::pending($f['dealer']->id)[0]['latest_action'])->toMatchArray(['action' => 'promote', 'period_end' => '2027-05']);
+});

@@ -669,11 +669,9 @@ function Group({
 function ApproveAllDialog({
     items,
     sales,
-    currentMonth,
 }: {
     items: Recommendation[];
     sales: Sales[];
-    currentMonth: string;
 }) {
     const [open, setOpen] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -702,13 +700,11 @@ function ApproveAllDialog({
             <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>
-                        Tetapkan {items.length} rekomendasi mulai{' '}
-                        {monthLabel(currentMonth)}?
+                        Tetapkan {items.length} rekomendasi?
                     </DialogTitle>
                     <DialogDescription>
-                        Kategori yang sudah berlaku bulan ini tidak dapat
-                        dihapus. Rekomendasi Freelance/keluar tidak ikut
-                        ditetapkan.
+                        Kategori yang sudah berlaku tidak dapat dihapus.
+                        Rekomendasi Freelance/keluar tidak ikut ditetapkan.
                     </DialogDescription>
                 </DialogHeader>
                 <ul className="divide-y text-sm">
@@ -729,6 +725,7 @@ function ApproveAllDialog({
                                     <span className="font-medium">
                                         {categoryName(r.latest_action.to)}
                                     </span>
+                                    mulai {monthLabel(r.apply_month)}
                                 </span>
                             </li>
                         );
@@ -808,8 +805,8 @@ export default function SalesPointsSettings({
             title="Kategori & Poin Sales"
             description={
                 recommendations.length > 0
-                    ? 'Tinjau rekomendasi dari evaluasi poin, lalu tetapkan kategori tiap Sales.'
-                    : 'Atur kategori tiap Sales. Rekomendasi muncul setelah masa evaluasi berakhir.'
+                    ? 'Tinjau rekomendasi dari evaluasi poin, lalu tetapkan kategori tiap Sales. Rekomendasi baru muncul mulai tanggal 6 setelah masa evaluasi berakhir.'
+                    : 'Atur kategori tiap Sales. Rekomendasi muncul mulai tanggal 6 setelah masa evaluasi berakhir.'
             }
         >
             <RulesCard
@@ -854,7 +851,6 @@ export default function SalesPointsSettings({
                                     <ApproveAllDialog
                                         items={approvable}
                                         sales={sales}
-                                        currentMonth={currentMonth}
                                     />
                                 )
                             }

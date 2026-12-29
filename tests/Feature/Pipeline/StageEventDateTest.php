@@ -66,14 +66,53 @@ it('rejects a date outside the limits and changes nothing', function (string $da
     'tomorrow' => ['2026-12-29', 'Tanggal SPK tidak boleh setelah hari ini.'],
 ]);
 
-it('never reaches the previous month', function () {
-    $this->travelTo(CarbonImmutable::parse('2027-01-01 00:05', 'Asia/Jakarta'));
+/** Realized units of the Sales per month, December 2026 and January 2027. */
+function unitsByMonth(): array
+{
+    $months = app(SalesPoints::class)->dealerMonthly(test()->dealer->id, '2026-12', '2027-01')[test()->sales->id] ?? [];
+
+    return [$months['2026-12']['units'] ?? 0, $months['2027-01']['units'] ?? 0];
+}
+
+it('reaches the previous month through the fifth', function (string $now) {
+    $this->travelTo(CarbonImmutable::parse($now, 'Asia/Jakarta'));
+
+    moveStage('spk', '2026-12-31')->assertRedirect()->assertSessionHasNoErrors();
+    moveStage('do', '2026-12-31')->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(unitsByMonth())->toBe([1, 0]);
+})->with(['2027-01-01 00:05', '2027-01-05 23:59']);
+
+it('locks the previous month from the sixth', function () {
+    $this->travelTo(CarbonImmutable::parse('2027-01-06 00:00', 'Asia/Jakarta'));
 
     moveStage('spk', '2026-12-31')->assertUnprocessable()
         ->assertJsonValidationErrors(['stage_date' => 'Tanggal SPK di luar batas. Paling awal 1 Jan 2027.']);
     expect($this->deal->fresh()->current_stage)->toBe(PipelineStage::HotProspect);
     moveStage('spk', '2027-01-01')->assertRedirect();
-    expect(lastEventAt())->toBe('2027-01-01 00:05');
+    expect(lastEventAt())->toBe('2027-01-01 12:00');
+});
+
+it('never reaches two months back', function () {
+    $this->deal->stageHistories()->update(['created_at' => '2026-11-20 03:00:00']);
+    $this->travelTo(CarbonImmutable::parse('2027-01-03 10:00', 'Asia/Jakarta'));
+
+    expect($this->deal->fresh()->stageDateLimits())->toBe(['min' => '2026-12-01', 'max' => '2027-01-03', 'note' => 'Paling awal 1 Des 2026.']);
+    moveStage('spk', '2026-11-30')->assertUnprocessable()->assertJsonValidationErrors('stage_date');
+});
+
+it('keeps one unit in the previous month when its DO is cancelled and recorded again', function () {
+    moveStage('spk', '2026-12-28')->assertRedirect();
+    $this->travelTo(CarbonImmutable::parse('2026-12-30 10:00', 'Asia/Jakarta'));
+    moveStage('do', null)->assertRedirect();
+    $this->travelTo(CarbonImmutable::parse('2027-01-04 10:00', 'Asia/Jakarta'));
+
+    $this->actingAs($this->admin)->post(route('transactions.cancel-do', $this->deal), [
+        'reason' => 'Salah tanggal', 'do_event_id' => $this->deal->fresh()->currentDoEvent()->id])->assertRedirect()->assertSessionHasNoErrors();
+    expect(unitsByMonth())->toBe([0, 0]);
+    moveStage('do', '2026-12-31')->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(unitsByMonth())->toBe([1, 0]);
 });
 
 it('accepts the date only for SPK and DO, in one format', function () {

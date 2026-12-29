@@ -27,7 +27,12 @@ export type SalesEvaluation = {
         to: string | null;
         reason: string;
     } | null;
-    zero_sales: { months: number; warning: boolean };
+    zero_sales: {
+        months: number;
+        warning: boolean;
+        // last month, while a late DO can still be entered for it and it has none
+        open_month?: string;
+    };
     latest_action: {
         action: SalesEvaluationAction;
         to: string | null;

@@ -9,6 +9,13 @@
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
 
+## Pembaruan 29 Desember 2026: masa tenggang tanggal SPK dan DO
+
+- Branch `feat/previous-month-grace`, belum di-merge atau dirilis, tanpa migration: [ADR-016](adr/ADR-016-previous-month-grace.md), [desain](../superpowers/specs/2026-12-29-masa-tenggang-tanggal-spk-do-design.md), [rencana](../superpowers/plans/2026-12-29-masa-tenggang-tanggal-spk-do.md), aturan di PIP-01, PIP-07, dan PNT-08 [PRD](PRD.md). Manual 1.14.0 ditulis untuk aplikasi v1.28.0.
+- Batasnya satu fungsi, `ReportingPeriod::earliestOpen()`. `SalesEvaluation::forUsers` memakainya sebagai bulan pertama yang belum selesai, jadi notifikasi, halaman Admin, dan Poin Sales ikut menunggu tanggal 6.
+- Review akhir menemukan peringatan tanpa penjualan yang keliru pada tanggal 1–5; sudah diperbaiki di `SalesEvaluation::evaluate` (`zero_sales.open_month`) dan teksnya.
+- Bukti: Pest 971 lulus (3 dilewati, SQLite), test frontend, PHPStan, Pint, `vp check`, dan tsc bersih. Skrip browser `do-workflow`, `correct-stage-dates`, `sales-points`, `sales-point-settings`, dan `dashboard-layout` lulus; pemilih tanggal melintasi bulan dicoba pada lebar 390 px dengan batas dari server yang diganti. 27 skrip browser lain tidak dijalankan karena perubahan React hanya teks peringatan dan petunjuk.
+
 ## Pembaruan 29 Desember 2026: tab Kontribusi Sales
 
 - Dirilis sebagai v1.27.0 pada 29 Desember 2026 (PR #250, rilis #251; commit `7a06c81`), tanpa migration. Backup `aina-20261229-204343.dump` dibuat sebelum deploy; sesudahnya `/up`, `/login`, dan manual 200, queue dan scheduler aktif, notifikasi rilis terkirim ke 15 pengguna aktif. Total DO per tim di production sama dengan Realisasi untuk November dan Desember 2026 (1 tim, 15 Sales, semua target terisi; perhitungan di bawah 60 ms); tampilannya setelah login belum diperiksa agent. Manual 1.13.0: [desain](../superpowers/specs/2026-12-29-kontribusi-sales-design.md), [rencana](../superpowers/plans/2026-12-29-kontribusi-sales.md), DSH-02 [PRD](PRD.md).

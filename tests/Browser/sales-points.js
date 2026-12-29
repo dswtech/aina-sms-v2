@@ -119,7 +119,14 @@ async function salesPoints(page) {
                                 ],
                             },
                             outcome: null,
-                            zero_sales: { months: 0, warning: false },
+                            zero_sales:
+                                role === 'sales'
+                                    ? {
+                                          months: 1,
+                                          warning: true,
+                                          open_month: '2026-10',
+                                      }
+                                    : { months: 0, warning: false },
                             latest_action: null,
                         },
                         deals: [
@@ -397,6 +404,11 @@ async function salesPoints(page) {
                     .count()) === 0,
                 'sales sees no table',
             );
+            await page
+                .getByText(
+                    '1 bulan tanpa penjualan, dan Okt 2026 juga belum ada DO. Bila tidak ada DO Okt 2026 yang diinput sampai tanggal 5 = keluar.',
+                )
+                .waitFor({ timeout: 5000 });
             const meter = page.getByRole('meter', {
                 name: 'Capaian target poin',
             });

@@ -13,10 +13,13 @@ Dokumen dalam folder ini disusun untuk agent dan engineer yang tidak ikut dalam 
 
 | File | Jenis | Fungsi |
 |---|---|---|
+| [../superpowers/specs/2026-12-29-masa-tenggang-tanggal-spk-do-design.md](../superpowers/specs/2026-12-29-masa-tenggang-tanggal-spk-do-design.md) | Desain | Tanggal SPK/DO bulan sebelumnya boleh diisi dan dikoreksi sampai tanggal 5; rekomendasi kategori menunggu tanggal 6; disetujui 29 Desember 2026. |
+| [../superpowers/plans/2026-12-29-masa-tenggang-tanggal-spk-do.md](../superpowers/plans/2026-12-29-masa-tenggang-tanggal-spk-do.md) | Rencana | Tiga task: batas tanggal dan pembatalan; evaluasi kategori; dokumen dan pemeriksaan. |
 | [../superpowers/specs/2026-12-29-kontribusi-sales-design.md](../superpowers/specs/2026-12-29-kontribusi-sales-design.md) | Desain singkat | Tab Kontribusi Sales: porsi DO dibanding porsi target per tim; disetujui 29 Desember 2026. |
 | [../superpowers/plans/2026-12-29-kontribusi-sales.md](../superpowers/plans/2026-12-29-kontribusi-sales.md) | Rencana | Tiga task: laporan di server; tab, kartu, dan grafik; dokumen dan pemeriksaan. |
 | [../superpowers/specs/2026-12-29-koreksi-tanggal-spk-do-design.md](../superpowers/specs/2026-12-29-koreksi-tanggal-spk-do-design.md) | Desain | Supervisor dan Admin mengoreksi tanggal SPK/DO bulan berjalan; disetujui 29 Desember 2026. |
 | [../superpowers/plans/2026-12-29-koreksi-tanggal-spk-do.md](../superpowers/plans/2026-12-29-koreksi-tanggal-spk-do.md) | Rencana | Tiga task: server, form, serta uji browser dan dokumen. |
+| [adr/ADR-016-previous-month-grace.md](adr/ADR-016-previous-month-grace.md) | ADR | Bulan sebelumnya tetap terbuka untuk tanggal SPK/DO sampai tanggal 5; rekomendasi kategori mulai tanggal 6 (PIP-01, PIP-07, PNT-08). |
 | [adr/ADR-015-stage-date-correction.md](adr/ADR-015-stage-date-correction.md) | ADR | Tanggal SPK/DO tersimpan dapat dikoreksi dalam bulan berjalan; tahap sebelumnya ikut maju (PIP-01, PIP-07). |
 | [../superpowers/specs/2026-12-28-konversi-sales-design.md](../superpowers/specs/2026-12-28-konversi-sales-design.md) | Desain singkat | Tab Konversi di Capaian Sales: diagram garis semua Sales dan tabel konversi per tahap; disetujui 28 Desember 2026. |
 | [../superpowers/plans/2026-12-28-konversi-sales.md](../superpowers/plans/2026-12-28-konversi-sales.md) | Rencana | Tiga task: perhitungan di server; helper persentase dan gaya garis; tab, diagram, tabel, panduan, dan dokumen. |

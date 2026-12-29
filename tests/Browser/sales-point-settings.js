@@ -93,6 +93,7 @@ async function salesPointSettings(page) {
     await dialog.waitFor();
     assert((await dialog.getByText(target.name).count()) === 1, 'the preview lists the Sales');
     assert((await dialog.getByText('Gold', { exact: true }).count()) === 1, 'the preview names the new category');
+    assert((await dialog.getByText('mulai September 2026').count()) === 1, 'the preview names the month the category starts');
     await dialog.getByRole('button', { name: 'Batal' }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert(writes.length === 0, 'cancelling the preview saves nothing');

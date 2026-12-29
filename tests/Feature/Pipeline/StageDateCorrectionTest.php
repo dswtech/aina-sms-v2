@@ -212,28 +212,69 @@ it('rejects dates outside the limits and changes nothing', function (array $data
     'form opened before another correction' => [['do_date' => '2026-12-21', 'do_version' => 'lama'], 'do_version', 'berubah'],
 ]);
 
-it('locks the dates of the previous month but not its other DO data', function () {
+it('locks the dates of the previous month from the sixth but not its other DO data', function () {
     $this->travelTo(jkt('2026-12-31 23:50'));
     enterUpTo(PipelineStage::Do);
-    $this->travelTo(jkt('2027-01-01 00:05'));
+    $this->travelTo(jkt('2027-01-06 00:00'));
 
-    correctDates(['do_date' => '2027-01-01'])->assertUnprocessable()->assertJsonValidationErrors(['do_date' => 'bulan sebelumnya tidak dapat diubah']);
+    correctDates(['do_date' => '2027-01-01'])->assertUnprocessable()->assertJsonValidationErrors(['do_date' => 'bulan yang sudah terkunci']);
     correctDates(['do_date' => '2026-12-30'], $this->admin)->assertUnprocessable()->assertJsonValidationErrors('do_date');
     correctDates(['do_date' => '2026-12-31', 'vehicle_color' => 'Putih'])->assertRedirect()->assertSessionHasNoErrors();
     expect($this->deal->fresh()->vehicle_color)->toBe('Putih');
     $this->getJson(route('transactions.show', $this->deal))->assertJsonPath('date_correction.spk', null)->assertJsonPath('date_correction.do', null);
 });
 
-it('leaves an SPK of the previous month alone while its DO can move', function () {
+it('leaves an SPK of a locked month alone while its DO can move', function () {
     $this->travelTo(jkt('2026-12-30 10:00'));
     enterUpTo(PipelineStage::Spk);
-    $this->travelTo(jkt('2027-01-05 10:00'));
+    $this->travelTo(jkt('2027-01-06 10:00'));
     expect($this->supervisor->can('correctSpkDate', $this->deal->fresh()))->toBeFalse();
     advance(PipelineStage::Do);
 
     correctDates(['spk_date' => '2027-01-02'])->assertUnprocessable()->assertJsonValidationErrors('spk_date');
     correctDates(['do_date' => '2027-01-02'])->assertRedirect()->assertSessionHasNoErrors();
     expect($this->deal->currentDoEvent()->created_at->equalTo(jkt('2027-01-02 12:00')))->toBeTrue();
+});
+
+it('moves a DO dated on the first back into the previous month', function () {
+    $this->travelTo(jkt('2026-12-30 10:00'));
+    enterUpTo(PipelineStage::Spk);
+    $this->travelTo(jkt('2027-01-01 09:00'));
+    advance(PipelineStage::Do);
+    $this->travelTo(jkt('2027-01-05 23:59'));
+    $this->actingAs($this->supervisor)->getJson(route('transactions.show', $this->deal))
+        ->assertJsonPath('date_correction.spk', '2026-12-30')->assertJsonPath('date_correction.do', '2027-01-01')
+        ->assertJsonPath('date_correction.min', '2026-12-07');
+
+    correctDates(['do_date' => '2026-12-31'])->assertRedirect()->assertSessionHasNoErrors();
+
+    $months = app(SalesPoints::class)->dealerMonthly($this->dealer->id, '2026-12', '2027-01')[$this->sales->id];
+    expect($months['2026-12']['units'])->toBe(1)->and($months['2027-01']['units'] ?? 0)->toBe(0);
+});
+
+it('corrects an SPK of the previous month through the fifth', function () {
+    $this->travelTo(jkt('2026-12-30 10:00'));
+    enterUpTo(PipelineStage::Spk);
+    $this->travelTo(jkt('2027-01-05 23:59'));
+
+    correctDates(['spk_date' => '2026-12-28'])->assertRedirect()->assertSessionHasNoErrors();
+    expect(countedDays()['spk'])->toBe([28]);
+    $this->travelTo(jkt('2027-01-06 00:00'));
+    correctDates(['spk_date' => '2026-12-27'])->assertForbidden();
+});
+
+it('keeps an SPK two months back locked while its DO of the previous month can move', function () {
+    $this->deal->forceFill(['created_at' => jkt('2026-11-10 10:00')->utc()])->save();
+    $this->deal->stageHistories()->update(['created_at' => jkt('2026-11-10 10:00')->utc()]);
+    $this->travelTo(jkt('2026-11-20 10:00'));
+    enterUpTo(PipelineStage::Spk);
+    $this->travelTo(jkt('2026-12-20 10:00'));
+    advance(PipelineStage::Do);
+    $this->travelTo(jkt('2027-01-03 10:00'));
+
+    correctDates(['spk_date' => '2026-12-02'])->assertUnprocessable()->assertJsonValidationErrors(['spk_date' => 'bulan yang sudah terkunci']);
+    correctDates(['do_date' => '2026-12-21'])->assertRedirect()->assertSessionHasNoErrors();
+    expect(countedDays()['do'])->toBe([21]);
 });
 
 it('is for the dealer Admin and the Supervisor of the Sales', function () {

@@ -26,6 +26,12 @@ final readonly class ReportingPeriod
         };
     }
 
+    /** Start of the oldest Jakarta month whose SPK and DO dates may still change: last month stays open through the 5th. */
+    public static function earliestOpen(): CarbonImmutable
+    {
+        return CarbonImmutable::now('Asia/Jakarta')->subDays(5)->startOfMonth();
+    }
+
     public CarbonImmutable $start;
 
     public CarbonImmutable $end;

@@ -9,6 +9,7 @@ use App\Enums\VehicleOwnership;
 use App\Notifications\DealStageChanged;
 use App\Services\DealAudience;
 use App\Services\TransactionSnapshots;
+use App\Support\ReportingPeriod;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -158,7 +159,7 @@ class DealTransaction extends Model
     {
         $since = $this->currentStageSince()->startOfDay();
         $today = CarbonImmutable::now('Asia/Jakarta');
-        $min = $since->max($today->startOfMonth());
+        $min = $since->max(ReportingPeriod::earliestOpen());
         $label = $min->settings(['locale' => 'id'])->translatedFormat('j M Y');
 
         return [

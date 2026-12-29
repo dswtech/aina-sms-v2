@@ -6,6 +6,7 @@ use App\Enums\PipelineStage;
 use App\Enums\UserRole;
 use App\Models\DealTransaction;
 use App\Models\User;
+use App\Support\ReportingPeriod;
 
 class DealTransactionPolicy
 {
@@ -35,11 +36,11 @@ class DealTransactionPolicy
 
     public function cancelDo(User $actor, DealTransaction $deal): bool
     {
-        // A DO is only reversible in its own Jakarta month, so closed months keep their realization.
+        // A DO is only reversible while its month is open, so locked months keep their realization.
         return $deal->current_stage === PipelineStage::Do
             && $actor->role === UserRole::Admin
             && $this->view($actor, $deal)
-            && $deal->currentDoEvent()?->created_at->setTimezone('Asia/Jakarta')->format('Y-m') === now('Asia/Jakarta')->format('Y-m');
+            && $deal->currentDoEvent()?->created_at->greaterThanOrEqualTo(ReportingPeriod::earliestOpen()) === true;
     }
 
     public function correctDo(User $actor, DealTransaction $deal): bool
@@ -61,7 +62,7 @@ class DealTransactionPolicy
         return $deal->current_stage === PipelineStage::Spk
             && in_array($actor->role, [UserRole::Admin, UserRole::Supervisor], true)
             && $this->view($actor, $deal)
-            && $deal->currentSpkEvent()?->created_at->setTimezone('Asia/Jakarta')->format('Y-m') === now('Asia/Jakarta')->format('Y-m');
+            && $deal->currentSpkEvent()?->created_at->greaterThanOrEqualTo(ReportingPeriod::earliestOpen()) === true;
     }
 
     /** Only the side that gives direction decides it was followed up; DO and Lost end it for good. */
