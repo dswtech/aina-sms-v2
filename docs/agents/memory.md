@@ -13,7 +13,8 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 
 - Branch `feat/previous-month-grace`, belum di-merge atau dirilis, tanpa migration: [ADR-016](adr/ADR-016-previous-month-grace.md), [desain](../superpowers/specs/2026-12-29-masa-tenggang-tanggal-spk-do-design.md), [rencana](../superpowers/plans/2026-12-29-masa-tenggang-tanggal-spk-do.md), aturan di PIP-01, PIP-07, dan PNT-08 [PRD](PRD.md). Manual 1.14.0 ditulis untuk aplikasi v1.28.0.
 - Batasnya satu fungsi, `ReportingPeriod::earliestOpen()`. `SalesEvaluation::forUsers` memakainya sebagai bulan pertama yang belum selesai, jadi notifikasi, halaman Admin, dan Poin Sales ikut menunggu tanggal 6.
-- Bukti: Pest 970 lulus (3 dilewati, SQLite), test frontend, PHPStan, Pint, `vp check`, dan tsc bersih. Skrip browser `do-workflow` dan `correct-stage-dates` lulus; pemilih tanggal melintasi bulan dicoba pada lebar 390 px dengan batas dari server yang diganti. 30 skrip browser lain tidak dijalankan karena kode React tidak berubah.
+- Review akhir menemukan peringatan tanpa penjualan yang keliru pada tanggal 1–5; sudah diperbaiki di `SalesEvaluation::evaluate` (`zero_sales.open_month`) dan teksnya.
+- Bukti: Pest 971 lulus (3 dilewati, SQLite), test frontend, PHPStan, Pint, `vp check`, dan tsc bersih. Skrip browser `do-workflow`, `correct-stage-dates`, `sales-points`, `sales-point-settings`, dan `dashboard-layout` lulus; pemilih tanggal melintasi bulan dicoba pada lebar 390 px dengan batas dari server yang diganti. 27 skrip browser lain tidak dijalankan karena perubahan React hanya teks peringatan dan petunjuk.
 
 ## Pembaruan 29 Desember 2026: tab Kontribusi Sales
 

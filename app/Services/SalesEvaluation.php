@@ -87,7 +87,12 @@ final class SalesEvaluation
                     $events[] = ['action' => 'out', 'to' => null, 'reason' => $zeroMonths.' bulan berturut-turut tanpa penjualan', 'period_end' => $month];
                 }
             }
-            $zeroSales = ['months' => $zeroMonths, 'warning' => $zeroMonths === 1];
+            // Seen from the running month, a still open month has ended: a DO in it already breaks the streak, none is a last call.
+            $open = $asOfMonth > $currentMonth;
+            if ($open && ($monthly[$currentMonth]['units'] ?? 0) > 0) {
+                $zeroMonths = 0;
+            }
+            $zeroSales = ['months' => $zeroMonths, 'warning' => $zeroMonths === 1] + ($open && $zeroMonths === 1 ? ['open_month' => $currentMonth] : []);
             $actions = array_merge($actions, $events);
             if ($zeroMonths >= 2 && $events !== []) {
                 $outcome = array_diff_key($events[array_key_last($events)], ['period_end' => true]);

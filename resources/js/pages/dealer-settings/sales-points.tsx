@@ -809,7 +809,7 @@ export default function SalesPointsSettings({
             description={
                 recommendations.length > 0
                     ? 'Tinjau rekomendasi dari evaluasi poin, lalu tetapkan kategori tiap Sales.'
-                    : 'Atur kategori tiap Sales. Rekomendasi muncul setelah masa evaluasi berakhir.'
+                    : 'Atur kategori tiap Sales. Rekomendasi muncul mulai tanggal 6 setelah masa evaluasi berakhir.'
             }
         >
             <RulesCard

@@ -13,7 +13,7 @@ Sales kadang baru menginput DO tanggal 31 pada tanggal 1. Bulan lalu sudah terku
 
 - Bulan sebelumnya tetap terbuka sampai tanggal 5 pukul 23.59 Asia/Jakarta, lalu terkunci sendiri. Batasnya satu fungsi: `ReportingPeriod::earliestOpen()`.
 - Berlaku untuk mencatat SPK dan DO, mengoreksi tanggalnya, dan Batalkan DO.
-- Selama masa itu bulan sebelumnya belum dianggap selesai dalam evaluasi kategori, jadi rekomendasi dan notifikasinya keluar mulai tanggal 6.
+- Selama masa itu bulan sebelumnya belum dianggap selesai dalam evaluasi kategori, jadi rekomendasi dan notifikasinya keluar mulai tanggal 6. DO yang sudah tercatat di bulan itu tetap langsung menghapus peringatan tanpa penjualan; bila belum ada, peringatannya menyebut batas tanggal 5.
 - Hapus transaksi dan Koreksi DO selain tanggal tidak berubah.
 
 ## Alternatif yang ditolak
