@@ -3,7 +3,7 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.103 |
+| Versi | v1.104 |
 | Diperbarui | 29 Desember 2026 |
 | Status | Aktif |
 
@@ -11,7 +11,7 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 
 ## Pembaruan 29 Desember 2026: koreksi tanggal SPK dan DO
 
-- Branch `feat/correct-stage-dates`, tanpa migration, belum dirilis: [ADR-015](adr/ADR-015-stage-date-correction.md), [desain](../superpowers/specs/2026-12-29-koreksi-tanggal-spk-do-design.md), [rencana](../superpowers/plans/2026-12-29-koreksi-tanggal-spk-do.md), aturan di PIP-01 dan PIP-07 [PRD](PRD.md). Manual 1.12.0 ditulis untuk aplikasi v1.26.0.
+- Dirilis sebagai v1.26.0 pada 29 Desember 2026 (PR #247, rilis #248; commit `0792dde`), tanpa migration. Backup `aina-20261229-120327.dump` dibuat sebelum deploy; sesudahnya `/up`, `/login`, dan manual 200, queue dan scheduler aktif, notifikasi rilis terkirim ke 15 pengguna aktif. Koreksi sungguhan di production belum dicoba: [ADR-015](adr/ADR-015-stage-date-correction.md), [desain](../superpowers/specs/2026-12-29-koreksi-tanggal-spk-do-design.md), [rencana](../superpowers/plans/2026-12-29-koreksi-tanggal-spk-do.md), aturan di PIP-01 dan PIP-07 [PRD](PRD.md). Manual 1.12.0 ditulis untuk aplikasi v1.26.0.
 - Pemicunya: Admin dapat membatalkan DO tetapi tidak punya pilihan DO, lalu memundurkan tahap; batas tanggal SPK ikut maju dan tanggal sebenarnya terkunci. Pada SPK, form Ubah tahap kini memberi petunjuk itu dan tidak memilih tahap mundur sebagai bawaan (`stageChoice`).
 - Urutan id `stage_histories` bukan urutan kejadian: ada baris yang disisipkan belakangan di production. `StageDateCorrection` mengurutkan menurut `created_at`.
 - Atas persetujuan pemilik, `deal_transactions.id` 236 dipatch langsung di production: DO (`stage_histories.id` 669) dari 28 menjadi 24 Desember, tahap asal SPK (557) menjadi Hot Prospect, dan baris 943–946 dihapus. Salinannya di audit `transaction.metadata_updated` tanpa pelaku.
