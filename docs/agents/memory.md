@@ -3,18 +3,19 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.107 |
-| Diperbarui | 29 Desember 2026 |
+| Versi | v1.108 |
+| Diperbarui | 30 Desember 2026 |
 | Status | Aktif |
 
 Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau ADR, ikuti PRD/ADR dan perbaiki memory.
 
 ## Pembaruan 29 Desember 2026: masa tenggang tanggal SPK dan DO
 
-- Branch `feat/previous-month-grace`, belum di-merge atau dirilis, tanpa migration: [ADR-016](adr/ADR-016-previous-month-grace.md), [desain](../superpowers/specs/2026-12-29-masa-tenggang-tanggal-spk-do-design.md), [rencana](../superpowers/plans/2026-12-29-masa-tenggang-tanggal-spk-do.md), aturan di PIP-01, PIP-07, dan PNT-08 [PRD](PRD.md). Manual 1.14.0 ditulis untuk aplikasi v1.28.0.
+- Dirilis sebagai v1.28.0 pada 30 Desember 2026 (PR #253, rilis #254; commit `d773631`), tanpa migration. Backup `aina-20261230-074329.dump` dibuat sebelum deploy; sesudahnya `/up`, `/login`, dan manual 200, queue dan scheduler aktif, notifikasi rilis terkirim ke 15 pengguna aktif. Di production, `earliestOpen()` dengan jam simulasi memberi 1 Desember sampai 5 Januari 23.59 dan 1 Januari mulai tanggal 6. Pencatatan DO bulan lalu lewat layar baru dapat dicoba mulai 1 Januari 2027: [ADR-016](adr/ADR-016-previous-month-grace.md), [desain](../superpowers/specs/2026-12-29-masa-tenggang-tanggal-spk-do-design.md), [rencana](../superpowers/plans/2026-12-29-masa-tenggang-tanggal-spk-do.md), aturan di PIP-01, PIP-07, dan PNT-08 [PRD](PRD.md). Manual 1.14.0 ditulis untuk aplikasi v1.28.0.
 - Batasnya satu fungsi, `ReportingPeriod::earliestOpen()`. `SalesEvaluation::forUsers` memakainya sebagai bulan pertama yang belum selesai, jadi notifikasi, halaman Admin, dan Poin Sales ikut menunggu tanggal 6.
-- Review akhir menemukan peringatan tanpa penjualan yang keliru pada tanggal 1–5; sudah diperbaiki di `SalesEvaluation::evaluate` (`zero_sales.open_month`) dan teksnya.
-- Bukti: Pest 971 lulus (3 dilewati, SQLite), test frontend, PHPStan, Pint, `vp check`, dan tsc bersih. Skrip browser `do-workflow`, `correct-stage-dates`, `sales-points`, `sales-point-settings`, dan `dashboard-layout` lulus; pemilih tanggal melintasi bulan dicoba pada lebar 390 px dengan batas dari server yang diganti. 27 skrip browser lain tidak dijalankan karena perubahan React hanya teks peringatan dan petunjuk.
+- Review akhir menemukan peringatan tanpa penjualan yang keliru pada tanggal 1–5; sudah diperbaiki di `SalesEvaluation::evaluate` (`zero_sales.open_month`) dan teksnya. Audit sesudahnya: peringatan juga hilang bila bulan yang belum selesai sudah punya DO, tetapi rekomendasi keluar setelah 2 bulan kosong tetap tampil sampai Admin bertindak.
+- Batasan: kategori yang diisi manual pada tanggal 1–5 menghilangkan rekomendasi masa itu (`pending()`); hanya ada petunjuk di halaman Admin.
+- Bukti: Pest 974 lulus (3 dilewati, SQLite), test frontend, PHPStan, Pint, `vp check`, dan tsc bersih. Skrip browser `do-workflow`, `correct-stage-dates`, `sales-points`, `sales-point-settings`, dan `dashboard-layout` lulus; pemilih tanggal melintasi bulan dicoba pada lebar 390 px dengan batas dari server yang diganti. 27 skrip browser lain tidak dijalankan karena perubahan React hanya teks peringatan dan petunjuk.
 
 ## Pembaruan 29 Desember 2026: tab Kontribusi Sales
 
