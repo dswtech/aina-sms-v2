@@ -332,3 +332,40 @@ it('runs the same number of queries for any number of rows', function () {
 
     expect($queries())->toBe($few);
 });
+
+it('finds a stage change by the values that changed along', function () {
+    $this->actingAs($this->sales)->patchJson(route('transactions.stage', $this->deal), ['to_stage' => 'spk', 'booking_fee_confirmed' => true, 'vehicle_model' => 'Veloz'])->assertRedirect();
+    $this->travel(1)->minutes();
+    $this->patchJson(route('transactions.stage', $this->deal), ['to_stage' => 'lost', 'lost_reason' => 'other', 'lost_notes' => 'Pindah kota'])->assertRedirect();
+    $summaries = fn (string $q): array => array_column(auditEntries(['q' => $q]), 'summary');
+
+    expect($summaries('avanza'))->toBe(['Hot Prospect → SPK'])
+        ->and($summaries('pindah kota'))->toBe(['SPK → Lost']);
+
+    // Rows from before the stage values were recorded.
+    AuditLog::where('action', 'transaction.stage_fields_changed')->delete();
+    expect($summaries('pindah kota'))->toBe(['SPK → Lost']);
+});
+
+it('finds a reassignment and a placement by the former and the new name', function () {
+    $zaki = User::factory()->sales()->create(['dealer_id' => $this->dealer->id, 'name' => 'Zaki']);
+    $blue = Team::factory()->create(['dealer_id' => $this->dealer->id, 'name' => 'Tim Biru']);
+    AuditRecorder::record($this->admin, 'customer.reassigned', $this->customer, ['sales_id' => $this->sales->id], ['sales_id' => $zaki->id]);
+    AuditRecorder::record($this->admin, 'membership.reassigned', $this->supervisor, ['team_public_id' => $this->team->public_id], ['team_public_id' => $blue->public_id]);
+    // A transaction edit stores the whole row, Sales included, but did not change the Sales.
+    AuditRecorder::record($this->admin, 'transaction.metadata_updated', $this->customer, ['sales_id' => $zaki->id, 'vehicle_color' => 'Putih'], ['sales_id' => $zaki->id, 'vehicle_color' => 'Hitam']);
+    $summaries = fn (string $q): array => array_column(auditEntries(['q' => $q]), 'summary');
+
+    foreach (['dimas', 'zaki'] as $name) {
+        expect($summaries($name))->toBe(['Sales Dimas → Zaki']);
+    }
+    foreach (['tim merah', 'tim biru'] as $name) {
+        expect($summaries($name))->toBe(['Tim Tim Merah → Tim Biru']);
+    }
+});
+
+it('explains why impersonation stopped in words', function (string $code, string $text) {
+    AuditRecorder::record($this->admin, 'impersonation.stopped', $this->sales, context: ['reason' => $code]);
+
+    expect(auditEntries()[0]['reason'])->toBe($text);
+})->with([['logout', 'Keluar dari aplikasi'], ['admin_access_lost', 'Akses Admin sudah tidak berlaku']]);

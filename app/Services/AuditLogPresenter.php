@@ -73,6 +73,9 @@ final class AuditLogPresenter
         'membership.ended' => 'Penempatan ditutup',
     ];
 
+    /** Codes the application itself stores as a reason. */
+    private const REASONS = ['logout' => 'Keluar dari aplikasi', 'admin_access_lost' => 'Akses Admin sudah tidak berlaku'];
+
     private const LABELS = [
         'sales_points' => 'Poin Sales', 'vehicle_model' => 'Kendaraan', 'vehicle_color' => 'Warna', 'vehicle_ownership' => 'Ownership',
         'current_stage' => 'Tahap', 'lost_reason' => 'Alasan lost', 'lost_notes' => 'Catatan lost', 'source' => 'Sumber', 'source_channel' => 'Kanal',
@@ -203,7 +206,7 @@ final class AuditLogPresenter
                 },
                 // Everything of a new or deleted item "changes"; counting that says nothing.
                 'summary' => Str::endsWith($log->action, ['created', 'deleted']) ? $label : self::summary($label, $changes),
-                'reason' => self::text($context['reason'] ?? null),
+                'reason' => self::REASONS[self::text($context['reason'] ?? null) ?? ''] ?? self::text($context['reason'] ?? null),
                 'note' => $moved > 0 ? "$moved transaksi ikut pindah." : null,
                 'changes' => $changes,
                 'transaction' => self::link($deal),

@@ -93,9 +93,13 @@ final class AuditLogFeed
             foreach (["metadata->'before'->>'name'", "metadata->'after'->>'name'", "metadata->'before'->>'vehicle_model'", "metadata->'after'->>'vehicle_model'", "metadata->'context'->>'reason'"] as $value) {
                 $this->like($q, $value, $like, 'or');
             }
-            foreach ($this->like(DB::table('users')->where('dealer_id', $dealerId), 'name', $like)->pluck('id') as $userId) {
-                $q->orWhere('metadata->context->user_id', $userId);
-            }
+            $userIds = $this->like(DB::table('users')->where('dealer_id', $dealerId), 'name', $like)->pluck('id');
+            $teamIds = $this->like(DB::table('teams')->where('dealer_id', $dealerId), 'name', $like)->pluck('public_id');
+            $q->orWhereIn('metadata->context->user_id', $userIds)
+                // Transaction edits store the whole row, so their sales_id says nothing about a change.
+                ->orWhere(fn (Builder $r) => $r->where('action', 'customer.reassigned')->where(fn (Builder $r) => $r
+                    ->whereIn('metadata->before->sales_id', $userIds)->orWhereIn('metadata->after->sales_id', $userIds)))
+                ->orWhereIn('metadata->before->team_public_id', $teamIds)->orWhereIn('metadata->after->team_public_id', $teamIds);
             // JSON holds the UUID as text.
             $deals = $this->like(DB::table('deal_transactions')->where('dealer_id', $dealerId), 'vehicle_model', $like)->selectRaw('cast(public_id as varchar(36))');
             $q->orWhereIn('metadata->context->transaction_public_id', $deals)->orWhereIn('metadata->after->transaction_public_id', clone $deals);
@@ -107,10 +111,18 @@ final class AuditLogFeed
     {
         return DB::table('stage_histories as s')->join('deal_transactions as d', 'd.id', '=', 's.deal_transaction_id')
             ->where('d.dealer_id', $dealerId)->whereNotNull('s.from_stage')
-            ->when($like, fn (Builder $q) => $q->join('customers as c', 'c.id', '=', 'd.customer_id')->where(function (Builder $q) use ($like): void {
+            ->when($like, fn (Builder $q) => $q->join('customers as c', 'c.id', '=', 'd.customer_id')->where(function (Builder $q) use ($dealerId, $like): void {
                 foreach (['c.name', 'd.vehicle_model', 's.notes'] as $column) {
                     $this->like($q, $column, (string) $like, 'or');
                 }
+                // Lost rows from before the values below were recorded.
+                $q->orWhere(fn (Builder $q) => $this->like($q->where('s.to_stage', 'lost'), 'd.lost_notes', (string) $like));
+                $q->orWhereIn('s.id', DB::table('audit_logs')->where('dealer_id', $dealerId)->where('action', self::STAGE_FIELDS)
+                    ->where(function (Builder $q) use ($like): void {
+                        foreach (["metadata->'before'->>'vehicle_model'", "metadata->'after'->>'vehicle_model'", "metadata->'after'->>'lost_notes'"] as $value) {
+                            $this->like($q, $value, (string) $like, 'or');
+                        }
+                    })->selectRaw("cast(metadata->'context'->>'stage_history_id' as bigint)"));
             }))
             ->selectRaw("'stage' as source, s.id, coalesce(s.recorded_at, s.created_at) as occurred_at, s.actor_id");
     }

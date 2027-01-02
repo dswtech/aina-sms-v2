@@ -15,9 +15,10 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 - Perpindahan tahap kini mencatat nilai lama dan baru yang ikut berubah (`transaction.stage_fields_changed`). Nilai lama dari perpindahan sebelum fitur ini dirilis tidak tersedia. Simpan transaksi atau estimasi closing tanpa perubahan tidak lagi dicatat.
 - `AuditLogPresenter` hanya membaca `allocations` dari rencana target. Jangan menambahkan kunci lain: Admin tidak boleh melihat target management, markup, dan benchmark (ORG-06).
 - Aksi audit baru perlu label di `AuditLogPresenter::ACTIONS`; tanpa itu tampil sebagai "Perubahan lain". Awalan aksi baru perlu jenis di `AuditLogFeed::TYPES`.
-- Kecepatan di PostgreSQL 16 terisolasi dengan 10.000 transaksi dan 50.000 audit: p95 37 ms untuk halaman awal dan 104–220 ms untuk pencarian tanpa batas tanggal. Tidak perlu index baru pada ukuran ini.
+- Kecepatan di PostgreSQL 16 terisolasi dengan 10.000 transaksi dan 50.000 audit: p95 37 ms untuk halaman awal dan 93–219 ms untuk pencarian tanpa batas tanggal. Tidak perlu index baru pada ukuran ini.
+- Batasan: bila satu nilai panjang berubah (catatan, daftar wilayah), ringkasan barisnya ikut panjang.
 - `PostgresVolumeTest` sebelumnya gagal karena modelnya tidak ada di master kendaraan; datanya sudah dilengkapi.
-- Bukti: Pest 999 lulus (3 dilewati) di SQLite dan PostgreSQL, 114 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih. 32 skrip browser lama lulus; `audit-log.js` lulus setelah enam skrip yang membuat perubahan. UAT manusia belum dijalankan.
+- Bukti: Pest 1.003 lulus (3 dilewati) di SQLite dan PostgreSQL, 114 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih. Semua 33 skrip browser lulus. UAT manusia belum dijalankan.
 
 ## Pembaruan 29 Desember 2026: masa tenggang tanggal SPK dan DO
 
