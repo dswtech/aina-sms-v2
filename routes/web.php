@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\InvitationLifecycleController;
 use App\Http\Controllers\Admin\TeamController;
@@ -124,6 +125,7 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('audit-log', AuditLogController::class)->name('audit-log.index');
         Route::post('invitations', [InvitationController::class, 'store'])->name('invitations.store');
         Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])->name('users.status');
