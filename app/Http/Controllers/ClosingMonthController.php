@@ -21,7 +21,9 @@ class ClosingMonthController extends Controller
             $validated = $request->validate(['expected_closing_month' => ['present', 'nullable', 'date_format:Y-m']]);
             $before = $locked->getAttributes();
             $locked->update(['expected_closing_month' => isset($validated['expected_closing_month']) ? $validated['expected_closing_month'].'-01' : null]);
-            AuditRecorder::record($actor, 'transaction.metadata_updated', $locked->customer, $before, $locked->getAttributes());
+            if ($locked->wasChanged()) {
+                AuditRecorder::record($actor, 'transaction.metadata_updated', $locked->customer, $before, $locked->getAttributes());
+            }
         });
 
         return back();

@@ -9,6 +9,7 @@ use App\Enums\VehicleOwnership;
 use App\Notifications\DealStageChanged;
 use App\Services\DealAudience;
 use App\Services\TransactionSnapshots;
+use App\Support\AuditRecorder;
 use App\Support\ReportingPeriod;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -72,6 +73,9 @@ use InvalidArgumentException;
 class DealTransaction extends Model
 {
     use SoftDeletes;
+
+    /** Values a stage change may alter; the stage itself lives in stage_histories. */
+    private const AUDITED_WITH_STAGE = ['vehicle_model', 'vehicle_color', 'vehicle_ownership', 'region_code', 'district_code', 'other_city', 'lost_reason', 'lost_notes'];
 
     protected $attributes = [
         'current_stage' => 'lead',
@@ -392,6 +396,9 @@ class DealTransaction extends Model
                 $customer->applyProfile($options['customer']);
             }
             $customer->assertProfileFor($toStage);
+            // Prefixed, because the customer and the transaction both have an area.
+            $after = collect($customer->getDirty())->mapWithKeys(fn (mixed $value, string $key): array => ["customer.$key" => $value])->all();
+            $before = collect($after)->map(fn (mixed $value, string $key): mixed => $customer->getRawOriginal(substr($key, 9)))->all();
             $customer->save();
             // Empty transaction area defaults to the customer's kecamatan; an area already set is never overwritten.
             if ($this->region_code === null && $this->other_city === null && $customer->hasArea()) {
@@ -428,6 +435,9 @@ class DealTransaction extends Model
                 $this->coaching_closed_at = $at;
             }
 
+            $changed = array_intersect_key($this->getDirty(), array_flip(self::AUDITED_WITH_STAGE));
+            $after += $changed;
+            $before += array_map($this->getRawOriginal(...), array_combine(array_keys($changed), array_keys($changed)));
             $this->save();
 
             // A closed deal needs no more contact plans; completed ones stay as history.
@@ -452,6 +462,11 @@ class DealTransaction extends Model
                 ...$checklist,
                 ...$snapshots,
             ]);
+            if ($after !== []) {
+                AuditRecorder::record($actor, 'transaction.stage_fields_changed', $customer, $before, $after, [
+                    'transaction_public_id' => $this->public_id, 'stage_history_id' => $history->id,
+                ]);
+            }
             $this->notifyStageChanged($fromStage, $toStage, $actor);
 
             return $history;
