@@ -42,6 +42,7 @@ Kolom UAT sengaja terpisah dari status teknis. Semua hasil masih **Belum dijalan
 | [IAM-06](PRD.md#71-authentication--identity-iam) | A, Semua | [A02](#a02), [X01](#x01) | [E03](#e03), [E05](#e05): props tanpa password/token; reset valid redirect tanpa error, invalid ditolak. | Parsial | Belum menguji login dengan password baru/lama dan seluruh permukaan ekspor/log; email nyata [O01](#o01). | Belum dijalankan |
 | [IAM-07](PRD.md#71-authentication--identity-iam) | Pengunjung | [X04](#x04) | [E05](#e05): GET dan POST `/register` menghasilkan 404. | Batas MVP | Pertahankan akses melalui undangan; bukan backlog registrasi publik. | Belum dijalankan |
 | [IAM-08](PRD.md#71-authentication--identity-iam) | A, Semua | [A01](#a01) | [E33](#e33): bentuk 6–12 karakter diawali huruf, kata terlarang, unik global dan habis setelah 50 percobaan; username dipesan saat undangan dibuat dan dilepas saat diterima/dicabut; ganti sendiri satu kali dengan password, nama lama tetap ditahan. | Parsial | "Generator tidak mengganti username akun lama" belum diassert langsung; UI halaman Profil belum diuji. | Belum dijalankan |
+| [IAM-10](PRD.md#71-authentication--identity-iam) | A, S, V, B | [A01](#a01), [X01](#x01) | [E39](#e39): Admin saja, dealer sendiri; nilai sebelum/sesudah, filter, pencarian, dan DO terkait; angka target management, markup, dan benchmark tidak terkirim. | Parsial | UAT manusia: telusuri satu perubahan poin nyata sampai transaksinya. | Belum dijalankan |
 
 ### Organisasi
 
@@ -362,6 +363,10 @@ CI lengkap lulus: tujuh tes frontend, lint/format, TypeScript, Pint, PHPStan ser
 ### E38
 
 **ANL-10 — area transaksi dan laporan FOA/PMA, 8–20 November 2026.** [CustomerProfileStageTest](../../tests/Feature/Customer/CustomerProfileStageTest.php) memeriksa kecamatan wajib sebelum SPK, Kota Lain dengan atau tanpa nama kota, dan default area dari kecamatan pelanggan. [FinancingAndAreaReportTest](../../tests/Feature/Reports/FinancingAndAreaReportTest.php) memeriksa pemetaan DO ke FOA, PMA di luar FOA dan di luar PMA dari snapshot, FOA lebih dulu walau di luar PMA, DO batal dan DO lama tanpa snapshot dikecualikan, serta cakupan role. [FoaPmaPatchTest](../../tests/Feature/Pipeline/FoaPmaPatchTest.php) dan [AreaMasterExtensionTest](../../tests/Feature/Pipeline/AreaMasterExtensionTest.php) memeriksa master area dan hitung ulang snapshot. Kecocokan kecamatan dengan kabupaten/kota belum diassert langsung.
+
+### E39
+
+**IAM-10 — Log Audit, 2 Januari 2027.** [StageChangeAuditTest](../../tests/Feature/Audit/StageChangeAuditTest.php) memeriksa nilai lama dan baru yang tercatat saat pindah tahap, dan bahwa simpan tanpa perubahan tidak dicatat. [AuditLogPageTest](../../tests/Feature/Admin/AuditLogPageTest.php) memeriksa akses per role dan per dealer, termasuk saat "login sebagai", isi setiap jenis, filter, batas hari Jakarta, pencarian harfiah, halaman berisi waktu yang sama, baris lama yang tidak lengkap, dan tidak adanya angka target management. [AuditLogRelatedDoTest](../../tests/Feature/Admin/AuditLogRelatedDoTest.php) memeriksa DO yang poinnya terkunci di angka lain. [audit-log.js](../../tests/Browser/audit-log.js) memeriksa halaman dengan keyboard, tombol kembali, serta lebar 320, 390, dan 1440 px.
 
 ## Skenario UAT empat role
 

@@ -37,6 +37,8 @@ it('measures real Laravel endpoints on a synthetic PostgreSQL workload', functio
     $dealer = Dealer::factory()->create();
     $manager = User::factory()->branchManager()->create(['dealer_id' => $dealer->id]);
     $admin = User::factory()->admin()->create(['dealer_id' => $dealer->id]);
+    // New leads only accept models from the Admin master.
+    DB::table('vehicle_models')->insert(['dealer_id' => $dealer->id, 'vehicle_type_id' => DB::table('vehicle_types')->insertGetId(['dealer_id' => $dealer->id, 'name' => 'Synthetic type']), 'name' => 'Model 1']);
     foreach (Team::factory()->count($teams)->create(['dealer_id' => $dealer->id]) as $team) {
         $supervisor = User::factory()->supervisor()->create(['dealer_id' => $dealer->id]);
         TeamMembership::factory()->create(['team_id' => $team->id, 'user_id' => $supervisor->id, 'role' => 'supervisor', 'ended_at' => null]);
@@ -77,6 +79,14 @@ it('measures real Laravel endpoints on a synthetic PostgreSQL workload', functio
             current_stage = 'do', current_stage = 'do', current_stage = 'do'
         from deal_transactions where current_stage <> 'lead'
         SQL);
+    DB::statement(<<<'SQL'
+        insert into audit_logs (dealer_id, actor_id, action, subject_type, subject_public_id, metadata, created_at)
+        select d.dealer_id, d.sales_id, (array['transaction.metadata_updated','customer.profile_updated','transaction.stage_fields_changed'])[1 + n % 3], 'customer', c.public_id,
+            json_build_object('before', json_build_object('vehicle_model', d.vehicle_model, 'address', 'Jalan Lama'), 'after', json_build_object('vehicle_model', 'Model 1', 'address', 'Jalan Baru'),
+                'context', json_build_object('transaction_public_id', d.public_id)),
+            timestamptz '2026-11-25 00:00:00+07' - n * interval '10 minutes'
+        from generate_series(1, 50000) as n join deal_transactions d on d.id = 1 + n % cast(? as integer) join customers c on c.id = d.customer_id
+        SQL, [$transactions]);
     DB::statement('analyze');
     $this->assertDatabaseCount('deal_transactions', $transactions);
     $histories = DB::table('stage_histories')->count();
@@ -142,6 +152,11 @@ it('measures real Laravel endpoints on a synthetic PostgreSQL workload', functio
         $measure('import_commit_100', fn () => $this->post(route('imports.commit', $batch)), $i)->assertRedirect()->assertSessionHasNoErrors();
     }
     $this->assertDatabaseCount('deal_transactions', $transactions + 3232);
+    for ($i = 1; $i <= 32; $i++) {
+        $measure('audit_log', fn () => $this->get('/audit-log'), $i)->assertOk();
+        $measure('audit_log_search_none', fn () => $this->get('/audit-log?q=hiace&date_from=&date_to='), $i)->assertOk();
+        $measure('audit_log_search_many', fn () => $this->get('/audit-log?q=model%201&date_from=&date_to='), $i)->assertOk();
+    }
 
     $summary = [];
     foreach ($samples as $name => $values) {

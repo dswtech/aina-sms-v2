@@ -75,7 +75,9 @@ class TransactionController extends Controller
                 $fields['expected_closing_month'] = $fields['expected_closing_month'] !== null ? $fields['expected_closing_month'].'-01' : null;
             }
             $locked->fill([...$fields, ...$metadata])->save();
-            AuditRecorder::record($actor, 'transaction.metadata_updated', $locked->customer, $before, $locked->getAttributes());
+            if ($locked->wasChanged()) {
+                AuditRecorder::record($actor, 'transaction.metadata_updated', $locked->customer, $before, $locked->getAttributes());
+            }
         });
 
         return back();

@@ -119,6 +119,15 @@ Conversation coaching hanya dibaca oleh Sales terkait, Supervisor terkait, dan A
 | Perpanjangan | Satu bulan tambahan pada masa evaluasi bila poinnya di bawah batas tetap; setelah itu poin total dibandingkan dengan batas "setelah perpanjangan" dan tidak diperpanjang lagi. |
 | Rekomendasi kategori | Usulan sistem di akhir masa (naik, tetap, perpanjang, turun, atau Freelance/keluar) atau setelah 2 bulan berturut-turut tanpa penjualan. Hanya saran untuk Admin; kategori berubah hanya bila Admin menetapkannya. |
 
+## Log Audit
+
+| Istilah | Arti |
+|---|---|
+| Log Audit | Halaman Admin yang menampilkan siapa mengubah apa beserta nilai sebelum dan sesudahnya (IAM-10). Dibaca dari `audit_logs`, `stage_histories`, `sales_target_revisions`, dan `team_target_revisions` lewat `AuditLogFeed` dan `AuditLogPresenter`. |
+| Nilai saat pindah tahap | Data pelanggan dan transaksi yang ikut berubah saat tahap dipindah: audit `transaction.stage_fields_changed`, ditampilkan di dalam perpindahan tahapnya lewat `context.stage_history_id`. Kunci milik pelanggan berawalan `customer.`. |
+| DO terkait | DO yang poinnya terkunci di angka selain poin model sekarang (`stage_histories.sales_points`). Tampil pada perubahan poin terakhir model itu; belum tentu salah, karena poin memang dikunci saat DO dicatat. |
+| Tanpa pelaku | Perubahan yang dibuat di luar aplikasi, misalnya perbaikan langsung di database (`audit_logs.actor_id` kosong). |
+
 ## Prinsip akses data
 
 - Hak akses ditentukan server berdasarkan user yang login dan relasinya terhadap dealer, tim, serta transaksi.
