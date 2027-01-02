@@ -132,10 +132,11 @@ final class AuditLogPresenter
         $withStage = AuditLog::query()->where('dealer_id', $dealerId)->where('subject_type', 'customer')->where('action', AuditLogFeed::STAGE_FIELDS)
             ->whereIn('subject_public_id', $customers->pluck('public_id'))->whereIn('metadata->context->stage_history_id', $stages->modelKeys())
             ->get()->keyBy(fn (AuditLog $log): int => (int) self::metadata($log)['context']['stage_history_id']);
+        $related = $this->relatedDos($dealerId, $details->only($audits->where('action', 'dealer.vehicle_model_updated')->modelKeys()));
         $customerById = $customers->pluck('name', 'id');
         $describe = fn (DealTransaction $deal): string => ($customerById[$deal->customer_id] ?? self::MISSING).' · '.$deal->vehicle_model;
 
-        return array_values($rows->map(function (stdClass $row) use ($audits, $details, $stages, $salesTargets, $teamTargets, $dealIds, $deals, $customerNames, $invitations, $withStage, $describe): array {
+        return array_values($rows->map(function (stdClass $row) use ($audits, $details, $stages, $salesTargets, $teamTargets, $dealIds, $deals, $customerNames, $invitations, $withStage, $related, $describe): array {
             $entry = [
                 'key' => $row->source.'-'.$row->id,
                 'at' => CarbonImmutable::parse($row->occurred_at, 'UTC')->toIso8601String(),
@@ -205,8 +206,56 @@ final class AuditLogPresenter
                 'reason' => self::text($context['reason'] ?? null),
                 'note' => $moved > 0 ? "$moved transaksi ikut pindah." : null,
                 'changes' => $changes,
-                'transaction' => self::link($deal)];
+                'transaction' => self::link($deal),
+                'related_dos' => $related[$log->id] ?? null];
         })->all());
+    }
+
+    /**
+     * DOs still locked at other points than the model has now, under the last change of those points only.
+     * A DO without its own points is left out: reports read it from the model.
+     *
+     * @param  Collection<int, array{before: array<string, mixed>, after: array<string, mixed>, context: array<string, mixed>}>  $updates  by audit ID
+     * @return array<int, array{total: int, points: int, rows: list<array<string, mixed>>}> by audit ID
+     */
+    private function relatedDos(int $dealerId, Collection $updates): array
+    {
+        $changesPoints = fn (array $m): bool => isset($m['after']['sales_points']) && (int) $m['after']['sales_points'] !== (int) ($m['before']['sales_points'] ?? 0);
+        $modelIds = $updates->filter($changesPoints)->map(fn (array $m): int => (int) ($m['context']['vehicle_model_id'] ?? 0))->unique()->values();
+        if ($modelIds->isEmpty()) {
+            return [];
+        }
+
+        $last = [];
+        foreach (AuditLog::query()->where('dealer_id', $dealerId)->where('action', 'dealer.vehicle_model_updated')
+            ->whereIn('metadata->context->vehicle_model_id', $modelIds)->orderBy('created_at')->orderBy('id')->get(['id', 'metadata']) as $log) {
+            $metadata = self::metadata($log);
+            if ($changesPoints($metadata)) {
+                $last[(int) $metadata['context']['vehicle_model_id']] = $log->id;
+            }
+        }
+
+        $related = [];
+        // Two queries per model with changed points; a page holds at most 25.
+        foreach (DB::table('vehicle_models')->where('dealer_id', $dealerId)->whereIn('id', $modelIds)->get(['id', 'name', 'sales_points']) as $model) {
+            if (! isset($last[$model->id], $updates[$last[$model->id]])) {
+                continue;
+            }
+            $query = StageHistory::query()->realizedDo()->where('sales_points', '!=', $model->sales_points)
+                ->whereHas('dealTransaction', fn ($q) => $q->where('dealer_id', $dealerId)->whereRaw('lower(vehicle_model) = ?', [mb_strtolower($model->name)]));
+            $total = $query->count();
+            $related[$last[$model->id]] = ['total' => $total, 'points' => (int) $model->sales_points,
+                'rows' => array_values($query->with('dealTransaction.customer:id,name')->latest('created_at')->latest('id')->limit(20)->get()
+                    ->map(fn (StageHistory $row): array => [
+                        'date' => $row->created_at->toImmutable()->setTimezone('Asia/Jakarta')->toDateString(),
+                        'customer' => $row->dealTransaction->customer->name,
+                        'sales' => $this->name('users', $row->dealTransaction->sales_id),
+                        'points' => (int) $row->sales_points,
+                        'public_id' => $row->dealTransaction->public_id,
+                    ])->all())];
+        }
+
+        return $related;
     }
 
     private function loadNames(int $dealerId): void
