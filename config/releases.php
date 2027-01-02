@@ -4,6 +4,19 @@
 // (see docs/operations/release-log.md). `version` has no leading "v".
 return [
     [
+        'version' => '1.29.0',
+        'date' => '2027-01-02',
+        'notify' => true,
+        'summary' => 'Versi baru: Admin bisa melihat siapa mengubah data apa, lengkap dengan nilai sebelum dan sesudahnya.',
+        'items' => [
+            'Untuk Admin: menu baru Log Audit menampilkan perubahan transaksi, tahap, pelanggan, kendaraan, poin, target, akun, tim, dan pengaturan dealer.',
+            'Perubahan bisa dicari menurut nama, model mobil, atau alasan, dan disaring menurut tanggal, pelaku, dan jenis. Awalnya tampil 30 hari terakhir.',
+            'Bila poin sebuah mobil berubah, Log Audit juga menampilkan DO mobil itu yang poinnya masih memakai angka lain.',
+            'Mulai versi ini, data pelanggan dan kendaraan yang ikut diganti saat memindahkan tahap juga tercatat nilai lamanya. Perpindahan tahap sebelumnya tidak punya catatan itu.',
+            'Untuk Sales dan Supervisor tidak ada perubahan cara kerja.',
+        ],
+    ],
+    [
         'version' => '1.28.0',
         'date' => '2026-12-30',
         'notify' => true,
