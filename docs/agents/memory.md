@@ -3,7 +3,7 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen | Keadaan proyek dan handoff agent |
-| Versi | v1.109 |
+| Versi | v1.110 |
 | Diperbarui | 2 Januari 2027 |
 | Status | Aktif |
 
@@ -11,14 +11,14 @@ Memory bukan sumber requirement. Bila isi memory bertentangan dengan PRD atau AD
 
 ## Pembaruan 2 Januari 2027: Log Audit untuk Admin
 
-- Branch `feat/audit-log`, belum di-push dan belum dirilis, tanpa migration. Halaman `/audit-log` mengikuti [IAM-10](PRD.md) dan [desain](../superpowers/specs/2027-01-02-log-audit-design.md).
+- Dirilis sebagai v1.29.0 pada 2 Januari 2027 (PR #256, rilis #257; commit `773cb89`), tanpa migration. Backup `aina-20270102-152456.dump` dibuat sebelum deploy; sesudahnya `/up` dan `/login` 200, `/audit-log` tanpa login diarahkan ke `/login`, queue dan scheduler aktif, notifikasi rilis terkirim ke 15 pengguna aktif. Di production, data halaman dihitung baca-saja lewat tinker: 1.014 catatan (571 dalam 30 hari terakhir), di bawah 100 ms; perubahan poin Hiace 0 → 20 → 22 tampil dan tidak ada DO Hiace yang terkunci di poin lain. Tampilannya setelah login belum diperiksa agent. Halaman `/audit-log` mengikuti [IAM-10](PRD.md) dan [desain](../superpowers/specs/2027-01-02-log-audit-design.md).
 - Perpindahan tahap kini mencatat nilai lama dan baru yang ikut berubah (`transaction.stage_fields_changed`). Nilai lama dari perpindahan sebelum fitur ini dirilis tidak tersedia. Simpan transaksi atau estimasi closing tanpa perubahan tidak lagi dicatat.
 - `AuditLogPresenter` hanya membaca `allocations` dari rencana target. Jangan menambahkan kunci lain: Admin tidak boleh melihat target management, markup, dan benchmark (ORG-06).
 - Aksi audit baru perlu label di `AuditLogPresenter::ACTIONS`; tanpa itu tampil sebagai "Perubahan lain". Awalan aksi baru perlu jenis di `AuditLogFeed::TYPES`.
 - Kecepatan di PostgreSQL 16 terisolasi dengan 10.000 transaksi dan 50.000 audit: p95 37 ms untuk halaman awal dan 93–219 ms untuk pencarian tanpa batas tanggal. Tidak perlu index baru pada ukuran ini.
 - Batasan: bila satu nilai panjang berubah (catatan, daftar wilayah), ringkasan barisnya ikut panjang.
 - `PostgresVolumeTest` sebelumnya gagal karena modelnya tidak ada di master kendaraan; datanya sudah dilengkapi.
-- Bukti: Pest 1.003 lulus (3 dilewati) di SQLite dan PostgreSQL, 114 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih. Semua 33 skrip browser lulus. UAT manusia belum dijalankan.
+- Bukti: Pest 1.003 lulus (3 dilewati) di SQLite dan PostgreSQL, 114 test frontend, PHPStan, Pint, `vp check`, dan tsc bersih. Semua 33 skrip browser lulus sebelum perbaikan review terakhir yang hanya menyentuh server (`62b30bb`), dan tidak diulang secara lokal sesudahnya. UAT manusia belum dijalankan.
 
 ## Pembaruan 29 Desember 2026: masa tenggang tanggal SPK dan DO
 
