@@ -6,7 +6,6 @@ use App\Enums\ActivityType;
 use App\Enums\LostReason;
 use App\Enums\PipelineStage;
 use App\Enums\UserRole;
-use App\Models\AuditLog;
 use App\Models\CsvImportBatch;
 use App\Models\Customer;
 use App\Models\CustomerActivity;
@@ -25,6 +24,7 @@ use App\Models\TeamMembership;
 use App\Models\User;
 use App\Services\TransactionMasters;
 use App\Services\TransactionSnapshots;
+use App\Support\AuditRecorder;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -834,35 +834,29 @@ class DevelopmentDemoSeeder extends Seeder
 
     private function seedAuditLogs(Dealer $dealer, User $admin): void
     {
-        $actions = [
-            'customer.created',
-            'customer.reassigned',
-            'deal.stage_changed',
-            'target.updated',
-            'user.invited',
-            'import.completed',
-        ];
+        $model = DB::table('vehicle_models')->where('dealer_id', $dealer->id)->orderBy('id')->first(['id', 'sales_points']);
+        $sales = User::query()->where('dealer_id', $dealer->id)->where('role', UserRole::Sales)->orderBy('id')->limit(2)->get();
 
         foreach ($this->customers as $index => $customer) {
             if ($index % 3 !== 0) {
                 continue;
             }
 
-            $log = AuditLog::create([
-                'dealer_id' => $dealer->id,
-                'actor_id' => $admin->id,
-                'action' => $actions[$index % count($actions)],
-                'subject_type' => Customer::class,
-                'subject_public_id' => $customer->public_id,
-                'metadata' => [
-                    'customer_name' => $customer->name,
-                    'source' => 'development-demo-seeder',
-                ],
-            ]);
+            $deal = $customer->transactions()->first();
+            [$action, $subject, $before, $after, $context] = match (intdiv($index, 3) % 4) {
+                0 => ['dealer.vehicle_model_updated', $admin, ['sales_points' => 0], ['sales_points' => (int) $model?->sales_points], ['vehicle_model_id' => $model?->id]],
+                1 => ['customer.reassigned', $customer, ['sales_id' => $sales->first()?->id], ['sales_id' => $sales->last()?->id], ['reason' => 'Pembagian ulang pelanggan demo.']],
+                2 => ['transaction.metadata_updated', $customer, ['vehicle_color' => 'Putih'], ['vehicle_color' => 'Hitam'], ['transaction_public_id' => $deal?->public_id]],
+                default => ['user.deactivated', $sales->last() ?? $admin, ['is_active' => true], ['is_active' => false], []],
+            };
+            AuditRecorder::record($admin, $action, $subject, $before, $after, $context)
+                ->forceFill(['created_at' => now()->subDays(mt_rand(1, 30))])->saveQuietly();
+        }
 
-            $log->forceFill([
-                'created_at' => now()->subDays(mt_rand(1, 30)),
-            ])->saveQuietly();
+        // A row written outside the application has no actor.
+        if (isset($this->customers[0])) {
+            AuditRecorder::record($admin, 'customer.profile_updated', $this->customers[0], ['address' => 'Alamat lama'], ['address' => 'Alamat baru'], ['reason' => 'Perbaikan data demo.'])
+                ->forceFill(['actor_id' => null])->saveQuietly();
         }
     }
 

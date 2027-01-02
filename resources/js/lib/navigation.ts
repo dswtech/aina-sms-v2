@@ -5,6 +5,7 @@ import {
     ContactRound,
     Gauge,
     Handshake,
+    History,
     Landmark,
     Medal,
     MessagesSquare,
@@ -31,6 +32,7 @@ type NavKey =
     | 'users'
     | 'teams'
     | 'dealer-settings'
+    | 'audit-log'
     | 'notifications';
 
 export type AppNavItem = NavItem & { key: NavKey };
@@ -130,6 +132,12 @@ const shared = {
             },
         ],
     },
+    auditLog: {
+        key: 'audit-log',
+        title: 'Log Audit',
+        href: '/audit-log',
+        icon: History,
+    },
     notifications: {
         key: 'notifications',
         title: 'Notifikasi',
@@ -197,6 +205,7 @@ const navigationByRole: Record<UserRole, AppNavItem[]> = {
         shared.analytics,
         shared.imports,
         shared.dealerSettings,
+        shared.auditLog,
         shared.notifications,
     ],
 };

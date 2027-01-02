@@ -6,6 +6,7 @@ use App\Models\DealTransaction;
 use App\Models\Team;
 use App\Models\TeamMembership;
 use App\Models\User;
+use App\Services\TransactionMasters;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -124,3 +125,18 @@ $blankDeal->forceFill(['created_at' => '2001-02-10 03:00:00', 'progress_at' => '
 $blankCustomer->update(['birth_date' => null, 'gender' => null, 'occupation' => null]);
 // The next DO (do-workflow.js) must ask for it.
 $reportCustomer->update(['birth_date' => null]);
+
+// Log Audit: one DO locked at 0 points, then two point changes of its model. An old date keeps it out of the other reports.
+$hiaceId = $db('vehicle_models')->insertGetId(['dealer_id' => $sales->dealer_id, 'vehicle_type_id' => $vehicleType, 'name' => 'Hiace', 'sales_points' => 0]);
+$auditCustomer = Customer::factory()->create(['name' => 'G11 Audit Buyer', 'dealer_id' => $sales->dealer_id]);
+$auditDeal = DealTransaction::create([
+    'dealer_id' => $sales->dealer_id, 'team_id' => $team->id, 'sales_id' => $sales->id,
+    'customer_id' => $auditCustomer->id, 'vehicle_model' => 'Hiace', 'vehicle_color' => 'Putih', 'source' => 'walk_in',
+    'current_stage' => PipelineStage::Spk, 'region_code' => '32.17', 'district_code' => '32.17.08', 'financing_type' => 'cash',
+]);
+$auditDeal->transitionTo(PipelineStage::Do, $fixtureAdmin, null, ['vehicle_ownership' => 'first_buyer', 'po_confirmed' => true, 'dp_confirmed' => true, 'unit_confirmed' => true])
+    ->forceFill(['created_at' => '2001-03-10 03:00:00', 'recorded_at' => null])->save();
+$auditDeal->forceFill(['created_at' => '2001-03-10 03:00:00', 'progress_at' => '2001-03-10 03:00:00'])->save();
+foreach ([20, 22] as $points) {
+    app(TransactionMasters::class)->updateVehicleModel($fixtureAdmin, $hiaceId, ['sales_points' => $points]);
+}

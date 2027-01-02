@@ -67,7 +67,7 @@ final class AuditLogFeed
             ->when($filters['date_to'], fn (Builder $q, string $date) => $q->where('occurred_at', '<', $day($date)->addDay()->utc()))
             ->when($filters['actor'], fn (Builder $q, string $actor) => $actor === 'none' ? $q->whereNull('actor_id') : $q->where('actor_id', (int) $actor))
             ->orderByDesc('occurred_at')->orderByDesc('source')->orderByDesc('id')
-            ->paginate(self::PER_PAGE)->withQueryString();
+            ->paginate(self::PER_PAGE);
     }
 
     private function audits(int $dealerId, ?string $type, ?string $like): Builder

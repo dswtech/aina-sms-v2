@@ -147,3 +147,26 @@ test('coaching is offered to the roles that may read it and stays active on an o
         }
     }
 });
+
+test('the audit log is offered to admins only, right before notifications', () => {
+    for (const role of ['sales', 'supervisor', 'branch_manager'])
+        assert.equal(
+            getNavigation(role).some((item) => item.key === 'audit-log'),
+            false,
+        );
+    const items = getNavigation('admin');
+    const index = items.findIndex((item) => item.key === 'audit-log');
+    assert.equal(items[index].title, 'Log Audit');
+    assert.equal(items[index].href, '/audit-log');
+    assert.equal(items[index + 1].key, 'notifications');
+    assert.equal(
+        getMobileNavigation('admin').more.some(
+            (item) => item.key === 'audit-log',
+        ),
+        true,
+    );
+    assert.equal(
+        isNavigationItemActive(items[index], '/audit-log?q=hiace&page=2'),
+        true,
+    );
+});
