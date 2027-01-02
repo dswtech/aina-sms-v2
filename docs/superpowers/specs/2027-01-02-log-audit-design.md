@@ -1,6 +1,6 @@
 # Desain: Log Audit untuk Admin
 
-Status: menunggu persetujuan pemilik, 2 Januari 2027. Menambah requirement IAM-10 di [PRD](../../agents/PRD.md); batas ORG-06 tetap berlaku.
+Status: disetujui pemilik, 2 Januari 2027. Menambah requirement IAM-10 di [PRD](../../agents/PRD.md); batas ORG-06 tetap berlaku.
 
 ## Tujuan
 
