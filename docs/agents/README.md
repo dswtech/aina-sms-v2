@@ -14,7 +14,7 @@ Dokumen dalam folder ini disusun untuk agent dan engineer yang tidak ikut dalam 
 | File | Jenis | Fungsi |
 |---|---|---|
 | [../superpowers/specs/2027-01-02-log-audit-design.md](../superpowers/specs/2027-01-02-log-audit-design.md) | Desain | Halaman Log Audit untuk Admin: perubahan semua data, nilai sebelum dan sesudah, serta DO terkait perubahan poin mobil; disetujui 2 Januari 2027. |
-| [../superpowers/plans/2027-01-02-log-audit.md](../superpowers/plans/2027-01-02-log-audit.md) | Rencana | Lima task: catatan saat pindah tahap; data dari server; DO terkait; halaman; PostgreSQL dan dokumen. Belum dijalankan. |
+| [../superpowers/plans/2027-01-02-log-audit.md](../superpowers/plans/2027-01-02-log-audit.md) | Rencana | Lima task: catatan saat pindah tahap; data dari server; DO terkait; halaman; PostgreSQL dan dokumen. Dijalankan 2 Januari 2027 di branch `feat/audit-log`. |
 | [../superpowers/specs/2026-12-29-masa-tenggang-tanggal-spk-do-design.md](../superpowers/specs/2026-12-29-masa-tenggang-tanggal-spk-do-design.md) | Desain | Tanggal SPK/DO bulan sebelumnya boleh diisi dan dikoreksi sampai tanggal 5; rekomendasi kategori menunggu tanggal 6; disetujui 29 Desember 2026. |
 | [../superpowers/plans/2026-12-29-masa-tenggang-tanggal-spk-do.md](../superpowers/plans/2026-12-29-masa-tenggang-tanggal-spk-do.md) | Rencana | Tiga task: batas tanggal dan pembatalan; evaluasi kategori; dokumen dan pemeriksaan. |
 | [../superpowers/specs/2026-12-29-kontribusi-sales-design.md](../superpowers/specs/2026-12-29-kontribusi-sales-design.md) | Desain singkat | Tab Kontribusi Sales: porsi DO dibanding porsi target per tim; disetujui 29 Desember 2026. |
